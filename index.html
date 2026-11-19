@@ -14,7 +14,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
 
     <style>
-        /* ================= ANIMAÇÕES GLOBAIS ================= */
         @keyframes fadeUp {
             from { opacity: 0; transform: translateY(30px); }
             to { opacity: 1; transform: translateY(0); }
@@ -47,6 +46,11 @@
             gap: 25px; width: 100%; max-width: 1350px; margin: 0 auto;
         }
 
+        .quadros-extras-wrapper {
+            display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start;
+            gap: 25px; width: 100%; max-width: 1350px; margin: 25px auto 0 auto;
+        }
+
         .container { 
             background-color: #1e1e1e; padding: 30px; border-radius: 12px; 
             width: 100%; max-width: 700px; 
@@ -58,17 +62,19 @@
         
         .quadro-lateral {
             flex: 1; background-color: #1a1a1a; padding: 20px; border-radius: 12px;
-            box-shadow: 0 8px 30px rgba(0,0,0,0.8); min-width: 250px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.8); min-width: 250px; max-width: 420px;
             animation: fadeUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
             opacity: 0;
         }
         
         .quadro-extensao { border-top: 4px solid #ff9100; animation-delay: 0.1s; }
         .quadro-pesquisa { border-top: 4px solid #4caf50; animation-delay: 0.2s; }
+        .quadro-extra { border-top: 4px solid #0288d1; animation-delay: 0.25s; }
         
         .quadro-lateral h3 { margin-top: 0; margin-bottom: 5px; font-size: 18px; transition: color 0.3s; }
         .quadro-extensao h3 { color: #ff9100; }
         .quadro-pesquisa h3 { color: #4caf50; }
+        .quadro-extra h3 { color: #29b6f6; }
 
         .data-range { font-size: 11px; color: #888; text-align: center; margin-bottom: 15px; font-style: italic; }
 
@@ -91,10 +97,16 @@
             background-color: rgba(76, 175, 80, 0.1); 
             box-shadow: -4px 0 0 #4caf50;
         }
+        .quadro-extra .lista-horas li:hover { 
+            transform: translateX(8px) scale(1.02); 
+            background-color: rgba(2, 136, 209, 0.12); 
+            box-shadow: -4px 0 0 #0288d1;
+        }
 
         .lista-horas .nome { color: #e0e0e0; font-weight: 500; cursor: help; transition: color 0.3s; }
         .quadro-extensao .lista-horas li:hover .nome { color: #ff9100; }
         .quadro-pesquisa .lista-horas li:hover .nome { color: #4caf50; }
+        .quadro-extra .lista-horas li:hover .nome { color: #29b6f6; }
 
         .lista-horas .horas {
             font-weight: bold; color: #90caf9; font-family: monospace;
@@ -123,6 +135,11 @@
             outline: none; border-color: #ff9100; 
             box-shadow: 0 0 12px rgba(255, 145, 0, 0.3);
             background-color: #2a2a2a; transform: translateY(-2px);
+        }
+
+        .admin-table select.select-equipe-inline {
+            width: 100%; padding: 7px 10px; margin: 0; font-size: 13px;
+            background-color: #252525; border: 1px solid #555; border-radius: 6px; color: #fff;
         }
         
         .caixa-senha-ponto { background-color: #202020; padding: 15px; border-radius: 8px; border: 1px dashed #ff9100; margin-bottom: 20px; text-align: left; transition: all 0.3s; }
@@ -178,9 +195,18 @@
         .tr-equipe-header { background-color: #1a1a1a; color: #b0bec5; font-size: 12px; text-transform: uppercase; font-weight: bold; }
         .tr-equipe-header td { padding: 8px 10px 8px 30px; border-bottom: 1px solid #222; }
 
-        .admin-table td { padding: 5px; }
+        .admin-table td { padding: 6px; }
         .admin-table input[type="text"] { width: 100%; padding: 8px; margin: 0; border: 1px dashed #555; background-color: transparent; color: #90caf9; font-family: monospace; font-size: 14px; }
         .admin-table input[type="text"]:focus { background-color: #333; border-style: solid; border-color: #ff9100; }
+
+        .admin-table input[type="text"].input-nome-inline {
+            width: calc(100% - 18px);
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-weight: bold;
+            font-size: 14px;
+            padding: 7px 9px;
+        }
         
         .modal-overlay { 
             position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
@@ -203,67 +229,96 @@
         
         .form-manual { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .form-manual select { grid-column: span 2; }
-        .btn-del { background-color: transparent; color: #ff5252; padding: 8px; font-size: 16px; border: none; cursor: pointer; border-radius: 50%; transition: all 0.2s; }
-        .btn-del:hover { background-color: rgba(255, 82, 82, 0.2); transform: scale(1.2); }
+        .btn-del { background-color: transparent; color: #ff5252; padding: 8px; font-size: 16px; border: none; cursor: pointer; border-radius: 50%; transition: all 0.2s; flex: initial; }
+        .btn-del:hover { background-color: rgba(255, 82, 82, 0.2); transform: scale(1.2); box-shadow: none; }
+        .btn-edit { background-color: transparent; color: #90caf9; padding: 8px; font-size: 16px; border: none; cursor: pointer; border-radius: 50%; transition: all 0.2s; flex: initial; }
+        .btn-edit:hover { background-color: rgba(144, 202, 249, 0.2); transform: scale(1.2); box-shadow: none; }
+
+        .tags-categorias { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        .tag-cat {
+            background-color: #2c2c2c; border: 1px solid #444; color: #e0e0e0;
+            padding: 6px 12px; border-radius: 20px; font-size: 13px;
+            display: inline-flex; align-items: center; gap: 8px;
+        }
+        .tag-cat .badge-qtd {
+            background-color: #1a1a1a; color: #ff9100; font-size: 11px;
+            padding: 2px 7px; border-radius: 10px; font-weight: bold;
+        }
+        .tag-cat button {
+            background: none; border: none; color: #ff5252; padding: 0 2px;
+            font-size: 14px; cursor: pointer; flex: initial;
+        }
+        .tag-cat button:hover { transform: scale(1.25); box-shadow: none; }
     </style>
 </head>
 <body>
 
-<div class="main-layout" id="layoutPrincipal">
-    
-    <div class="quadro-lateral quadro-extensao">
-        <h3>Equipa de Extensão</h3>
-        <div class="data-range" id="dataRangeExtensao">A carregar datas...</div>
-        <ul class="lista-horas" id="listaHorasExtensao"></ul>
-    </div>
-
-    <div id="painelPrincipal" class="container" style="margin-bottom: 0;">
-        <div class="logo-container">
-            <img src="imagens/logo.svg" alt="Logótipo Holoc" onerror="this.src='logo.svg'">
-        </div>
+<div id="areaPublica">
+    <div class="main-layout" id="layoutPrincipal">
         
-        <h2>Sistema de Chamada e Ponto</h2>
-        
-        <div id="mensagemFeedback" class="mensagem"></div>
-
-        <select id="nomeFuncionario"></select>
-
-        <div class="caixa-senha-ponto">
-            <label for="senhaPonto">🔒 Palavra-passe de Segurança:</label>
-            <input type="password" id="senhaPonto" placeholder="A carregar dica...">
-        </div>
-        
-        <div class="buttons">
-            <button class="btn-in" onclick="registrarPonto('Entrada')">Registar Entrada</button>
-            <button class="btn-out" onclick="registrarPonto('Saída')">Registar Saída</button>
+        <div class="quadro-lateral quadro-extensao">
+            <h3>Equipa de Extensão</h3>
+            <div class="data-range" id="dataRangeExtensao">A carregar datas...</div>
+            <ul class="lista-horas" id="listaHorasExtensao"></ul>
         </div>
 
-        <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 30px 0;">
+        <div id="painelPrincipal" class="container" style="margin-bottom: 0;">
+            <div class="logo-container">
+                <img src="imagens/logo.svg" alt="Logótipo Holoc" onerror="this.src='logo.svg'">
+            </div>
+            
+            <h2>Sistema de Chamada e Ponto</h2>
+            
+            <div id="mensagemFeedback" class="mensagem"></div>
 
-        <h3>Histórico de Registos</h3>
-        <input type="text" id="buscaNome" placeholder="🔍 Pesquisar no histórico por nome..." onkeyup="atualizarTabelaPrincipal()">
+            <select id="nomeFuncionario"></select>
 
-        <table>
-            <thead>
-                <tr>
-                    <th style="text-align: left; padding-left: 30px;">Nome</th>
-                    <th>Entrada</th>
-                    <th>Saída</th>
-                </tr>
-            </thead>
-            <tbody id="tabelaPrincipal"></tbody>
-        </table>
+            <div class="caixa-senha-ponto">
+                <label for="senhaPonto">🔒 Palavra-passe de Segurança:</label>
+                <input type="password" id="senhaPonto" placeholder="A carregar dica...">
+            </div>
+            
+            <div class="buttons">
+                <button class="btn-in" onclick="registrarPonto('Entrada')">Registar Entrada</button>
+                <button class="btn-out" onclick="registrarPonto('Saída')">Registar Saída</button>
+            </div>
 
-        <button class="btn-admin" onclick="abrirModalAdmin()">⚙️ Administração</button>
+            <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 30px 0;">
+
+            <h3>Histórico de Registos</h3>
+            
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <input type="text" id="buscaNome" placeholder="🔍 Pesquisar por nome..." onkeyup="atualizarTabelaPrincipal()" style="margin-bottom: 0; flex: 2;">
+                <select id="filtroDataHistorico" onchange="atualizarTabelaPrincipal()" style="margin-bottom: 0; flex: 1; font-size: 14px;">
+                    <option value="todos">📅 Todos os Dias</option>
+                </select>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th style="text-align: left; padding-left: 30px;">Nome</th>
+                        <th>Entrada</th>
+                        <th>Saída</th>
+                    </tr>
+                </thead>
+                <tbody id="tabelaPrincipal"></tbody>
+            </table>
+
+            <button class="btn-admin" onclick="abrirModalAdmin()">⚙️ Administração</button>
+        </div>
+
+        <div class="quadro-lateral quadro-pesquisa">
+            <h3>Equipa de Pesquisa</h3>
+            <div class="data-range" id="dataRangePesquisa">A carregar datas...</div>
+            <ul class="lista-horas" id="listaHorasPesquisa"></ul>
+        </div>
+
     </div>
 
-    <div class="quadro-lateral quadro-pesquisa">
-        <h3>Equipa de Pesquisa</h3>
-        <div class="data-range" id="dataRangePesquisa">A carregar datas...</div>
-        <ul class="lista-horas" id="listaHorasPesquisa"></ul>
-    </div>
-
-</div> 
+    <!-- Quadros adicionais para novas categorias criadas -->
+    <div class="quadros-extras-wrapper" id="quadrosExtrasContainer"></div>
+</div>
 
 
 <!-- ================= PAINEL DE ADMINISTRAÇÃO ================= -->
@@ -296,19 +351,28 @@
 
     <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 25px 0;">
 
-    <h3>👥 Gerir Nomes da Lista</h3>
+    <h3>🏷️ Gerir Categorias / Equipas</h3>
+    <div class="caixa-senha-ponto" style="border-color: #ff9100;">
+        <label>Criar Nova Categoria:</label>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <input type="text" id="novaCategoriaNome" placeholder="Ex: Equipa de Projetos" style="margin-bottom: 0; flex: 2;">
+            <button class="btn-add" onclick="adicionarNovaCategoria()" style="margin-bottom: 0; flex: 1; padding: 12px;">+ Criar Categoria</button>
+        </div>
+        <div class="tags-categorias" id="listaCategoriasAdmin"></div>
+    </div>
+
+    <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 25px 0;">
+
+    <h3>👥 Gerir Nomes e Categorias</h3>
+    <p style="font-size: 12px; color: #aaa; text-align: center; margin-top: -10px;">Clique num nome para corrigir a escrita ou troque a categoria sem perder as horas acumuladas.</p>
     <div class="form-manual">
         <div>
             <label style="font-size: 12px; color: #aaa;">Nome Completo:</label>
             <input type="text" id="novoNomePessoa" placeholder="Ex: João da Silva">
         </div>
         <div>
-            <label style="font-size: 12px; color: #aaa;">Equipa:</label>
-            <select id="novaEquipaPessoa">
-                <option value="Equipa de Pesquisa">Equipa de Pesquisa</option>
-                <option value="Equipa de Extensão">Equipa de Extensão</option>
-                <option value="Visitantes e Outros">Visitantes e Outros</option>
-            </select>
+            <label style="font-size: 12px; color: #aaa;">Categoria / Equipa:</label>
+            <select id="novaEquipaPessoa"></select>
         </div>
     </div>
     <button class="btn-add" onclick="adicionarNovaPessoa()">Adicionar Pessoa à Lista</button>
@@ -316,9 +380,9 @@
     <table class="admin-table" style="margin-bottom: 30px;">
         <thead>
             <tr>
-                <th style="text-align: left;">Nome na Lista</th>
-                <th>Equipa</th>
-                <th>Excluir</th>
+                <th style="text-align: left;">Nome na Lista (Editar)</th>
+                <th>Categoria Atual</th>
+                <th>Ações</th>
             </tr>
         </thead>
         <tbody id="tabelaGerirPessoas"></tbody>
@@ -395,18 +459,23 @@
     const db = firebase.database();
     const dbFuncionarios = db.ref('funcionarios');
     const dbRegistros = db.ref('registros');
-    const dbConfig = db.ref('configuracoes'); 
+    const dbConfig = db.ref('configuracoes');
+    const dbCategorias = db.ref('categorias');
 
     let listaFuncionarios = [];
     let registros = [];
+    let listaCategorias = [];
+
+    const categoriasPadrao = [
+        "Equipa de Pesquisa",
+        "Equipa de Extensão",
+        "Visitantes e Outros"
+    ];
     
     let SENHA_PONTO_ATUAL = 'holocufma';
     let SENHA_ADMIN_ATUAL = 'holoc@canva2023';
     let DICA_SENHA_ATUAL = 'A MESMA SENHA DOS COMPUTADORES';
 
-    // ==========================================
-    // 📍 GPS: ATUALIZADO PARA 800 METROS (Resolve problema indoor/desktop)
-    // ==========================================
     const LOCAL_PERMITIDO = { lat: -2.532979, lng: -44.299507, raioMetros: 800 };
 
     function calcularDistancia(lat1, lon1, lat2, lon2) {
@@ -417,14 +486,14 @@
         const deltaLon = (lon2-lon1) * Math.PI/180;
         const a = Math.sin(deltaP/2) * Math.sin(deltaP/2) + Math.cos(p1) * Math.cos(p2) * Math.sin(deltaLon/2) * Math.sin(deltaLon/2);
         const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-        return R * c; // Distância em metros
+        return R * c;
     }
 
     const funcionariosPadrao = [
         { nome: "Maria Stefany Oliveira Costa", equipe: "Equipa de Extensão" },
         { nome: "Leandro Gabriel Pimenta Dias Costa", equipe: "Equipa de Extensão" },
         { nome: "Beatriz Trindade da Silva", equipe: "Equipa de Extensão" },
-        { nome: "João Hemrique dos Santos Monteles", equipe: "Equipa de Extensão" },
+        { nome: "João Henrique dos Santos Monteles", equipe: "Equipa de Extensão" },
         { nome: "Maycon Silva de Araújo", equipe: "Equipa de Extensão" },
         { nome: "Ronaldy Antônio Azevedo Souza", equipe: "Equipa de Extensão" },
         { nome: "Ana Beatriz Barros Rodrigues", equipe: "Equipa de Extensão" },
@@ -455,12 +524,32 @@
         }
     });
 
+    dbCategorias.on('value', (snapshot) => {
+        const data = snapshot.val();
+        if (!data) {
+            categoriasPadrao.forEach(cat => dbCategorias.push({ nome: cat }));
+            return;
+        }
+        listaCategorias = [];
+        for (let id in data) {
+            if (data[id] && data[id].nome) {
+                listaCategorias.push({ id: id, nome: data[id].nome });
+            }
+        }
+        atualizarSelectCategorias();
+        atualizarListaCategoriasAdmin();
+        atualizarTabelaGerirPessoas();
+        atualizarPlacaresDeHoras();
+    });
+
     dbFuncionarios.on('value', (snapshot) => {
         const data = snapshot.val();
         if (!data) { funcionariosPadrao.forEach(f => dbFuncionarios.push(f)); return; }
         listaFuncionarios = [];
         for (let id in data) { listaFuncionarios.push({ id: id, ...data[id] }); }
         atualizarDropdowns();
+        atualizarListaCategoriasAdmin();
+        atualizarTabelaPrincipal();
         atualizarPlacaresDeHoras(); 
     });
 
@@ -468,10 +557,139 @@
         const data = snapshot.val();
         registros = [];
         if (data) { for (let id in data) { registros.push({ id: id, ...data[id] }); } }
+        atualizarSelectFiltroDatas();
         atualizarTabelaPrincipal();
         atualizarPlacaresDeHoras(); 
         if (document.getElementById('painelAdmin').style.display === 'block') { atualizarTabelaAdmin(); }
     });
+
+    function obterTodasCategorias() {
+        const setCats = new Set(categoriasPadrao);
+        listaCategorias.forEach(c => setCats.add(c.nome));
+        listaFuncionarios.forEach(f => { if (f.equipe) setCats.add(f.equipe); });
+        return Array.from(setCats);
+    }
+
+    function atualizarSelectCategorias() {
+        const selectNovaPessoa = document.getElementById('novaEquipaPessoa');
+        if (!selectNovaPessoa) return;
+        const cats = obterTodasCategorias();
+        const valorAtual = selectNovaPessoa.value;
+        selectNovaPessoa.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+        if (cats.includes(valorAtual)) selectNovaPessoa.value = valorAtual;
+    }
+
+    function atualizarListaCategoriasAdmin() {
+        const container = document.getElementById('listaCategoriasAdmin');
+        if (!container) return;
+        container.innerHTML = '';
+
+        const todas = obterTodasCategorias();
+        todas.forEach(nomeCat => {
+            const regCat = listaCategorias.find(c => c.nome === nomeCat);
+            const podeExcluir = regCat && !categoriasPadrao.includes(nomeCat);
+            const qtdPessoas = listaFuncionarios.filter(f => f.equipe === nomeCat).length;
+
+            const div = document.createElement('div');
+            div.className = 'tag-cat';
+
+            const spanNome = document.createElement('span');
+            spanNome.textContent = nomeCat;
+            div.appendChild(spanNome);
+
+            const spanQtd = document.createElement('span');
+            spanQtd.className = 'badge-qtd';
+            spanQtd.textContent = qtdPessoas;
+            spanQtd.title = `${qtdPessoas} pessoa(s) nesta categoria`;
+            div.appendChild(spanQtd);
+
+            if (podeExcluir) {
+                const btnDel = document.createElement('button');
+                btnDel.textContent = '✕';
+                btnDel.title = 'Remover categoria';
+                btnDel.onclick = () => removerCategoria(regCat.id, nomeCat);
+                div.appendChild(btnDel);
+            }
+
+            container.appendChild(div);
+        });
+    }
+
+    function adicionarNovaCategoria() {
+        const input = document.getElementById('novaCategoriaNome');
+        const nomeCat = input.value.trim();
+        if (!nomeCat) return alert('Digite o nome da nova categoria.');
+        const existe = obterTodasCategorias().some(c => c.toLowerCase() === nomeCat.toLowerCase());
+        if (existe) return alert('Essa categoria já existe!');
+        dbCategorias.push({ nome: nomeCat });
+        input.value = '';
+        alert(`✅ Categoria "${nomeCat}" criada com sucesso!`);
+    }
+
+    function removerCategoria(id, nomeCat) {
+        const emUso = listaFuncionarios.some(f => f.equipe === nomeCat);
+        if (emUso) {
+            return alert(`⚠️ Existem pessoas na categoria "${nomeCat}". Mude-as de categoria antes de excluir.`);
+        }
+        if (confirm(`Deseja remover a categoria "${nomeCat}"?`)) {
+            dbCategorias.child(id).remove();
+        }
+    }
+
+    function editarNomePessoa(idPessoa, nomeAntigo, inputEl) {
+        const novoNome = inputEl.value.trim();
+        if (!novoNome) {
+            inputEl.value = nomeAntigo;
+            return alert('⚠️ O nome não pode ficar em branco!');
+        }
+        if (novoNome === nomeAntigo) return;
+
+        const duplicado = listaFuncionarios.some(p => p.id !== idPessoa && p.nome.toLowerCase() === novoNome.toLowerCase());
+        if (duplicado) {
+            inputEl.value = nomeAntigo;
+            return alert('⚠️ Já existe outra pessoa com esse nome na lista!');
+        }
+
+        // Atualiza o nome na lista oficial
+        dbFuncionarios.child(idPessoa).update({ nome: novoNome });
+
+        // Migra todos os registos históricos para o novo nome para não perder horas
+        registros.forEach(r => {
+            if (r.nome === nomeAntigo) {
+                dbRegistros.child(r.id).update({ nome: novoNome });
+            }
+        });
+
+        alert(`✅ Nome atualizado para "${novoNome}"!`);
+    }
+
+    function alterarCategoriaPessoa(idPessoa, nomePessoa, novaEquipe) {
+        // Atualiza a categoria na lista oficial mantendo todo o histórico de horas por nome
+        dbFuncionarios.child(idPessoa).update({ equipe: novaEquipe });
+
+        // Sincroniza também o campo equipe nos registros antigos para manter o banco limpo
+        registros.forEach(r => {
+            if (r.nome === nomePessoa && r.equipe !== novaEquipe) {
+                dbRegistros.child(r.id).update({ equipe: novaEquipe });
+            }
+        });
+    }
+
+    function atualizarSelectFiltroDatas() {
+        const selectFiltro = document.getElementById('filtroDataHistorico');
+        const valorAtual = selectFiltro.value;
+        
+        const datasSet = new Set();
+        registros.forEach(r => { if (r.data) datasSet.add(r.data); });
+        
+        let html = '<option value="todos">📅 Todos os Dias</option>';
+        Array.from(datasSet).reverse().forEach(d => {
+            html += `<option value="${d}">${d}</option>`;
+        });
+        
+        selectFiltro.innerHTML = html;
+        selectFiltro.value = datasSet.has(valorAtual) ? valorAtual : 'todos';
+    }
 
     function abreviarNome(nomeCompleto) {
         const partes = nomeCompleto.trim().split(' ');
@@ -502,8 +720,10 @@
         const ulPesq = document.getElementById('listaHorasPesquisa');
         const txtDataExt = document.getElementById('dataRangeExtensao');
         const txtDataPesq = document.getElementById('dataRangePesquisa');
+        const extrasContainer = document.getElementById('quadrosExtrasContainer');
 
         ulExt.innerHTML = ''; ulPesq.innerHTML = '';
+        if (extrasContainer) extrasContainer.innerHTML = '';
 
         const datas = registros.map(r => r.data).filter(d => d).map(d => {
             const parts = d.split(', ')[1];
@@ -521,12 +741,14 @@
         
         txtDataExt.innerText = strIntervalo; txtDataPesq.innerText = strIntervalo;
 
+        // Soma TODAS as horas por nome (independente de trocas de categoria)
         const mapasMinutos = {};
         listaFuncionarios.forEach(f => { mapasMinutos[f.nome] = { equipe: f.equipe, minutos: 0 }; });
 
         registros.forEach(r => {
-            let eq = r.equipe || descobrirEquipe(r.nome);
+            let eq = descobrirEquipe(r.nome) || r.equipe || 'Visitantes e Outros';
             if (!mapasMinutos[r.nome]) mapasMinutos[r.nome] = { equipe: eq, minutos: 0 };
+            mapasMinutos[r.nome].equipe = eq;
             mapasMinutos[r.nome].minutos += calcularMinutos(r.entrada, r.saida);
         });
 
@@ -549,6 +771,48 @@
             li.innerHTML = `<span class="nome">${abreviarNome(p.nome)}</span> <span class="horas">${formatarMinutosParaHoras(p.minutos)}</span>`;
             ulPesq.appendChild(li);
         });
+
+        // Renderiza quadros extras para novas categorias personalizadas
+        if (extrasContainer) {
+            const categoriasExtras = obterTodasCategorias().filter(c => 
+                c !== 'Equipa de Extensão' && c !== 'Equipa de Pesquisa' && c !== 'Visitantes e Outros'
+            );
+
+            categoriasExtras.forEach(catNome => {
+                const membrosCat = funcList
+                    .filter(f => f.equipe === catNome)
+                    .sort((a,b) => a.nome.localeCompare(b.nome, 'pt', {sensitivity:'base'}));
+
+                if (membrosCat.length === 0) return;
+
+                const card = document.createElement('div');
+                card.className = 'quadro-lateral quadro-extra';
+                card.style.opacity = '1';
+
+                const titulo = document.createElement('h3');
+                titulo.textContent = catNome;
+                card.appendChild(titulo);
+
+                const sub = document.createElement('div');
+                sub.className = 'data-range';
+                sub.textContent = strIntervalo;
+                card.appendChild(sub);
+
+                const ul = document.createElement('ul');
+                ul.className = 'lista-horas';
+
+                membrosCat.forEach((p, i) => {
+                    const li = document.createElement('li');
+                    li.title = p.nome;
+                    li.style.animationDelay = `${i * 0.05}s`;
+                    li.innerHTML = `<span class="nome">${abreviarNome(p.nome)}</span> <span class="horas">${formatarMinutosParaHoras(p.minutos)}</span>`;
+                    ul.appendChild(li);
+                });
+
+                card.appendChild(ul);
+                extrasContainer.appendChild(card);
+            });
+        }
     }
 
     function atualizarDropdowns() {
@@ -576,16 +840,59 @@
 
     function atualizarTabelaGerirPessoas() {
         const tbody = document.getElementById('tabelaGerirPessoas');
+        if (!tbody) return;
         tbody.innerHTML = '';
         const listaOrdenada = [...listaFuncionarios].sort((a, b) => a.nome.localeCompare(b.nome, 'pt', { sensitivity: 'base' }));
+        const cats = obterTodasCategorias();
 
         listaOrdenada.forEach(pessoa => {
             const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td style="text-align: left;"><strong>${pessoa.nome}</strong></td>
-                <td><span style="font-size:12px; color:#aaa;">${pessoa.equipe}</span></td>
-                <td><button class="btn-del" onclick="removerPessoa('${pessoa.id}', '${pessoa.nome}')" title="Remover da Lista">🗑️</button></td>
-            `;
+
+            const tdNome = document.createElement('td');
+            tdNome.style.textAlign = 'left';
+            const inputNome = document.createElement('input');
+            inputNome.type = 'text';
+            inputNome.className = 'input-nome-inline';
+            inputNome.value = pessoa.nome;
+            inputNome.title = 'Clique para editar o nome';
+            inputNome.onchange = () => editarNomePessoa(pessoa.id, pessoa.nome, inputNome);
+            inputNome.onkeydown = (e) => { if (e.key === 'Enter') inputNome.blur(); };
+            tdNome.appendChild(inputNome);
+            tr.appendChild(tdNome);
+
+            const tdCat = document.createElement('td');
+            const selectCat = document.createElement('select');
+            selectCat.className = 'select-equipe-inline';
+            cats.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = c;
+                if (pessoa.equipe === c) opt.selected = true;
+                selectCat.appendChild(opt);
+            });
+            selectCat.onchange = () => alterarCategoriaPessoa(pessoa.id, pessoa.nome, selectCat.value);
+            tdCat.appendChild(selectCat);
+            tr.appendChild(tdCat);
+
+            const tdAcoes = document.createElement('td');
+            tdAcoes.style.whiteSpace = 'nowrap';
+
+            const btnEdit = document.createElement('button');
+            btnEdit.className = 'btn-edit';
+            btnEdit.textContent = '✏️';
+            btnEdit.title = 'Editar Nome';
+            btnEdit.onclick = () => { inputNome.focus(); inputNome.select(); };
+            tdAcoes.appendChild(btnEdit);
+
+            const btnDel = document.createElement('button');
+            btnDel.className = 'btn-del';
+            btnDel.textContent = '🗑️';
+            btnDel.title = 'Remover da Lista';
+            btnDel.onclick = () => removerPessoa(pessoa.id, pessoa.nome);
+            tdAcoes.appendChild(btnDel);
+
+            tr.appendChild(tdAcoes);
+
             tbody.appendChild(tr);
         });
     }
@@ -604,15 +911,21 @@
 
     function descobrirEquipe(nomeBuscado) {
         const pessoa = listaFuncionarios.find(p => p.nome === nomeBuscado);
-        return pessoa ? pessoa.equipe : 'Visitantes e Outros';
+        return pessoa ? pessoa.equipe : null;
     }
 
     function atualizarTabelaPrincipal() {
         const tbody = document.getElementById('tabelaPrincipal');
         const termoBusca = document.getElementById('buscaNome').value.toLowerCase();
+        const filtroDataSelecionada = document.getElementById('filtroDataHistorico').value;
         tbody.innerHTML = '';
         
-        const registrosFiltrados = registros.filter(r => r.nome && r.nome.toLowerCase().includes(termoBusca));
+        let registrosFiltrados = registros.filter(r => r.nome && r.nome.toLowerCase().includes(termoBusca));
+        
+        if(filtroDataSelecionada !== 'todos') {
+            registrosFiltrados = registrosFiltrados.filter(r => r.data === filtroDataSelecionada);
+        }
+
         if (registrosFiltrados.length === 0) { tbody.innerHTML = `<tr><td colspan="3" class="vazio">Nenhum registo encontrado.</td></tr>`; return; }
 
         const gruposPorData = {};
@@ -624,10 +937,16 @@
 
         const datasOrdenadas = Object.keys(gruposPorData).reverse();
 
+        const dataAtualObj = new Date();
+        const diasSemana = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+        const hojeFormatado = `${diasSemana[dataAtualObj.getDay()]}, ${dataAtualObj.toLocaleDateString('pt-PT')}`;
+
         datasOrdenadas.forEach((data, indexDia) => {
+            const eHoje = (data === hojeFormatado);
+            
             const trDia = document.createElement('tr');
             trDia.className = 'tr-dia-header';
-            trDia.innerHTML = `<td colspan="3"><span class="toggle-icon">🔽</span> 📅 ${data}</td>`;
+            trDia.innerHTML = `<td colspan="3"><span class="toggle-icon ${eHoje ? '' : 'fechado'}">🔽</span> 📅 ${data}</td>`;
             
             trDia.onclick = function() {
                 const icon = this.querySelector('.toggle-icon');
@@ -642,7 +961,7 @@
             const registrosDoDia = gruposPorData[data];
             const gruposPorEquipe = {};
             registrosDoDia.forEach(r => {
-                const eq = r.equipe || descobrirEquipe(r.nome);
+                const eq = descobrirEquipe(r.nome) || r.equipe || 'Visitantes e Outros';
                 if (!gruposPorEquipe[eq]) gruposPorEquipe[eq] = [];
                 gruposPorEquipe[eq].push(r);
             });
@@ -650,12 +969,15 @@
             const ordemEquipes = ['Equipa de Pesquisa', 'Equipa de Extensão', 'Visitantes e Outros'];
             const equipesPresentes = Object.keys(gruposPorEquipe).sort((a, b) => {
                 let posA = ordemEquipes.indexOf(a); let posB = ordemEquipes.indexOf(b);
-                if (posA === -1) posA = 99; if (posB === -1) posB = 99; return posA - posB;
+                if (posA === -1) posA = 99; if (posB === -1) posB = 99;
+                if (posA !== posB) return posA - posB;
+                return a.localeCompare(b, 'pt', { sensitivity: 'base' });
             });
 
             equipesPresentes.forEach(eq => {
                 const trEq = document.createElement('tr');
                 trEq.className = `tr-equipe-header grupo-dia-${indexDia}`;
+                if (!eHoje) trEq.style.display = 'none';
                 trEq.innerHTML = `<td colspan="3" style="text-align: left;">🔹 ${eq}</td>`;
                 tbody.appendChild(trEq);
                 
@@ -664,6 +986,7 @@
                 gruposPorEquipe[eq].forEach(registro => {
                     const tr = document.createElement('tr');
                     tr.className = `grupo-dia-${indexDia}`;
+                    if (!eHoje) tr.style.display = 'none';
                     tr.innerHTML = `<td style="text-align: left; padding-left: 40px;"><strong>${registro.nome}</strong></td><td class="hora">${registro.entrada || "--"}</td><td class="hora">${registro.saida || "--"}</td>`;
                     tbody.appendChild(tr);
                 });
@@ -696,23 +1019,21 @@
 
         exibirMensagem(`📡 A verificar a sua localização por satélite...`, 'radar-gps');
 
-        // Adicionado Timeout prolongado e ignorância do cache (maximumAge: 0)
         navigator.geolocation.getCurrentPosition(
             (position) => {
                 const latAtual = position.coords.latitude;
                 const lngAtual = position.coords.longitude;
-                
                 const distancia = calcularDistancia(latAtual, lngAtual, LOCAL_PERMITIDO.lat, LOCAL_PERMITIDO.lng);
 
                 if (distancia > LOCAL_PERMITIDO.raioMetros) {
-                    exibirMensagem(`❌ BLOQUEADO: O sistema detetou-o a ${Math.round(distancia)}m de distância (Limite: ${LOCAL_PERMITIDO.raioMetros}m). Se estiver no HOLOC, chegue perto de uma janela ou ligue o Wi-Fi!`, 'erro');
+                    exibirMensagem(`❌ BLOQUEADO: O sistema detetou-o a ${Math.round(distancia)}m de distância da sede.`, 'erro');
                     return;
                 }
                 processarRegistroPonto(nome, tipo);
             },
             (error) => { 
                 let msg = '❌ Erro no GPS: Ligue a localização e dê permissão!';
-                if(error.code === 3) msg = '❌ Erro: O GPS demorou muito a responder. Tente novamente em alguns segundos.';
+                if(error.code === 3) msg = '❌ Erro: O GPS demorou muito a responder. Tente novamente.';
                 exibirMensagem(msg, 'erro'); 
             },
             { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
@@ -733,7 +1054,7 @@
                 dbRegistros.child(registroHoje.id).update({ entrada: horaStr });
             } else { dbRegistros.child(registroHoje.id).update({ saida: horaStr }); }
         } else {
-            dbRegistros.push({ nome: nome, equipe: descobrirEquipe(nome), data: dataFormatada, entrada: tipo === 'Entrada' ? horaStr : '--', saida: tipo === 'Saída' ? horaStr : '--' });
+            dbRegistros.push({ nome: nome, equipe: descobrirEquipe(nome) || 'Visitantes e Outros', data: dataFormatada, entrada: tipo === 'Entrada' ? horaStr : '--', saida: tipo === 'Saída' ? horaStr : '--' });
         }
         
         exibirMensagem(`✅ ${tipo} de ${nome} registada com sucesso!`, 'sucesso');
@@ -763,7 +1084,7 @@
     function verificarSenhaAdmin() {
         if (document.getElementById('inputSenhaModal').value === SENHA_ADMIN_ATUAL) {
             fecharModalAdmin();
-            document.getElementById('layoutPrincipal').style.display = 'none'; 
+            document.getElementById('areaPublica').style.display = 'none'; 
             document.getElementById('painelAdmin').style.display = 'block'; 
             atualizarTabelaAdmin();
         } else { alert('❌ Palavra-passe incorreta!'); }
@@ -773,8 +1094,9 @@
 
     function fecharAdmin() {
         document.getElementById('painelAdmin').style.display = 'none';
-        document.getElementById('layoutPrincipal').style.display = 'flex'; 
+        document.getElementById('areaPublica').style.display = 'block'; 
         atualizarTabelaPrincipal();
+        atualizarPlacaresDeHoras();
     }
 
     function atualizarTabelaAdmin() {
@@ -782,12 +1104,19 @@
         [...registros].reverse().forEach(r => {
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td style="text-align: left;"><strong>${r.nome}</strong><br><span style="font-size:10px; color:#aaa;">${r.equipe}</span></td>
+                <td style="text-align: left;"><strong>${r.nome}</strong><br><span style="font-size:10px; color:#aaa;">${descobrirEquipe(r.nome) || r.equipe}</span></td>
                 <td><input type="text" value="${r.data}" onchange="editarRegistro('${r.id}', 'data', this.value)"></td>
                 <td style="width: 80px;"><input type="text" value="${r.entrada}" onchange="editarRegistro('${r.id}', 'entrada', this.value)"></td>
                 <td style="width: 80px;"><input type="text" value="${r.saida}" onchange="editarRegistro('${r.id}', 'saida', this.value)"></td>
-                <td><button class="btn-del" onclick="excluirRegistro('${r.id}', '${r.nome}')" title="Apagar Registo">🗑️</button></td>
+                <td></td>
             `;
+            const btnDel = document.createElement('button');
+            btnDel.className = 'btn-del';
+            btnDel.textContent = '🗑️';
+            btnDel.title = 'Apagar Registo';
+            btnDel.onclick = () => excluirRegistro(r.id, r.nome);
+            tr.lastElementChild.appendChild(btnDel);
+
             tbody.appendChild(tr);
         });
     }
@@ -806,7 +1135,7 @@
         const dias = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
         const dataFormatada = `${dias[dateObj.getDay()]}, ${dateObj.toLocaleDateString('pt-PT')}`;
 
-        dbRegistros.push({ nome: nome, equipe: descobrirEquipe(nome), data: dataFormatada, entrada: entrada, saida: saida });
+        dbRegistros.push({ nome: nome, equipe: descobrirEquipe(nome) || 'Visitantes e Outros', data: dataFormatada, entrada: entrada, saida: saida });
         alert('✅ Registo manual adicionado!');
         document.getElementById('adminNomeFuncionario').value = ''; document.getElementById('adminData').value = '';
     }
@@ -834,42 +1163,60 @@
         const row1 = worksheet.addRow(['HOLOC', '', '', intervaloStr]); worksheet.mergeCells('A1:C1');
         row1.font = { size: 16, bold: true }; row1.getCell(1).alignment = { horizontal: 'left', vertical: 'middle' };
 
-        const rowExtYellow = worksheet.addRow(['', '', '']); const rowExtRed = worksheet.addRow(['EXTENSÃO', '', '']);
-        worksheet.mergeCells(`A${rowExtRed.number}:C${rowExtRed.number}`);
+        function adicionarSecaoExcel(tituloSecao, corHeaderHex, membrosLista) {
+            const rowYellow = worksheet.addRow(['', '', '']);
+            const rowTitle = worksheet.addRow([tituloSecao.toUpperCase(), '', '']);
+            worksheet.mergeCells(`A${rowTitle.number}:C${rowTitle.number}`);
 
-        datasArray.forEach((d, i) => { rowExtYellow.getCell(i + 4).value = 'DATA: ' + d.dataCurta; rowExtRed.getCell(i + 4).value = d.diaSemana; });
-        rowExtYellow.eachCell({ includeEmpty: true }, (cell) => { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } }; cell.alignment = { horizontal: 'center' }; });
-        rowExtRed.eachCell({ includeEmpty: true }, (cell) => { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFF0000' } }; cell.font = { bold: true, color: { argb: 'FFFFFFFF' } }; cell.alignment = { horizontal: 'center' }; });
-        rowExtRed.getCell(1).alignment = { horizontal: 'left' };
-
-        listaFuncionarios.filter(p => p.equipe === 'Equipa de Extensão').sort((a, b) => a.nome.localeCompare(b.nome, 'pt', { sensitivity: 'base' })).forEach(p => {
-            const rowDados = [p.nome, '', ''];
-            datasArray.forEach(d => {
-                const reg = registros.find(r => r.nome === p.nome && r.data === d.original);
-                rowDados.push(reg ? formatarMinutosParaHoras(calcularMinutos(reg.entrada, reg.saida)) : '');
+            datasArray.forEach((d, i) => {
+                rowYellow.getCell(i + 4).value = 'DATA: ' + d.dataCurta;
+                rowTitle.getCell(i + 4).value = d.diaSemana;
             });
-            const r = worksheet.addRow(rowDados); r.getCell(1).font = { size: 11 };
-            for(let i=4; i<=rowDados.length; i++) { r.getCell(i).alignment = { horizontal: 'center' }; }
-        });
+
+            rowYellow.eachCell({ includeEmpty: true }, (cell) => {
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
+                cell.alignment = { horizontal: 'center' };
+            });
+
+            rowTitle.eachCell({ includeEmpty: true }, (cell) => {
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: corHeaderHex } };
+                cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+                cell.alignment = { horizontal: 'center' };
+            });
+            rowTitle.getCell(1).alignment = { horizontal: 'left' };
+
+            membrosLista.sort((a, b) => a.nome.localeCompare(b.nome, 'pt', { sensitivity: 'base' })).forEach(p => {
+                const rowDados = [p.nome, '', ''];
+                datasArray.forEach(d => {
+                    const reg = registros.find(r => r.nome === p.nome && r.data === d.original);
+                    rowDados.push(reg ? formatarMinutosParaHoras(calcularMinutos(reg.entrada, reg.saida)) : '');
+                });
+                const r = worksheet.addRow(rowDados);
+                r.getCell(1).font = { size: 11 };
+                for (let i = 4; i <= rowDados.length; i++) {
+                    r.getCell(i).alignment = { horizontal: 'center' };
+                }
+            });
+        }
+
+        const membrosExtensao = listaFuncionarios.filter(p => p.equipe === 'Equipa de Extensão');
+        adicionarSecaoExcel('EXTENSÃO', 'FFFF0000', membrosExtensao);
 
         worksheet.addRow([]);
 
-        const rowPesqYellow = worksheet.addRow(['', '', '']); const rowPesqGreen = worksheet.addRow(['PESQUISA', '', '']);
-        worksheet.mergeCells(`A${rowPesqGreen.number}:C${rowPesqGreen.number}`);
+        const membrosPesquisa = listaFuncionarios.filter(p => p.equipe === 'Equipa de Pesquisa');
+        adicionarSecaoExcel('PESQUISA', 'FF548235', membrosPesquisa);
 
-        datasArray.forEach((d, i) => { rowPesqYellow.getCell(i + 4).value = 'DATA: ' + d.dataCurta; rowPesqGreen.getCell(i + 4).value = d.diaSemana; });
-        rowPesqYellow.eachCell({ includeEmpty: true }, (cell) => { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } }; cell.alignment = { horizontal: 'center' }; });
-        rowPesqGreen.eachCell({ includeEmpty: true }, (cell) => { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF548235' } }; cell.font = { bold: true, color: { argb: 'FFFFFFFF' } }; cell.alignment = { horizontal: 'center' }; });
-        rowPesqGreen.getCell(1).alignment = { horizontal: 'left' };
+        const categoriasExtras = obterTodasCategorias().filter(c => 
+            c !== 'Equipa de Extensão' && c !== 'Equipa de Pesquisa' && c !== 'Visitantes e Outros'
+        );
 
-        listaFuncionarios.filter(p => p.equipe === 'Equipa de Pesquisa').sort((a, b) => a.nome.localeCompare(b.nome, 'pt', { sensitivity: 'base' })).forEach(p => {
-            const rowDados = [p.nome, '', ''];
-            datasArray.forEach(d => {
-                const reg = registros.find(r => r.nome === p.nome && r.data === d.original);
-                rowDados.push(reg ? formatarMinutosParaHoras(calcularMinutos(reg.entrada, reg.saida)) : '');
-            });
-            const r = worksheet.addRow(rowDados); r.getCell(1).font = { size: 11 };
-            for(let i=4; i<=rowDados.length; i++) { r.getCell(i).alignment = { horizontal: 'center' }; }
+        categoriasExtras.forEach(catNome => {
+            const membrosExtra = listaFuncionarios.filter(p => p.equipe === catNome);
+            if (membrosExtra.length > 0) {
+                worksheet.addRow([]);
+                adicionarSecaoExcel(catNome, 'FF0288D1', membrosExtra);
+            }
         });
 
         const buffer = await workbook.xlsx.writeBuffer();
