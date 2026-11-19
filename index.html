@@ -36,7 +36,7 @@
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
             background-color: #121212; 
             color: #e0e0e0; 
-            padding: 40px 20px; 
+            padding: 40px 20px 20px 20px; 
             margin: 0;
             overflow-x: hidden;
         }
@@ -249,6 +249,21 @@
             font-size: 14px; cursor: pointer; flex: initial;
         }
         .tag-cat button:hover { transform: scale(1.25); box-shadow: none; }
+
+        /* Marca d'água discreta no rodapé */
+        .marca-dagua {
+            text-align: center;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.28);
+            margin-top: 35px;
+            padding-bottom: 10px;
+            letter-spacing: 0.5px;
+            user-select: none;
+            transition: color 0.3s ease;
+        }
+        .marca-dagua:hover {
+            color: rgba(255, 145, 0, 0.75);
+        }
     </style>
 </head>
 <body>
@@ -440,6 +455,8 @@
         </div>
     </div>
 </div>
+
+<footer class="marca-dagua">feito por Glauberson Portugal</footer>
 
 <script>
     // ==========================================
@@ -650,10 +667,8 @@
             return alert('⚠️ Já existe outra pessoa com esse nome na lista!');
         }
 
-        // Atualiza o nome na lista oficial
         dbFuncionarios.child(idPessoa).update({ nome: novoNome });
 
-        // Migra todos os registos históricos para o novo nome para não perder horas
         registros.forEach(r => {
             if (r.nome === nomeAntigo) {
                 dbRegistros.child(r.id).update({ nome: novoNome });
@@ -664,10 +679,8 @@
     }
 
     function alterarCategoriaPessoa(idPessoa, nomePessoa, novaEquipe) {
-        // Atualiza a categoria na lista oficial mantendo todo o histórico de horas por nome
         dbFuncionarios.child(idPessoa).update({ equipe: novaEquipe });
 
-        // Sincroniza também o campo equipe nos registros antigos para manter o banco limpo
         registros.forEach(r => {
             if (r.nome === nomePessoa && r.equipe !== novaEquipe) {
                 dbRegistros.child(r.id).update({ equipe: novaEquipe });
@@ -741,7 +754,6 @@
         
         txtDataExt.innerText = strIntervalo; txtDataPesq.innerText = strIntervalo;
 
-        // Soma TODAS as horas por nome (independente de trocas de categoria)
         const mapasMinutos = {};
         listaFuncionarios.forEach(f => { mapasMinutos[f.nome] = { equipe: f.equipe, minutos: 0 }; });
 
@@ -772,7 +784,6 @@
             ulPesq.appendChild(li);
         });
 
-        // Renderiza quadros extras para novas categorias personalizadas
         if (extrasContainer) {
             const categoriasExtras = obterTodasCategorias().filter(c => 
                 c !== 'Equipa de Extensão' && c !== 'Equipa de Pesquisa' && c !== 'Visitantes e Outros'
