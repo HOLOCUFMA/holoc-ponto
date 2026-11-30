@@ -9,7 +9,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     
-    <!-- Bibliotecas para Gerar o ficheiro Excel (.xlsx) colorido -->
+    <!-- Bibliotecas para Gerar o arquivo Excel (.xlsx) colorido -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
 
@@ -31,38 +31,50 @@
             from { opacity: 0; transform: translateY(-20px); }
             to { opacity: 1; transform: translateY(0); }
         }
+        @keyframes pulseAlertaVermelho {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(211, 47, 47, 0.75); }
+            50% { box-shadow: 0 0 25px 4px rgba(255, 82, 82, 0.65); }
+        }
+        @keyframes shrinkBar5s {
+            from { width: 100%; }
+            to { width: 0%; }
+        }
 
         body { 
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
             background-color: #121212; 
             color: #e0e0e0; 
-            padding: 40px 20px 20px 20px; 
+            padding: 30px 15px 20px 15px; 
             margin: 0;
             overflow-x: hidden;
         }
 
         .main-layout {
             display: flex; justify-content: center; align-items: flex-start;
-            gap: 25px; width: 100%; max-width: 1350px; margin: 0 auto;
+            gap: 18px; width: 100%; max-width: 1440px; margin: 0 auto;
+            box-sizing: border-box;
         }
 
         .quadros-extras-wrapper {
             display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start;
-            gap: 25px; width: 100%; max-width: 1350px; margin: 25px auto 0 auto;
+            gap: 18px; width: 100%; max-width: 1440px; margin: 25px auto 0 auto;
+            box-sizing: border-box;
         }
 
         .container { 
-            background-color: #1e1e1e; padding: 30px; border-radius: 12px; 
-            width: 100%; max-width: 700px; 
+            background-color: #1e1e1e; padding: 26px; border-radius: 12px; 
+            width: 100%; min-width: 380px; max-width: 820px; 
             box-shadow: 0 8px 30px rgba(0,0,0,0.8); 
             margin-bottom: 20px; border-top: 4px solid #ff3d00; 
-            flex: 2;
+            flex: 1 1 520px;
+            box-sizing: border-box;
             animation: fadeUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
         }
         
         .quadro-lateral {
-            flex: 1; background-color: #1a1a1a; padding: 20px; border-radius: 12px;
-            box-shadow: 0 8px 30px rgba(0,0,0,0.8); min-width: 250px; max-width: 420px;
+            flex: 0 1 250px; background-color: #1a1a1a; padding: 16px; border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.8); min-width: 195px; max-width: 260px;
+            box-sizing: border-box;
             animation: fadeUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
             opacity: 0;
         }
@@ -71,7 +83,7 @@
         .quadro-pesquisa { border-top: 4px solid #4caf50; animation-delay: 0.2s; }
         .quadro-extra { border-top: 4px solid #0288d1; animation-delay: 0.25s; }
         
-        .quadro-lateral h3 { margin-top: 0; margin-bottom: 5px; font-size: 18px; transition: color 0.3s; }
+        .quadro-lateral h3 { margin-top: 0; margin-bottom: 5px; font-size: 17px; transition: color 0.3s; }
         .quadro-extensao h3 { color: #ff9100; }
         .quadro-pesquisa h3 { color: #4caf50; }
         .quadro-extra h3 { color: #29b6f6; }
@@ -80,25 +92,25 @@
 
         .lista-horas { list-style: none; padding: 0; margin: 0; }
         .lista-horas li {
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 12px 10px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 14px;
+            display: flex; justify-content: space-between; align-items: center; gap: 6px;
+            padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px;
             border-radius: 6px; transition: all 0.3s ease;
             animation: slideInRight 0.5s ease forwards;
         }
         .lista-horas li:last-child { border-bottom: none; }
         
         .quadro-extensao .lista-horas li:hover { 
-            transform: translateX(8px) scale(1.02); 
+            transform: translateX(6px) scale(1.02); 
             background-color: rgba(255, 145, 0, 0.1); 
             box-shadow: -4px 0 0 #ff9100;
         }
         .quadro-pesquisa .lista-horas li:hover { 
-            transform: translateX(8px) scale(1.02); 
+            transform: translateX(6px) scale(1.02); 
             background-color: rgba(76, 175, 80, 0.1); 
             box-shadow: -4px 0 0 #4caf50;
         }
         .quadro-extra .lista-horas li:hover { 
-            transform: translateX(8px) scale(1.02); 
+            transform: translateX(6px) scale(1.02); 
             background-color: rgba(2, 136, 209, 0.12); 
             box-shadow: -4px 0 0 #0288d1;
         }
@@ -109,26 +121,28 @@
         .quadro-extra .lista-horas li:hover .nome { color: #29b6f6; }
 
         .lista-horas .horas {
-            font-weight: bold; color: #90caf9; font-family: monospace;
-            background-color: #252525; padding: 4px 8px; border-radius: 4px;
+            font-weight: bold; color: #90caf9; font-family: monospace; font-size: 12px;
+            background-color: #252525; padding: 4px 7px; border-radius: 4px; white-space: nowrap;
             transition: transform 0.3s ease;
         }
-        .lista-horas li:hover .horas { transform: scale(1.1); }
+        .lista-horas li:hover .horas { transform: scale(1.08); }
 
-        @media (max-width: 1100px) {
+        @media (max-width: 820px) {
             .main-layout { flex-direction: column; align-items: center; }
-            .quadro-lateral { width: 100%; max-width: 700px; box-sizing: border-box; }
+            #painelPrincipal { order: -1; width: 100%; min-width: 0; max-width: 700px; }
+            .quadro-lateral { width: 100%; max-width: 700px; }
         }
 
-        .logo-container { text-align: center; margin-bottom: 25px; background-color: #282828; padding: 15px; border-radius: 8px; border: 1px solid #333; transition: transform 0.3s; }
+        .logo-container { text-align: center; margin-bottom: 20px; background-color: #282828; padding: 14px; border-radius: 8px; border: 1px solid #333; transition: transform 0.3s; }
         .logo-container:hover { transform: scale(1.02); }
-        .logo-container img { width: 220px; height: 75px; object-fit: contain; display: block; margin: 0 auto; }
+        .logo-container img { width: 200px; height: 70px; object-fit: contain; display: block; margin: 0 auto; }
         
-        h2, h3 { text-align: center; margin-bottom: 20px; color: #ffffff; }
+        h2, h3 { text-align: center; margin-bottom: 18px; color: #ffffff; }
         
         select, input[type="text"], input[type="password"], input[type="date"], input[type="time"] { 
-            width: calc(100% - 24px); padding: 12px; margin-bottom: 15px; border: 1px solid #444; 
-            border-radius: 6px; background-color: #252525; color: #fff; font-size: 16px;
+            box-sizing: border-box;
+            width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #444; 
+            border-radius: 6px; background-color: #252525; color: #fff; font-size: 15px;
             transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
         }
         select:focus, input:focus { 
@@ -137,26 +151,37 @@
             background-color: #2a2a2a; transform: translateY(-2px);
         }
 
+        .barra-filtros-historico {
+            display: flex; gap: 10px; margin-bottom: 15px; align-items: stretch;
+        }
+        .barra-filtros-historico input[type="text"] {
+            margin-bottom: 0; flex: 1 1 auto; width: auto; min-width: 150px;
+        }
+        .barra-filtros-historico select {
+            margin-bottom: 0; flex: 0 0 auto; width: auto; min-width: 185px;
+            padding: 11px 28px 11px 12px; font-size: 13px;
+        }
+
         .admin-table select.select-equipe-inline {
             width: 100%; padding: 7px 10px; margin: 0; font-size: 13px;
             background-color: #252525; border: 1px solid #555; border-radius: 6px; color: #fff;
         }
         
-        .caixa-senha-ponto { background-color: #202020; padding: 15px; border-radius: 8px; border: 1px dashed #ff9100; margin-bottom: 20px; text-align: left; transition: all 0.3s; }
+        .caixa-senha-ponto { background-color: #202020; padding: 14px; border-radius: 8px; border: 1px dashed #ff9100; margin-bottom: 18px; text-align: left; transition: all 0.3s; }
         .caixa-senha-ponto:hover { border-style: solid; background-color: #252525; box-shadow: 0 4px 15px rgba(255,145,0,0.1); }
         .caixa-senha-ponto label { display: block; color: #ff9100; font-size: 13px; font-weight: bold; margin-bottom: 8px; }
-        .caixa-senha-ponto input { margin-bottom: 0; border-color: #555; }
+        .caixa-senha-ponto input, .caixa-senha-ponto select { margin-bottom: 0; border-color: #555; }
         
         optgroup { background-color: #1e1e1e; color: #aaa; font-weight: bold; }
         option { background-color: #2c2c2c; color: #fff; }
 
-        .buttons { display: flex; gap: 15px; margin-bottom: 15px; }
+        .buttons { display: flex; gap: 12px; margin-bottom: 15px; }
         button { 
-            flex: 1; padding: 14px; border: none; border-radius: 6px; 
-            cursor: pointer; font-weight: bold; font-size: 15px; 
+            flex: 1; padding: 13px; border: none; border-radius: 6px; 
+            cursor: pointer; font-weight: bold; font-size: 14px; 
             transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); position: relative; overflow: hidden;
         }
-        button:hover { transform: translateY(-4px) scale(1.01); box-shadow: 0 8px 20px rgba(0,0,0,0.5); filter: brightness(1.1); }
+        button:hover { transform: translateY(-3px) scale(1.01); box-shadow: 0 8px 20px rgba(0,0,0,0.5); filter: brightness(1.1); }
         button:active { transform: translateY(2px) scale(0.98); box-shadow: 0 2px 5px rgba(0,0,0,0.5); }
         
         .btn-in { background-color: #2e7d32; color: white; }
@@ -178,29 +203,93 @@
         .erro { background-color: rgba(244, 67, 54, 0.2); border: 1px solid #f44336; color: #f44336; }
         .radar-gps { background-color: #0288d1; color: white; border: none; animation: pulseGPS 1.5s infinite; }
 
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; text-align: center; }
-        th, td { border-bottom: 1px solid rgba(255,255,255,0.05); padding: 12px 8px; transition: background-color 0.2s; }
+        /* Aviso Vermelho Grande de Esquecimento de Entrada (5 segundos) */
+        .aviso-esquecimento-grande {
+            display: none;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #b71c1c, #d32f2f);
+            border: 2px solid #ff8a80;
+            color: #ffffff;
+            padding: 20px 18px 22px 18px;
+            margin-bottom: 18px;
+            border-radius: 10px;
+            text-align: center;
+            animation: slideDownMsg 0.35s ease-out forwards, pulseAlertaVermelho 1.5s infinite;
+        }
+        .aviso-esquecimento-grande .titulo-aviso {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            display: block;
+        }
+        .aviso-esquecimento-grande .corpo-aviso {
+            font-size: 15px;
+            line-height: 1.45;
+            font-weight: 500;
+        }
+        .aviso-esquecimento-grande .barra-tempo {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 5px;
+            background-color: #ffeb3b;
+            width: 100%;
+        }
+        .aviso-esquecimento-grande .barra-tempo.animar {
+            animation: shrinkBar5s 5s linear forwards;
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; text-align: center; }
+        th, td { border-bottom: 1px solid rgba(255,255,255,0.05); padding: 10px 6px; transition: background-color 0.2s; }
         th { background-color: #222; color: #aaa; font-weight: 600; letter-spacing: 1px; }
         tr:hover td { background-color: rgba(255,255,255,0.03); }
         .vazio { text-align: center; color: #777; font-style: italic; }
-        .hora { font-family: monospace; font-size: 15px; color: #90caf9; }
+        .hora { font-family: monospace; font-size: 14px; color: #90caf9; }
 
-        .tr-dia-header { background-color: #252525; color: #ff9100; font-weight: bold; text-align: left; font-size: 15px; cursor: pointer; transition: all 0.3s; }
+        .badge-turno {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            color: #ffb74d;
+            background-color: rgba(255, 145, 0, 0.14);
+            border: 1px solid rgba(255, 145, 0, 0.35);
+            padding: 1px 6px;
+            border-radius: 10px;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+        .badge-auto {
+            display: inline-block;
+            font-size: 10px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #ff8a80;
+            background-color: rgba(244, 67, 54, 0.16);
+            border: 1px solid rgba(244, 67, 54, 0.35);
+            padding: 0 5px;
+            border-radius: 6px;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+
+        .tr-dia-header { background-color: #252525; color: #ff9100; font-weight: bold; text-align: left; font-size: 14px; cursor: pointer; transition: all 0.3s; }
         .tr-dia-header:hover { background-color: #2d2d2d; transform: scale(1.01); box-shadow: 0 4px 10px rgba(0,0,0,0.2); z-index: 10; position: relative; }
         .tr-dia-header td { border-top: 2px solid #ff9100; border-bottom: none; border-radius: 6px 6px 0 0; }
         
         .toggle-icon { display: inline-block; transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); margin-right: 5px; }
         .toggle-icon.fechado { transform: rotate(-90deg); }
 
-        .tr-equipe-header { background-color: #1a1a1a; color: #b0bec5; font-size: 12px; text-transform: uppercase; font-weight: bold; }
-        .tr-equipe-header td { padding: 8px 10px 8px 30px; border-bottom: 1px solid #222; }
+        .tr-equipe-header { background-color: #1a1a1a; color: #b0bec5; font-size: 11px; text-transform: uppercase; font-weight: bold; }
+        .tr-equipe-header td { padding: 8px 10px 8px 20px; border-bottom: 1px solid #222; }
 
         .admin-table td { padding: 6px; }
         .admin-table input[type="text"] { width: 100%; padding: 8px; margin: 0; border: 1px dashed #555; background-color: transparent; color: #90caf9; font-family: monospace; font-size: 14px; }
         .admin-table input[type="text"]:focus { background-color: #333; border-style: solid; border-color: #ff9100; }
 
         .admin-table input[type="text"].input-nome-inline {
-            width: calc(100% - 18px);
+            width: 100%;
             color: #ffffff;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             font-weight: bold;
@@ -217,17 +306,17 @@
         .modal-overlay.active { opacity: 1; visibility: visible; }
         
         .modal-box { 
-            background: #1e1e1e; padding: 30px; border-radius: 12px; max-width: 380px; width: 90%; 
+            background: #1e1e1e; padding: 30px; border-radius: 12px; max-width: 410px; width: 90%; 
             text-align: center; border: 1px solid #444; box-shadow: 0 20px 50px rgba(0,0,0,0.8);
             transform: scale(0.8) translateY(-30px); opacity: 0;
             transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
         .modal-overlay.active .modal-box { transform: scale(1) translateY(0); opacity: 1; }
         
-        .modal-box h3 { margin-top: 0; color: #ff9100; font-size: 22px; }
-        .modal-buttons { display: flex; gap: 10px; margin-top: 15px; }
+        .modal-box h3 { margin-top: 0; color: #ff9100; font-size: 21px; }
+        .modal-buttons { display: flex; gap: 10px; margin-top: 18px; }
         
-        .form-manual { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .form-manual { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         .form-manual select { grid-column: span 2; }
         .btn-del { background-color: transparent; color: #ff5252; padding: 8px; font-size: 16px; border: none; cursor: pointer; border-radius: 50%; transition: all 0.2s; flex: initial; }
         .btn-del:hover { background-color: rgba(255, 82, 82, 0.2); transform: scale(1.2); box-shadow: none; }
@@ -272,39 +361,46 @@
     <div class="main-layout" id="layoutPrincipal">
         
         <div class="quadro-lateral quadro-extensao">
-            <h3>Equipa de Extensão</h3>
-            <div class="data-range" id="dataRangeExtensao">A carregar datas...</div>
+            <h3>Equipe de Extensão</h3>
+            <div class="data-range" id="dataRangeExtensao">Carregando datas...</div>
             <ul class="lista-horas" id="listaHorasExtensao"></ul>
         </div>
 
         <div id="painelPrincipal" class="container" style="margin-bottom: 0;">
             <div class="logo-container">
-                <img src="imagens/logo.svg" alt="Logótipo Holoc" onerror="this.src='logo.svg'">
+                <img src="imagens/logo.svg" alt="Logotipo Holoc" onerror="this.src='logo.svg'">
             </div>
             
             <h2>Sistema de Chamada e Ponto</h2>
             
+            <!-- Aviso vermelho grande por 5 segundos quando esquecer a entrada -->
+            <div id="avisoEsquecimentoGrande" class="aviso-esquecimento-grande">
+                <span class="titulo-aviso">⚠️ Horário de Entrada Não Registrado</span>
+                <div class="corpo-aviso" id="textoAvisoEsquecimento"></div>
+                <div class="barra-tempo" id="barraProgressoAviso"></div>
+            </div>
+
             <div id="mensagemFeedback" class="mensagem"></div>
 
             <select id="nomeFuncionario"></select>
 
             <div class="caixa-senha-ponto">
-                <label for="senhaPonto">🔒 Palavra-passe de Segurança:</label>
-                <input type="password" id="senhaPonto" placeholder="A carregar dica...">
+                <label for="senhaPonto">🔒 Senha de Segurança:</label>
+                <input type="password" id="senhaPonto" placeholder="Carregando dica...">
             </div>
             
             <div class="buttons">
-                <button class="btn-in" onclick="registrarPonto('Entrada')">Registar Entrada</button>
-                <button class="btn-out" onclick="registrarPonto('Saída')">Registar Saída</button>
+                <button class="btn-in" onclick="registrarPonto('Entrada')">Registrar Entrada</button>
+                <button class="btn-out" onclick="registrarPonto('Saída')">Registrar Saída</button>
             </div>
 
-            <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 30px 0;">
+            <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 25px 0;">
 
-            <h3>Histórico de Registos</h3>
+            <h3>Histórico de Registros</h3>
             
-            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
-                <input type="text" id="buscaNome" placeholder="🔍 Pesquisar por nome..." onkeyup="atualizarTabelaPrincipal()" style="margin-bottom: 0; flex: 2;">
-                <select id="filtroDataHistorico" onchange="atualizarTabelaPrincipal()" style="margin-bottom: 0; flex: 1; font-size: 14px;">
+            <div class="barra-filtros-historico">
+                <input type="text" id="buscaNome" placeholder="🔍 Pesquisar por nome..." onkeyup="atualizarTabelaPrincipal()">
+                <select id="filtroDataHistorico" onchange="atualizarTabelaPrincipal()">
                     <option value="todos">📅 Todos os Dias</option>
                 </select>
             </div>
@@ -312,7 +408,7 @@
             <table>
                 <thead>
                     <tr>
-                        <th style="text-align: left; padding-left: 30px;">Nome</th>
+                        <th style="text-align: left; padding-left: 24px;">Nome</th>
                         <th>Entrada</th>
                         <th>Saída</th>
                     </tr>
@@ -324,8 +420,8 @@
         </div>
 
         <div class="quadro-lateral quadro-pesquisa">
-            <h3>Equipa de Pesquisa</h3>
-            <div class="data-range" id="dataRangePesquisa">A carregar datas...</div>
+            <h3>Equipe de Pesquisa</h3>
+            <div class="data-range" id="dataRangePesquisa">Carregando datas...</div>
             <ul class="lista-horas" id="listaHorasPesquisa"></ul>
         </div>
 
@@ -338,39 +434,50 @@
 
 <!-- ================= PAINEL DE ADMINISTRAÇÃO ================= -->
 <div id="painelAdmin" class="container" style="display: none; max-width: 900px; margin: 0 auto; animation: fadeUp 0.5s ease-out forwards;">
-    <button class="btn-voltar" onclick="fecharAdmin()">⬅️ Voltar para o Ecrã Inicial</button>
+    <button class="btn-voltar" onclick="fecharAdmin()">⬅️ Voltar para a Tela Inicial</button>
     
     <div class="logo-container">
-        <img src="imagens/logo.svg" alt="Logótipo Holoc" onerror="this.src='logo.svg'">
+        <img src="imagens/logo.svg" alt="Logotipo Holoc" onerror="this.src='logo.svg'">
     </div>
 
     <h2 style="color: #ff9100;">Painel de Administração</h2>
 
-    <button class="btn-export" onclick="exportarExcelFormatado()">📊 Descarregar Relatório de Frequência (Excel Oficial)</button>
+    <button class="btn-export" onclick="exportarExcelFormatado()">📊 Baixar Relatório de Frequência (Excel Oficial)</button>
 
     <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 25px 0;">
 
-    <h3>🔑 Gestão de Palavras-Passe</h3>
+    <h3>🔑 Gestão de Senhas e Regras</h3>
     <div class="caixa-senha-ponto" style="border-color: #0288d1;">
-        <label style="color: #0288d1;">Senha exigida para bater o Ponto (Equipa):</label>
+        <label style="color: #0288d1;">Senha exigida para bater o Ponto (Equipe):</label>
         <input type="text" id="novaSenhaPontoAdmin" placeholder="Digite a nova senha de Ponto">
         
-        <label style="color: #0288d1; margin-top: 10px;">Dica da Senha (Aparece no campo de Ponto):</label>
+        <label style="color: #0288d1; margin-top: 12px;">Dica da Senha (Aparece no campo de Ponto):</label>
         <input type="text" id="novaDicaSenhaAdmin" placeholder="Ex: A MESMA SENHA DOS COMPUTADORES">
 
-        <label style="color: #0288d1; margin-top: 10px;">Senha Mestra (Acesso a este Painel de Administração):</label>
+        <label style="color: #0288d1; margin-top: 12px;">Senha Mestra (Acesso a este Painel de Administração):</label>
         <input type="text" id="novaSenhaAdminMestra" placeholder="Digite a nova senha de Admin">
+
+        <label style="color: #ff9100; margin-top: 14px;">⏱️ Tempo creditado quando alguém esquece de bater a Entrada:</label>
+        <select id="selectMinutosEsquecimento">
+            <option value="10">10 minutos</option>
+            <option value="15">15 minutos</option>
+            <option value="30" selected>30 minutos (Padrão)</option>
+            <option value="60">1 hora (60 minutos)</option>
+            <option value="120">2 horas (120 minutos)</option>
+            <option value="180">3 horas (180 minutos)</option>
+            <option value="240">4 horas (240 minutos)</option>
+        </select>
         
-        <button class="btn-save" style="margin-top: 15px; margin-bottom: 0;" onclick="salvarNovasSenhas()">💾 Guardar Novas Senhas e Dica</button>
+        <button class="btn-save" style="margin-top: 15px; margin-bottom: 0;" onclick="salvarNovasSenhas()">💾 Salvar Configurações</button>
     </div>
 
     <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 25px 0;">
 
-    <h3>🏷️ Gerir Categorias / Equipas</h3>
+    <h3>🏷️ Gerenciar Categorias / Equipes</h3>
     <div class="caixa-senha-ponto" style="border-color: #ff9100;">
         <label>Criar Nova Categoria:</label>
         <div style="display: flex; gap: 10px; align-items: center;">
-            <input type="text" id="novaCategoriaNome" placeholder="Ex: Equipa de Projetos" style="margin-bottom: 0; flex: 2;">
+            <input type="text" id="novaCategoriaNome" placeholder="Ex: Equipe de Projetos" style="margin-bottom: 0; flex: 2; width: auto;">
             <button class="btn-add" onclick="adicionarNovaCategoria()" style="margin-bottom: 0; flex: 1; padding: 12px;">+ Criar Categoria</button>
         </div>
         <div class="tags-categorias" id="listaCategoriasAdmin"></div>
@@ -378,7 +485,7 @@
 
     <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 25px 0;">
 
-    <h3>👥 Gerir Nomes e Categorias</h3>
+    <h3>👥 Gerenciar Nomes e Categorias</h3>
     <p style="font-size: 12px; color: #aaa; text-align: center; margin-top: -10px;">Clique num nome para corrigir a escrita ou troque a categoria sem perder as horas acumuladas.</p>
     <div class="form-manual">
         <div>
@@ -386,7 +493,7 @@
             <input type="text" id="novoNomePessoa" placeholder="Ex: João da Silva">
         </div>
         <div>
-            <label style="font-size: 12px; color: #aaa;">Categoria / Equipa:</label>
+            <label style="font-size: 12px; color: #aaa;">Categoria / Equipe:</label>
             <select id="novaEquipaPessoa"></select>
         </div>
     </div>
@@ -422,11 +529,11 @@
             <input type="time" id="adminSaida">
         </div>
     </div>
-    <button class="btn-add" onclick="adicionarRegistroManual()">Adicionar Registo na Chamada (Sem GPS)</button>
+    <button class="btn-add" onclick="adicionarRegistroManual()">Adicionar Registro na Chamada (Sem GPS)</button>
 
     <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 25px 0;">
 
-    <h3>✏️ Editar Histórico de Registos</h3>
+    <h3>✏️ Editar Histórico de Registros</h3>
     <table class="admin-table">
         <thead>
             <tr>
@@ -443,15 +550,27 @@
     <button class="btn-clear" onclick="limparHistorico()">⚠️ APAGAR TODO O HISTÓRICO DO SISTEMA</button>
 </div>
 
-<!-- ================= MODAL DE SENHA ================= -->
+<!-- ================= MODAL DE SENHA ADMIN ================= -->
 <div id="modalSenha" class="modal-overlay">
     <div class="modal-box">
         <h3>⚙️ Acesso Administrativo</h3>
-        <p style="margin-bottom: 20px;">Digite a palavra-passe para aceder ao painel de edições e relatórios:</p>
-        <input type="password" id="inputSenhaModal" placeholder="Palavra-passe..." autocomplete="off">
+        <p style="margin-bottom: 20px;">Digite a senha para acessar o painel de edições e relatórios:</p>
+        <input type="password" id="inputSenhaModal" placeholder="Senha..." autocomplete="off">
         <div class="modal-buttons">
             <button style="background-color: #444; color: white;" onclick="fecharModalAdmin()">Cancelar</button>
             <button style="background-color: #ff9100; color: black; font-weight: bold;" onclick="verificarSenhaAdmin()">Entrar</button>
+        </div>
+    </div>
+</div>
+
+<!-- ================= MODAL DE CONFIRMAÇÃO DE SAÍDA SEM ENTRADA ================= -->
+<div id="modalConfirmacaoSaida" class="modal-overlay">
+    <div class="modal-box" style="border-color: #ff5252;">
+        <h3 style="color: #ff5252;">⚠️ Confirmar Saída sem Entrada?</h3>
+        <p id="textoModalConfirmacaoSaida" style="font-size: 14px; line-height: 1.5; color: #e0e0e0; margin-bottom: 18px;"></p>
+        <div class="modal-buttons">
+            <button style="background-color: #444; color: white;" onclick="fecharModalConfirmacaoSaida()">Não, cancelar</button>
+            <button style="background-color: #c62828; color: white; font-weight: bold;" onclick="confirmarSaidaSemEntrada()">Sim, registrar Saída</button>
         </div>
     </div>
 </div>
@@ -484,16 +603,54 @@
     let listaCategorias = [];
 
     const categoriasPadrao = [
-        "Equipa de Pesquisa",
-        "Equipa de Extensão",
+        "Equipe de Pesquisa",
+        "Equipe de Extensão",
         "Visitantes e Outros"
     ];
     
     let SENHA_PONTO_ATUAL = 'holocufma';
     let SENHA_ADMIN_ATUAL = 'holoc@canva2023';
     let DICA_SENHA_ATUAL = 'A MESMA SENHA DOS COMPUTADORES';
+    let MINUTOS_ESQUECIMENTO_ATUAL = 30;
+
+    let saidaPendenteSemEntrada = null;
+    let timerAvisoEsquecimento = null;
 
     const LOCAL_PERMITIDO = { lat: -2.532979, lng: -44.299507, raioMetros: 800 };
+
+    function normalizarNome(str) {
+        return (str || '').trim().replace(/\s+/g, ' ');
+    }
+
+    function padronizarEquipe(eq) {
+        const limpa = normalizarNome(eq);
+        if (limpa === 'Equipa de Extensão') return 'Equipe de Extensão';
+        if (limpa === 'Equipa de Pesquisa') return 'Equipe de Pesquisa';
+        return limpa;
+    }
+
+    function formatarDuracaoLegivel(minutos) {
+        const m = Number(minutos) || 30;
+        if (m === 60) return '1 hora';
+        if (m % 60 === 0) return `${m / 60} horas`;
+        return `${m} minutos`;
+    }
+
+    function subtrairMinutosDeHora(horaStr, minutosParaSubtrair) {
+        const partes = (horaStr || '00:00:00').split(':').map(Number);
+        const h = partes[0] || 0;
+        const m = partes[1] || 0;
+        const s = partes[2] || 0;
+
+        let totalSegundos = (h * 3600) + (m * 60) + s - ((Number(minutosParaSubtrair) || 30) * 60);
+        totalSegundos = ((totalSegundos % 86400) + 86400) % 86400;
+
+        const novaH = Math.floor(totalSegundos / 3600);
+        const novoM = Math.floor((totalSegundos % 3600) / 60);
+        const novoS = totalSegundos % 60;
+
+        return `${String(novaH).padStart(2, '0')}:${String(novoM).padStart(2, '0')}:${String(novoS).padStart(2, '0')}`;
+    }
 
     function calcularDistancia(lat1, lon1, lat2, lon2) {
         const R = 6371e3; 
@@ -507,21 +664,21 @@
     }
 
     const funcionariosPadrao = [
-        { nome: "Maria Stefany Oliveira Costa", equipe: "Equipa de Extensão" },
-        { nome: "Leandro Gabriel Pimenta Dias Costa", equipe: "Equipa de Extensão" },
-        { nome: "Beatriz Trindade da Silva", equipe: "Equipa de Extensão" },
-        { nome: "João Henrique dos Santos Monteles", equipe: "Equipa de Extensão" },
-        { nome: "Maycon Silva de Araújo", equipe: "Equipa de Extensão" },
-        { nome: "Ronaldy Antônio Azevedo Souza", equipe: "Equipa de Extensão" },
-        { nome: "Ana Beatriz Barros Rodrigues", equipe: "Equipa de Extensão" },
-        { nome: "Marcos Vinicius Costa Araújo", equipe: "Equipa de Extensão" },
-        { nome: "Glauberson Victor Melo Portugal Parada", equipe: "Equipa de Pesquisa" },
-        { nome: "Cristiane Anne Araujo Silva Machado", equipe: "Equipa de Pesquisa" },
-        { nome: "Maria Madalena Lima Nascimento", equipe: "Equipa de Pesquisa" },
-        { nome: "Claudiane Ribeiro Pinto", equipe: "Equipa de Pesquisa" },
-        { nome: "André Felipe Leis Campos", equipe: "Equipa de Pesquisa" },
-        { nome: "Cristian", equipe: "Equipa de Pesquisa" },
-        { nome: "Katheryne", equipe: "Equipa de Pesquisa" },
+        { nome: "Maria Stefany Oliveira Costa", equipe: "Equipe de Extensão" },
+        { nome: "Leandro Gabriel Pimenta Dias Costa", equipe: "Equipe de Extensão" },
+        { nome: "Beatriz Trindade da Silva", equipe: "Equipe de Extensão" },
+        { nome: "João Henrique dos Santos Monteles", equipe: "Equipe de Extensão" },
+        { nome: "Maycon Silva de Araújo", equipe: "Equipe de Extensão" },
+        { nome: "Ronaldy Antônio Azevedo Souza", equipe: "Equipe de Extensão" },
+        { nome: "Ana Beatriz Barros Rodrigues", equipe: "Equipe de Extensão" },
+        { nome: "Marcos Vinicius Costa Araújo", equipe: "Equipe de Extensão" },
+        { nome: "Glauberson Victor Melo Portugal Parada", equipe: "Equipe de Pesquisa" },
+        { nome: "Cristiane Anne Araujo Silva Machado", equipe: "Equipe de Pesquisa" },
+        { nome: "Maria Madalena Lima Nascimento", equipe: "Equipe de Pesquisa" },
+        { nome: "Claudiane Ribeiro Pinto", equipe: "Equipe de Pesquisa" },
+        { nome: "André Felipe Leis Campos", equipe: "Equipe de Pesquisa" },
+        { nome: "Cristian", equipe: "Equipe de Pesquisa" },
+        { nome: "Katheryne", equipe: "Equipe de Pesquisa" },
         { nome: "Visitante", equipe: "Visitantes e Outros" }
     ];
 
@@ -531,13 +688,20 @@
             if (conf.senhaPonto) SENHA_PONTO_ATUAL = conf.senhaPonto;
             if (conf.senhaAdmin) SENHA_ADMIN_ATUAL = conf.senhaAdmin;
             if (conf.dicaSenha) DICA_SENHA_ATUAL = conf.dicaSenha;
+            if (conf.minutosEsquecimento) MINUTOS_ESQUECIMENTO_ATUAL = Number(conf.minutosEsquecimento) || 30;
             
             document.getElementById('novaSenhaPontoAdmin').value = SENHA_PONTO_ATUAL;
             document.getElementById('novaSenhaAdminMestra').value = SENHA_ADMIN_ATUAL;
             document.getElementById('novaDicaSenhaAdmin').value = DICA_SENHA_ATUAL;
+            document.getElementById('selectMinutosEsquecimento').value = String(MINUTOS_ESQUECIMENTO_ATUAL);
             document.getElementById('senhaPonto').placeholder = DICA_SENHA_ATUAL;
         } else {
-            dbConfig.set({ senhaPonto: SENHA_PONTO_ATUAL, senhaAdmin: SENHA_ADMIN_ATUAL, dicaSenha: DICA_SENHA_ATUAL });
+            dbConfig.set({
+                senhaPonto: SENHA_PONTO_ATUAL,
+                senhaAdmin: SENHA_ADMIN_ATUAL,
+                dicaSenha: DICA_SENHA_ATUAL,
+                minutosEsquecimento: MINUTOS_ESQUECIMENTO_ATUAL
+            });
         }
     });
 
@@ -550,7 +714,12 @@
         listaCategorias = [];
         for (let id in data) {
             if (data[id] && data[id].nome) {
-                listaCategorias.push({ id: id, nome: data[id].nome });
+                const nomeOriginal = normalizarNome(data[id].nome);
+                const nomePadronizado = padronizarEquipe(nomeOriginal);
+                if (nomePadronizado !== nomeOriginal) {
+                    dbCategorias.child(id).update({ nome: nomePadronizado });
+                }
+                listaCategorias.push({ id: id, nome: nomePadronizado });
             }
         }
         atualizarSelectCategorias();
@@ -563,7 +732,18 @@
         const data = snapshot.val();
         if (!data) { funcionariosPadrao.forEach(f => dbFuncionarios.push(f)); return; }
         listaFuncionarios = [];
-        for (let id in data) { listaFuncionarios.push({ id: id, ...data[id] }); }
+        for (let id in data) {
+            const eqOriginal = normalizarNome(data[id].equipe);
+            const eqPadronizada = padronizarEquipe(eqOriginal);
+            if (eqPadronizada !== eqOriginal) {
+                dbFuncionarios.child(id).update({ equipe: eqPadronizada });
+            }
+            listaFuncionarios.push({
+                id: id,
+                nome: normalizarNome(data[id].nome),
+                equipe: eqPadronizada
+            });
+        }
         atualizarDropdowns();
         atualizarListaCategoriasAdmin();
         atualizarTabelaPrincipal();
@@ -573,7 +753,19 @@
     dbRegistros.on('value', (snapshot) => {
         const data = snapshot.val();
         registros = [];
-        if (data) { for (let id in data) { registros.push({ id: id, ...data[id] }); } }
+        if (data) {
+            for (let id in data) {
+                const reg = { id: id, ...data[id] };
+                if (reg.equipe) {
+                    const eqPadronizada = padronizarEquipe(reg.equipe);
+                    if (eqPadronizada !== normalizarNome(reg.equipe)) {
+                        dbRegistros.child(id).update({ equipe: eqPadronizada });
+                        reg.equipe = eqPadronizada;
+                    }
+                }
+                registros.push(reg);
+            }
+        }
         atualizarSelectFiltroDatas();
         atualizarTabelaPrincipal();
         atualizarPlacaresDeHoras(); 
@@ -582,8 +774,8 @@
 
     function obterTodasCategorias() {
         const setCats = new Set(categoriasPadrao);
-        listaCategorias.forEach(c => setCats.add(c.nome));
-        listaFuncionarios.forEach(f => { if (f.equipe) setCats.add(f.equipe); });
+        listaCategorias.forEach(c => { if (c.nome) setCats.add(padronizarEquipe(c.nome)); });
+        listaFuncionarios.forEach(f => { if (f.equipe) setCats.add(padronizarEquipe(f.equipe)); });
         return Array.from(setCats);
     }
 
@@ -603,9 +795,9 @@
 
         const todas = obterTodasCategorias();
         todas.forEach(nomeCat => {
-            const regCat = listaCategorias.find(c => c.nome === nomeCat);
+            const regCat = listaCategorias.find(c => padronizarEquipe(c.nome) === nomeCat);
             const podeExcluir = regCat && !categoriasPadrao.includes(nomeCat);
-            const qtdPessoas = listaFuncionarios.filter(f => f.equipe === nomeCat).length;
+            const qtdPessoas = listaFuncionarios.filter(f => padronizarEquipe(f.equipe) === nomeCat).length;
 
             const div = document.createElement('div');
             div.className = 'tag-cat';
@@ -634,7 +826,7 @@
 
     function adicionarNovaCategoria() {
         const input = document.getElementById('novaCategoriaNome');
-        const nomeCat = input.value.trim();
+        const nomeCat = padronizarEquipe(input.value);
         if (!nomeCat) return alert('Digite o nome da nova categoria.');
         const existe = obterTodasCategorias().some(c => c.toLowerCase() === nomeCat.toLowerCase());
         if (existe) return alert('Essa categoria já existe!');
@@ -644,7 +836,7 @@
     }
 
     function removerCategoria(id, nomeCat) {
-        const emUso = listaFuncionarios.some(f => f.equipe === nomeCat);
+        const emUso = listaFuncionarios.some(f => padronizarEquipe(f.equipe) === nomeCat);
         if (emUso) {
             return alert(`⚠️ Existem pessoas na categoria "${nomeCat}". Mude-as de categoria antes de excluir.`);
         }
@@ -654,14 +846,15 @@
     }
 
     function editarNomePessoa(idPessoa, nomeAntigo, inputEl) {
-        const novoNome = inputEl.value.trim();
+        const novoNome = normalizarNome(inputEl.value);
+        inputEl.value = novoNome;
         if (!novoNome) {
             inputEl.value = nomeAntigo;
             return alert('⚠️ O nome não pode ficar em branco!');
         }
-        if (novoNome === nomeAntigo) return;
+        if (novoNome === normalizarNome(nomeAntigo)) return;
 
-        const duplicado = listaFuncionarios.some(p => p.id !== idPessoa && p.nome.toLowerCase() === novoNome.toLowerCase());
+        const duplicado = listaFuncionarios.some(p => p.id !== idPessoa && normalizarNome(p.nome).toLowerCase() === novoNome.toLowerCase());
         if (duplicado) {
             inputEl.value = nomeAntigo;
             return alert('⚠️ Já existe outra pessoa com esse nome na lista!');
@@ -670,7 +863,7 @@
         dbFuncionarios.child(idPessoa).update({ nome: novoNome });
 
         registros.forEach(r => {
-            if (r.nome === nomeAntigo) {
+            if (normalizarNome(r.nome) === normalizarNome(nomeAntigo)) {
                 dbRegistros.child(r.id).update({ nome: novoNome });
             }
         });
@@ -679,11 +872,12 @@
     }
 
     function alterarCategoriaPessoa(idPessoa, nomePessoa, novaEquipe) {
-        dbFuncionarios.child(idPessoa).update({ equipe: novaEquipe });
+        const equipeLimpa = padronizarEquipe(novaEquipe);
+        dbFuncionarios.child(idPessoa).update({ equipe: equipeLimpa });
 
         registros.forEach(r => {
-            if (r.nome === nomePessoa && r.equipe !== novaEquipe) {
-                dbRegistros.child(r.id).update({ equipe: novaEquipe });
+            if (normalizarNome(r.nome) === normalizarNome(nomePessoa) && padronizarEquipe(r.equipe) !== equipeLimpa) {
+                dbRegistros.child(r.id).update({ equipe: equipeLimpa });
             }
         });
     }
@@ -705,7 +899,7 @@
     }
 
     function abreviarNome(nomeCompleto) {
-        const partes = nomeCompleto.trim().split(' ');
+        const partes = normalizarNome(nomeCompleto).split(' ');
         if(partes.length === 1) return partes[0];
         return `${partes[0]} ${partes[partes.length - 1]}`;
     }
@@ -745,7 +939,7 @@
             return { original: d, dateObj: new Date(ano, mes-1, dia) };
         }).filter(d => d !== null).sort((a,b) => a.dateObj - b.dateObj);
 
-        let strIntervalo = "(Sem registos)";
+        let strIntervalo = "(Sem registros)";
         if(datas.length > 0) {
             const primeira = datas[0].original.split(', ')[1];
             const ultima = datas[datas.length - 1].original.split(', ')[1];
@@ -755,18 +949,23 @@
         txtDataExt.innerText = strIntervalo; txtDataPesq.innerText = strIntervalo;
 
         const mapasMinutos = {};
-        listaFuncionarios.forEach(f => { mapasMinutos[f.nome] = { equipe: f.equipe, minutos: 0 }; });
+        listaFuncionarios.forEach(f => {
+            const nomeNorm = normalizarNome(f.nome);
+            mapasMinutos[nomeNorm] = { equipe: padronizarEquipe(f.equipe), minutos: 0 };
+        });
 
         registros.forEach(r => {
-            let eq = descobrirEquipe(r.nome) || r.equipe || 'Visitantes e Outros';
-            if (!mapasMinutos[r.nome]) mapasMinutos[r.nome] = { equipe: eq, minutos: 0 };
-            mapasMinutos[r.nome].equipe = eq;
-            mapasMinutos[r.nome].minutos += calcularMinutos(r.entrada, r.saida);
+            const nomeNorm = normalizarNome(r.nome);
+            if (!nomeNorm) return;
+            let eq = descobrirEquipe(nomeNorm) || padronizarEquipe(r.equipe) || 'Visitantes e Outros';
+            if (!mapasMinutos[nomeNorm]) mapasMinutos[nomeNorm] = { equipe: eq, minutos: 0 };
+            mapasMinutos[nomeNorm].equipe = eq;
+            mapasMinutos[nomeNorm].minutos += calcularMinutos(r.entrada, r.saida);
         });
 
         const funcList = Object.keys(mapasMinutos).map(n => ({ nome: n, ...mapasMinutos[n] }));
-        const listExt = funcList.filter(f => f.equipe === 'Equipa de Extensão').sort((a,b) => a.nome.localeCompare(b.nome, 'pt', {sensitivity:'base'}));
-        const listPes = funcList.filter(f => f.equipe === 'Equipa de Pesquisa').sort((a,b) => a.nome.localeCompare(b.nome, 'pt', {sensitivity:'base'}));
+        const listExt = funcList.filter(f => f.equipe === 'Equipe de Extensão').sort((a,b) => a.nome.localeCompare(b.nome, 'pt', {sensitivity:'base'}));
+        const listPes = funcList.filter(f => f.equipe === 'Equipe de Pesquisa').sort((a,b) => a.nome.localeCompare(b.nome, 'pt', {sensitivity:'base'}));
 
         listExt.forEach((p, i) => {
             const li = document.createElement('li');
@@ -786,7 +985,7 @@
 
         if (extrasContainer) {
             const categoriasExtras = obterTodasCategorias().filter(c => 
-                c !== 'Equipa de Extensão' && c !== 'Equipa de Pesquisa' && c !== 'Visitantes e Outros'
+                c !== 'Equipe de Extensão' && c !== 'Equipe de Pesquisa' && c !== 'Visitantes e Outros'
             );
 
             categoriasExtras.forEach(catNome => {
@@ -833,8 +1032,9 @@
         
         const grupos = {};
         listaFuncionarios.forEach(f => {
-            if (!grupos[f.equipe]) grupos[f.equipe] = [];
-            grupos[f.equipe].push(f.nome);
+            const eq = padronizarEquipe(f.equipe) || 'Visitantes e Outros';
+            if (!grupos[eq]) grupos[eq] = [];
+            grupos[eq].push(normalizarNome(f.nome));
         });
 
         for (let equipe in grupos) { grupos[equipe].sort((a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' })); }
@@ -878,7 +1078,7 @@
                 const opt = document.createElement('option');
                 opt.value = c;
                 opt.textContent = c;
-                if (pessoa.equipe === c) opt.selected = true;
+                if (padronizarEquipe(pessoa.equipe) === c) opt.selected = true;
                 selectCat.appendChild(opt);
             });
             selectCat.onchange = () => alterarCategoriaPessoa(pessoa.id, pessoa.nome, selectCat.value);
@@ -909,20 +1109,21 @@
     }
 
     function adicionarNovaPessoa() {
-        const nome = document.getElementById('novoNomePessoa').value.trim();
-        const equipe = document.getElementById('novaEquipaPessoa').value;
+        const nome = normalizarNome(document.getElementById('novoNomePessoa').value);
+        const equipe = padronizarEquipe(document.getElementById('novaEquipaPessoa').value);
         if (!nome) return alert('Por favor, escreva o nome da pessoa.');
-        if (listaFuncionarios.some(p => p.nome.toLowerCase() === nome.toLowerCase())) return alert('Esta pessoa já está na lista!');
+        if (listaFuncionarios.some(p => normalizarNome(p.nome).toLowerCase() === nome.toLowerCase())) return alert('Esta pessoa já está na lista!');
         dbFuncionarios.push({ nome: nome, equipe: equipe });
         document.getElementById('novoNomePessoa').value = '';
         alert(`✅ ${nome} adicionado(a) com sucesso!`);
     }
 
-    function removerPessoa(id, nome) { if (confirm(`Tem a certeza que deseja remover ${nome} da lista?`)) dbFuncionarios.child(id).remove(); }
+    function removerPessoa(id, nome) { if (confirm(`Tem certeza que deseja remover ${nome} da lista?`)) dbFuncionarios.child(id).remove(); }
 
     function descobrirEquipe(nomeBuscado) {
-        const pessoa = listaFuncionarios.find(p => p.nome === nomeBuscado);
-        return pessoa ? pessoa.equipe : null;
+        const alvo = normalizarNome(nomeBuscado);
+        const pessoa = listaFuncionarios.find(p => normalizarNome(p.nome) === alvo);
+        return pessoa ? padronizarEquipe(pessoa.equipe) : null;
     }
 
     function atualizarTabelaPrincipal() {
@@ -937,7 +1138,7 @@
             registrosFiltrados = registrosFiltrados.filter(r => r.data === filtroDataSelecionada);
         }
 
-        if (registrosFiltrados.length === 0) { tbody.innerHTML = `<tr><td colspan="3" class="vazio">Nenhum registo encontrado.</td></tr>`; return; }
+        if (registrosFiltrados.length === 0) { tbody.innerHTML = `<tr><td colspan="3" class="vazio">Nenhum registro encontrado.</td></tr>`; return; }
 
         const gruposPorData = {};
         registrosFiltrados.forEach(r => {
@@ -969,15 +1170,29 @@
             };
             tbody.appendChild(trDia);
 
+            // Calcula o número do turno de cada pessoa no dia em ordem cronológica
+            const registrosDoDiaOrdenados = [...gruposPorData[data]].sort((a, b) => {
+                const entA = (a.entrada && a.entrada !== '--') ? a.entrada : '99:99:99';
+                const entB = (b.entrada && b.entrada !== '--') ? b.entrada : '99:99:99';
+                return entA.localeCompare(entB);
+            });
+            const contadorTurnosPessoa = {};
+            const mapaTurnoPorId = {};
+            registrosDoDiaOrdenados.forEach(r => {
+                const n = normalizarNome(r.nome);
+                contadorTurnosPessoa[n] = (contadorTurnosPessoa[n] || 0) + 1;
+                mapaTurnoPorId[r.id] = contadorTurnosPessoa[n];
+            });
+
             const registrosDoDia = gruposPorData[data];
             const gruposPorEquipe = {};
             registrosDoDia.forEach(r => {
-                const eq = descobrirEquipe(r.nome) || r.equipe || 'Visitantes e Outros';
+                const eq = descobrirEquipe(r.nome) || padronizarEquipe(r.equipe) || 'Visitantes e Outros';
                 if (!gruposPorEquipe[eq]) gruposPorEquipe[eq] = [];
                 gruposPorEquipe[eq].push(r);
             });
 
-            const ordemEquipes = ['Equipa de Pesquisa', 'Equipa de Extensão', 'Visitantes e Outros'];
+            const ordemEquipes = ['Equipe de Pesquisa', 'Equipe de Extensão', 'Visitantes e Outros'];
             const equipesPresentes = Object.keys(gruposPorEquipe).sort((a, b) => {
                 let posA = ordemEquipes.indexOf(a); let posB = ordemEquipes.indexOf(b);
                 if (posA === -1) posA = 99; if (posB === -1) posB = 99;
@@ -992,13 +1207,26 @@
                 trEq.innerHTML = `<td colspan="3" style="text-align: left;">🔹 ${eq}</td>`;
                 tbody.appendChild(trEq);
                 
-                gruposPorEquipe[eq].sort((a, b) => a.nome.localeCompare(b.nome, 'pt', { sensitivity: 'base' }));
+                gruposPorEquipe[eq].sort((a, b) => {
+                    const compNome = normalizarNome(a.nome).localeCompare(normalizarNome(b.nome), 'pt', { sensitivity: 'base' });
+                    if (compNome !== 0) return compNome;
+                    return (mapaTurnoPorId[a.id] || 1) - (mapaTurnoPorId[b.id] || 1);
+                });
 
                 gruposPorEquipe[eq].forEach(registro => {
                     const tr = document.createElement('tr');
                     tr.className = `grupo-dia-${indexDia}`;
                     if (!eHoje) tr.style.display = 'none';
-                    tr.innerHTML = `<td style="text-align: left; padding-left: 40px;"><strong>${registro.nome}</strong></td><td class="hora">${registro.entrada || "--"}</td><td class="hora">${registro.saida || "--"}</td>`;
+
+                    const numTurno = mapaTurnoPorId[registro.id] || 1;
+                    const tagTurno = numTurno > 1 ? `<span class="badge-turno">${numTurno}º turno</span>` : '';
+                    const tagAuto = registro.entradaAuto ? `<span class="badge-auto" title="Entrada lançada automaticamente por esquecimento">(auto)</span>` : '';
+
+                    tr.innerHTML = `
+                        <td style="text-align: left; padding-left: 30px;"><strong>${normalizarNome(registro.nome)}</strong>${tagTurno}</td>
+                        <td class="hora">${registro.entrada || "--"}${tagAuto}</td>
+                        <td class="hora">${registro.saida || "--"}</td>
+                    `;
                     tbody.appendChild(tr);
                 });
             });
@@ -1018,17 +1246,41 @@
         if(tipo !== 'radar-gps') { setTimeout(() => { divMsg.style.display = 'none'; }, 6000); }
     }
 
+    function exibirAvisoGrandeEsquecimento(nome, entradaCalculada, minutosCreditados) {
+        const box = document.getElementById('avisoEsquecimentoGrande');
+        const texto = document.getElementById('textoAvisoEsquecimento');
+        const barra = document.getElementById('barraProgressoAviso');
+        const duracaoTxt = formatarDuracaoLegivel(minutosCreditados);
+
+        texto.innerHTML = `<strong>${nome}</strong>, você não colocou o horário de entrada hoje e vai receber apenas <strong>${duracaoTxt}</strong> neste registro (entrada lançada automaticamente às <strong>${entradaCalculada}</strong>).<br><span style="font-size: 13px; opacity: 0.9;">Caso tenha clicado em Saída por engano, avise a administração.</span>`;
+
+        if (timerAvisoEsquecimento) clearTimeout(timerAvisoEsquecimento);
+
+        box.style.display = 'none';
+        barra.classList.remove('animar');
+        void box.offsetWidth;
+
+        box.style.display = 'block';
+        barra.classList.add('animar');
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+        timerAvisoEsquecimento = setTimeout(() => {
+            box.style.display = 'none';
+            barra.classList.remove('animar');
+        }, 5000);
+    }
+
     function registrarPonto(tipo) {
         const select = document.getElementById('nomeFuncionario');
-        const nome = select.value;
+        const nome = normalizarNome(select.value);
         if (!nome) { exibirMensagem('❌ Por favor, selecione o seu nome na lista.', 'erro'); return; }
 
         const senhaInserida = document.getElementById('senhaPonto').value;
-        if (senhaInserida !== SENHA_PONTO_ATUAL) { exibirMensagem('❌ Palavra-passe incorreta!', 'erro'); return; }
+        if (senhaInserida !== SENHA_PONTO_ATUAL) { exibirMensagem('❌ Senha incorreta!', 'erro'); return; }
 
-        if (!navigator.geolocation) { exibirMensagem('⚠️ O seu navegador/telemóvel não suporta GPS.', 'erro'); return; }
+        if (!navigator.geolocation) { exibirMensagem('⚠️ Seu navegador/celular não suporta GPS.', 'erro'); return; }
 
-        exibirMensagem(`📡 A verificar a sua localização por satélite...`, 'radar-gps');
+        exibirMensagem(`📡 Verificando sua localização por satélite...`, 'radar-gps');
 
         navigator.geolocation.getCurrentPosition(
             (position) => {
@@ -1037,7 +1289,7 @@
                 const distancia = calcularDistancia(latAtual, lngAtual, LOCAL_PERMITIDO.lat, LOCAL_PERMITIDO.lng);
 
                 if (distancia > LOCAL_PERMITIDO.raioMetros) {
-                    exibirMensagem(`❌ BLOQUEADO: O sistema detetou-o a ${Math.round(distancia)}m de distância da sede.`, 'erro');
+                    exibirMensagem(`❌ BLOQUEADO: O sistema detectou você a ${Math.round(distancia)}m de distância da sede.`, 'erro');
                     return;
                 }
                 processarRegistroPonto(nome, tipo);
@@ -1052,35 +1304,107 @@
     }
 
     function processarRegistroPonto(nome, tipo) {
+        const nomeLimpo = normalizarNome(nome);
         const dataAtual = new Date();
         const diasDaSemana = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
         const dataFormatada = `${diasDaSemana[dataAtual.getDay()]}, ${dataAtual.toLocaleDateString('pt-PT')}`;
         const horaStr = dataAtual.toLocaleTimeString('pt-PT');
-        
-        let registroHoje = registros.find(r => r.nome === nome && r.data === dataFormatada);
 
-        if (registroHoje) {
-            if (tipo === 'Entrada') {
-                if (registroHoje.entrada !== '--') { exibirMensagem(`⚠️ Entrada já registada hoje.`, 'erro'); return; }
-                dbRegistros.child(registroHoje.id).update({ entrada: horaStr });
-            } else { dbRegistros.child(registroHoje.id).update({ saida: horaStr }); }
-        } else {
-            dbRegistros.push({ nome: nome, equipe: descobrirEquipe(nome) || 'Visitantes e Outros', data: dataFormatada, entrada: tipo === 'Entrada' ? horaStr : '--', saida: tipo === 'Saída' ? horaStr : '--' });
+        // Procura se existe algum turno EM ABERTO hoje (Entrada preenchida e Saída ainda em '--')
+        const turnoAbertoHoje = registros.find(r =>
+            normalizarNome(r.nome) === nomeLimpo &&
+            r.data === dataFormatada &&
+            r.entrada && r.entrada !== '--' &&
+            (!r.saida || r.saida === '--')
+        );
+
+        if (tipo === 'Entrada') {
+            if (turnoAbertoHoje) {
+                exibirMensagem(`⚠️ Você já possui um turno em aberto hoje (Entrada às ${turnoAbertoHoje.entrada}). Registre a Saída antes de iniciar outro turno.`, 'erro');
+                return;
+            }
+
+            dbRegistros.push({
+                nome: nomeLimpo,
+                equipe: descobrirEquipe(nomeLimpo) || 'Visitantes e Outros',
+                data: dataFormatada,
+                entrada: horaStr,
+                saida: '--'
+            });
+
+            exibirMensagem(`✅ Entrada de ${nomeLimpo} registrada com sucesso!`, 'sucesso');
+            document.getElementById('nomeFuncionario').value = '';
+            document.getElementById('senhaPonto').value = '';
+            return;
         }
-        
-        exibirMensagem(`✅ ${tipo} de ${nome} registada com sucesso!`, 'sucesso');
-        document.getElementById('nomeFuncionario').value = ''; 
-        document.getElementById('senhaPonto').value = ''; 
+
+        // Caso tipo === 'Saída':
+        if (turnoAbertoHoje) {
+            dbRegistros.child(turnoAbertoHoje.id).update({ saida: horaStr });
+            exibirMensagem(`✅ Saída de ${nomeLimpo} registrada com sucesso!`, 'sucesso');
+            document.getElementById('nomeFuncionario').value = '';
+            document.getElementById('senhaPonto').value = '';
+        } else {
+            // Não há entrada em aberto hoje -> abre caixa de confirmação Sim / Não
+            document.getElementById('mensagemFeedback').style.display = 'none';
+            const duracaoTxt = formatarDuracaoLegivel(MINUTOS_ESQUECIMENTO_ATUAL);
+            saidaPendenteSemEntrada = {
+                nome: nomeLimpo,
+                dataFormatada: dataFormatada,
+                horaStr: horaStr
+            };
+            document.getElementById('textoModalConfirmacaoSaida').innerHTML =
+                `<strong>${nomeLimpo}</strong>, você não registrou horário de Entrada aberto hoje.<br><br>` +
+                `Se confirmar a Saída agora, o sistema lançará sua entrada automaticamente <strong>${duracaoTxt} antes</strong> da saída (creditando apenas <strong>${duracaoTxt}</strong> no dia).<br><br>` +
+                `Deseja marcar o horário de saída mesmo assim?`;
+            document.getElementById('modalConfirmacaoSaida').classList.add('active');
+        }
+    }
+
+    function fecharModalConfirmacaoSaida() {
+        saidaPendenteSemEntrada = null;
+        document.getElementById('modalConfirmacaoSaida').classList.remove('active');
+    }
+
+    function confirmarSaidaSemEntrada() {
+        if (!saidaPendenteSemEntrada) return;
+        const { nome, dataFormatada, horaStr } = saidaPendenteSemEntrada;
+        fecharModalConfirmacaoSaida();
+
+        const minutosCred = Number(MINUTOS_ESQUECIMENTO_ATUAL) || 30;
+        const entradaCalculada = subtrairMinutosDeHora(horaStr, minutosCred);
+
+        dbRegistros.push({
+            nome: nome,
+            equipe: descobrirEquipe(nome) || 'Visitantes e Outros',
+            data: dataFormatada,
+            entrada: entradaCalculada,
+            saida: horaStr,
+            entradaAuto: true,
+            minutosCreditados: minutosCred
+        });
+
+        document.getElementById('nomeFuncionario').value = '';
+        document.getElementById('senhaPonto').value = '';
+        exibirAvisoGrandeEsquecimento(nome, entradaCalculada, minutosCred);
     }
 
     function salvarNovasSenhas() {
         const p = document.getElementById('novaSenhaPontoAdmin').value.trim();
         const a = document.getElementById('novaSenhaAdminMestra').value.trim();
         const d = document.getElementById('novaDicaSenhaAdmin').value.trim();
+        const m = Number(document.getElementById('selectMinutosEsquecimento').value) || 30;
 
-        if(!p || !a || !d) return alert("❌ Os campos não podem ficar vazios!");
-        if(confirm("Tem certeza que deseja alterar as palavras-passe e a dica?")) {
-            dbConfig.set({ senhaPonto: p, senhaAdmin: a, dicaSenha: d }).then(() => { alert("✅ Senhas alteradas com sucesso!"); });
+        if(!p || !a || !d) return alert("❌ Os campos de senha e dica não podem ficar vazios!");
+        if(confirm("Tem certeza que deseja salvar as alterações de senhas e regras?")) {
+            dbConfig.update({
+                senhaPonto: p,
+                senhaAdmin: a,
+                dicaSenha: d,
+                minutosEsquecimento: m
+            }).then(() => {
+                alert("✅ Configurações salvas com sucesso!");
+            });
         }
     }
 
@@ -1098,7 +1422,7 @@
             document.getElementById('areaPublica').style.display = 'none'; 
             document.getElementById('painelAdmin').style.display = 'block'; 
             atualizarTabelaAdmin();
-        } else { alert('❌ Palavra-passe incorreta!'); }
+        } else { alert('❌ Senha incorreta!'); }
     }
     
     document.getElementById('inputSenhaModal').addEventListener('keyup', function(e) { if (e.key === 'Enter') verificarSenhaAdmin(); });
@@ -1113,9 +1437,12 @@
     function atualizarTabelaAdmin() {
         const tbody = document.getElementById('tabelaAdmin'); tbody.innerHTML = '';
         [...registros].reverse().forEach(r => {
+            const avisoAutoAdmin = r.entradaAuto
+                ? `<br><span style="font-size:10px; color:#ff8a80;">⚠️ Entrada automática (${formatarDuracaoLegivel(r.minutosCreditados || 30)})</span>`
+                : '';
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td style="text-align: left;"><strong>${r.nome}</strong><br><span style="font-size:10px; color:#aaa;">${descobrirEquipe(r.nome) || r.equipe}</span></td>
+                <td style="text-align: left;"><strong>${normalizarNome(r.nome)}</strong><br><span style="font-size:10px; color:#aaa;">${descobrirEquipe(r.nome) || padronizarEquipe(r.equipe)}</span>${avisoAutoAdmin}</td>
                 <td><input type="text" value="${r.data}" onchange="editarRegistro('${r.id}', 'data', this.value)"></td>
                 <td style="width: 80px;"><input type="text" value="${r.entrada}" onchange="editarRegistro('${r.id}', 'entrada', this.value)"></td>
                 <td style="width: 80px;"><input type="text" value="${r.saida}" onchange="editarRegistro('${r.id}', 'saida', this.value)"></td>
@@ -1124,7 +1451,7 @@
             const btnDel = document.createElement('button');
             btnDel.className = 'btn-del';
             btnDel.textContent = '🗑️';
-            btnDel.title = 'Apagar Registo';
+            btnDel.title = 'Apagar Registro';
             btnDel.onclick = () => excluirRegistro(r.id, r.nome);
             tr.lastElementChild.appendChild(btnDel);
 
@@ -1132,11 +1459,16 @@
         });
     }
 
-    function editarRegistro(id, campo, novoValor) { const updateData = {}; updateData[campo] = novoValor; dbRegistros.child(id).update(updateData); }
-    function excluirRegistro(id, nome) { if (confirm(`Tem certeza que deseja apagar o registo de ${nome}?`)) dbRegistros.child(id).remove(); }
+    function editarRegistro(id, campo, novoValor) {
+        const updateData = {};
+        updateData[campo] = novoValor.trim();
+        if (campo === 'entrada') updateData.entradaAuto = false;
+        dbRegistros.child(id).update(updateData);
+    }
+    function excluirRegistro(id, nome) { if (confirm(`Tem certeza que deseja apagar o registro de ${nome}?`)) dbRegistros.child(id).remove(); }
 
     function adicionarRegistroManual() {
-        const nome = document.getElementById('adminNomeFuncionario').value;
+        const nome = normalizarNome(document.getElementById('adminNomeFuncionario').value);
         const dataRaw = document.getElementById('adminData').value;
         const entrada = document.getElementById('adminEntrada').value || '--';
         const saida = document.getElementById('adminSaida').value || '--';
@@ -1147,14 +1479,14 @@
         const dataFormatada = `${dias[dateObj.getDay()]}, ${dateObj.toLocaleDateString('pt-PT')}`;
 
         dbRegistros.push({ nome: nome, equipe: descobrirEquipe(nome) || 'Visitantes e Outros', data: dataFormatada, entrada: entrada, saida: saida });
-        alert('✅ Registo manual adicionado!');
+        alert('✅ Registro manual adicionado!');
         document.getElementById('adminNomeFuncionario').value = ''; document.getElementById('adminData').value = '';
     }
 
     function limparHistorico() { if (confirm('🚨 ATENÇÃO: Apagar todo o histórico?')) { dbRegistros.remove(); alert('🗑️ Apagado!'); } }
 
     async function exportarExcelFormatado() {
-        if (registros.length === 0) return alert('Não há registos para exportar!');
+        if (registros.length === 0) return alert('Não há registros para exportar!');
         
         const datasSet = new Set(); registros.forEach(r => { if (r.data) datasSet.add(r.data); });
         
@@ -1169,7 +1501,9 @@
 
         const workbook = new ExcelJS.Workbook(); const worksheet = workbook.addWorksheet('Frequência');
         const colunas = [ { width: 40 }, { width: 5 }, { width: 5 } ];
-        datasArray.forEach(() => colunas.push({ width: 18 })); worksheet.columns = colunas;
+        datasArray.forEach(() => colunas.push({ width: 18 }));
+        colunas.push({ width: 16 });
+        worksheet.columns = colunas;
 
         const row1 = worksheet.addRow(['HOLOC', '', '', intervaloStr]); worksheet.mergeCells('A1:C1');
         row1.font = { size: 16, bold: true }; row1.getCell(1).alignment = { horizontal: 'left', vertical: 'middle' };
@@ -1184,6 +1518,10 @@
                 rowTitle.getCell(i + 4).value = d.diaSemana;
             });
 
+            const colTotalIdx = datasArray.length + 4;
+            rowYellow.getCell(colTotalIdx).value = 'ACUMULADO';
+            rowTitle.getCell(colTotalIdx).value = 'TOTAL';
+
             rowYellow.eachCell({ includeEmpty: true }, (cell) => {
                 cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
                 cell.alignment = { horizontal: 'center' };
@@ -1196,39 +1534,69 @@
             });
             rowTitle.getCell(1).alignment = { horizontal: 'left' };
 
-            membrosLista.sort((a, b) => a.nome.localeCompare(b.nome, 'pt', { sensitivity: 'base' })).forEach(p => {
-                const rowDados = [p.nome, '', ''];
+            membrosLista.sort((a, b) => normalizarNome(a.nome).localeCompare(normalizarNome(b.nome), 'pt', { sensitivity: 'base' })).forEach(p => {
+                const nomePessoaNorm = normalizarNome(p.nome);
+                const rowDados = [nomePessoaNorm, '', ''];
+                let totalMinutosPessoa = 0;
+
                 datasArray.forEach(d => {
-                    const reg = registros.find(r => r.nome === p.nome && r.data === d.original);
-                    rowDados.push(reg ? formatarMinutosParaHoras(calcularMinutos(reg.entrada, reg.saida)) : '');
+                    const regsDia = registros.filter(r => normalizarNome(r.nome) === nomePessoaNorm && r.data === d.original);
+                    if (regsDia.length > 0) {
+                        const minDia = regsDia.reduce((acc, r) => acc + calcularMinutos(r.entrada, r.saida), 0);
+                        totalMinutosPessoa += minDia;
+                        rowDados.push(formatarMinutosParaHoras(minDia));
+                    } else {
+                        rowDados.push('');
+                    }
                 });
+
+                rowDados.push(formatarMinutosParaHoras(totalMinutosPessoa));
+
                 const r = worksheet.addRow(rowDados);
                 r.getCell(1).font = { size: 11 };
                 for (let i = 4; i <= rowDados.length; i++) {
                     r.getCell(i).alignment = { horizontal: 'center' };
                 }
+                r.getCell(colTotalIdx).font = { size: 11, bold: true };
             });
         }
 
-        const membrosExtensao = listaFuncionarios.filter(p => p.equipe === 'Equipa de Extensão');
+        const membrosExtensao = listaFuncionarios.filter(p => padronizarEquipe(p.equipe) === 'Equipe de Extensão');
         adicionarSecaoExcel('EXTENSÃO', 'FFFF0000', membrosExtensao);
 
         worksheet.addRow([]);
 
-        const membrosPesquisa = listaFuncionarios.filter(p => p.equipe === 'Equipa de Pesquisa');
+        const membrosPesquisa = listaFuncionarios.filter(p => padronizarEquipe(p.equipe) === 'Equipe de Pesquisa');
         adicionarSecaoExcel('PESQUISA', 'FF548235', membrosPesquisa);
 
         const categoriasExtras = obterTodasCategorias().filter(c => 
-            c !== 'Equipa de Extensão' && c !== 'Equipa de Pesquisa' && c !== 'Visitantes e Outros'
+            c !== 'Equipe de Extensão' && c !== 'Equipe de Pesquisa' && c !== 'Visitantes e Outros'
         );
 
         categoriasExtras.forEach(catNome => {
-            const membrosExtra = listaFuncionarios.filter(p => p.equipe === catNome);
+            const membrosExtra = listaFuncionarios.filter(p => padronizarEquipe(p.equipe) === catNome);
             if (membrosExtra.length > 0) {
                 worksheet.addRow([]);
                 adicionarSecaoExcel(catNome, 'FF0288D1', membrosExtra);
             }
         });
+
+        const nomesJaListados = new Set(
+            listaFuncionarios
+                .filter(p => padronizarEquipe(p.equipe) !== 'Visitantes e Outros')
+                .map(p => normalizarNome(p.nome))
+        );
+        const nomesOutrosComRegistro = new Set();
+        registros.forEach(r => {
+            const n = normalizarNome(r.nome);
+            if (n && !nomesJaListados.has(n)) nomesOutrosComRegistro.add(n);
+        });
+
+        if (nomesOutrosComRegistro.size > 0) {
+            worksheet.addRow([]);
+            const listaOutros = Array.from(nomesOutrosComRegistro).map(n => ({ nome: n }));
+            adicionarSecaoExcel('VISITANTES / OUTROS', 'FF595959', listaOutros);
+        }
 
         const buffer = await workbook.xlsx.writeBuffer();
         saveAs(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Frequencia_HOLOC_${dataFimStr.replace(/\//g, '-')}.xlsx`);
