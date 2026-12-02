@@ -195,6 +195,107 @@
         .btn-save { background-color: #0288d1; color: white; width: 100%; margin-bottom: 15px; font-weight: bold; }
         .btn-testar-gps { background-color: #00838f; color: white; width: 100%; font-weight: bold; font-size: 14px; }
 
+        /* Seções minimizáveis do Painel de Administração */
+        .admin-controles-visao {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .btn-controle-secao {
+            background-color: #282828;
+            color: #cfd8dc;
+            border: 1px solid #444;
+            padding: 9px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 6px;
+        }
+        .btn-controle-secao:hover {
+            background-color: #333;
+            color: #ffffff;
+        }
+
+        .admin-secao {
+            background-color: #171717;
+            border: 1px solid #333;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            overflow: hidden;
+            transition: border-color 0.25s ease;
+        }
+        .admin-secao:hover {
+            border-color: #4a4a4a;
+        }
+        .admin-secao-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 18px;
+            background-color: #232323;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.2s ease;
+        }
+        .admin-secao-header:hover {
+            background-color: #2b2b2b;
+        }
+        .admin-secao-titulo {
+            font-size: 15px;
+            font-weight: bold;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .admin-secao-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            color: #aaa;
+        }
+        .admin-secao-badge {
+            background-color: #161616;
+            border: 1px solid #3c3c3c;
+            color: #ff9100;
+            padding: 2px 9px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        .admin-secao-seta {
+            display: inline-block;
+            font-size: 13px;
+            transition: transform 0.25s ease;
+        }
+        .admin-secao.fechada .admin-secao-seta {
+            transform: rotate(-90deg);
+        }
+        .admin-secao-conteudo {
+            padding: 18px;
+            border-top: 1px solid #2e2e2e;
+        }
+        .admin-secao.fechada .admin-secao-conteudo {
+            display: none;
+        }
+
+        .tr-admin-dia-header {
+            background-color: #252525;
+            color: #ff9100;
+            font-weight: bold;
+            text-align: left;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .tr-admin-dia-header:hover {
+            background-color: #2f2f2f;
+        }
+        .tr-admin-dia-header td {
+            border-top: 2px solid #ff9100;
+            padding: 10px 12px;
+        }
+
         .resultado-teste-gps {
             display: none;
             margin-top: 14px;
@@ -470,127 +571,190 @@
 
     <button class="btn-export" onclick="exportarExcelFormatado()">📊 Baixar Relatório de Frequência (Excel Oficial)</button>
 
-    <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 25px 0;">
-
-    <h3>📍 Configuração e Teste de Localização (GPS)</h3>
-    <div class="caixa-senha-ponto" style="border-color: #26c6da;">
-        <label style="color: #26c6da;" for="inputRaioMetrosAdmin">Raio de distância permitido a partir do HOLOC (em metros):</label>
-        <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 14px;">
-            <input type="number" id="inputRaioMetrosAdmin" min="10" max="50000" step="10" value="800" placeholder="Ex: 800" style="margin-bottom: 0; flex: 2; width: auto;">
-            <button class="btn-save" onclick="salvarRaioLocalizacao()" style="margin-bottom: 0; flex: 1; padding: 12px;">💾 Salvar Raio</button>
-        </div>
-        <p style="font-size: 12px; color: #aaa; margin: 0 0 14px 0;">
-            Ponto de referência: Fábrica Santa Amélia (-2.532979, -44.299507). Padrão: <strong>800 metros</strong>. Aumente se os computadores no cabo apresentarem desvio.
-        </p>
-
-        <button class="btn-testar-gps" onclick="testarLocalizacaoAdmin()">📡 Testar Localização deste Aparelho Agora</button>
-        <div id="resultadoTesteGPS" class="resultado-teste-gps"></div>
+    <div class="admin-controles-visao">
+        <button class="btn-controle-secao" onclick="alternarTodasSecoesAdmin(false)">📂 Expandir Todas as Seções</button>
+        <button class="btn-controle-secao" onclick="alternarTodasSecoesAdmin(true)">📁 Minimizar Todas</button>
     </div>
 
-    <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 25px 0;">
-
-    <h3>🔑 Gestão de Senhas e Regras</h3>
-    <div class="caixa-senha-ponto" style="border-color: #0288d1;">
-        <label style="color: #0288d1;">Senha exigida para bater o Ponto (Equipe):</label>
-        <input type="text" id="novaSenhaPontoAdmin" placeholder="Digite a nova senha de Ponto">
-        
-        <label style="color: #0288d1; margin-top: 12px;">Dica da Senha (Aparece no campo de Ponto):</label>
-        <input type="text" id="novaDicaSenhaAdmin" placeholder="Ex: A MESMA SENHA DOS COMPUTADORES">
-
-        <label style="color: #0288d1; margin-top: 12px;">Senha Mestra (Acesso a este Painel de Administração):</label>
-        <input type="text" id="novaSenhaAdminMestra" placeholder="Digite a nova senha de Admin">
-
-        <label style="color: #ff9100; margin-top: 14px;">⏱️ Tempo creditado quando alguém esquece de bater a Entrada:</label>
-        <select id="selectMinutosEsquecimento">
-            <option value="10">10 minutos</option>
-            <option value="15">15 minutos</option>
-            <option value="30" selected>30 minutos (Padrão)</option>
-            <option value="60">1 hora (60 minutos)</option>
-            <option value="120">2 horas (120 minutos)</option>
-            <option value="180">3 horas (180 minutos)</option>
-            <option value="240">4 horas (240 minutos)</option>
-        </select>
-        
-        <button class="btn-save" style="margin-top: 15px; margin-bottom: 0;" onclick="salvarNovasSenhas()">💾 Salvar Configurações</button>
-    </div>
-
-    <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 25px 0;">
-
-    <h3>🏷️ Gerenciar Categorias / Equipes</h3>
-    <div class="caixa-senha-ponto" style="border-color: #ff9100;">
-        <label>Criar Nova Categoria:</label>
-        <div style="display: flex; gap: 10px; align-items: center;">
-            <input type="text" id="novaCategoriaNome" placeholder="Ex: Equipe de Projetos" style="margin-bottom: 0; flex: 2; width: auto;">
-            <button class="btn-add" onclick="adicionarNovaCategoria()" style="margin-bottom: 0; flex: 1; padding: 12px;">+ Criar Categoria</button>
+    <!-- SEÇÃO 1: LOCALIZAÇÃO -->
+    <div class="admin-secao fechada" id="secAdminGPS">
+        <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminGPS')">
+            <span class="admin-secao-titulo">📍 Configuração e Teste de Localização (GPS)</span>
+            <span class="admin-secao-status">
+                <span class="admin-secao-badge" id="badgeRaioAdmin">Raio: 800m</span>
+                <span class="admin-secao-seta">🔽</span>
+            </span>
         </div>
-        <div class="tags-categorias" id="listaCategoriasAdmin"></div>
-    </div>
+        <div class="admin-secao-conteudo">
+            <div class="caixa-senha-ponto" style="border-color: #26c6da; margin-bottom: 0;">
+                <label style="color: #26c6da;" for="inputRaioMetrosAdmin">Raio de distância permitido a partir do HOLOC (em metros):</label>
+                <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 14px;">
+                    <input type="number" id="inputRaioMetrosAdmin" min="10" max="50000" step="10" value="800" placeholder="Ex: 800" style="margin-bottom: 0; flex: 2; width: auto;">
+                    <button class="btn-save" onclick="salvarRaioLocalizacao()" style="margin-bottom: 0; flex: 1; padding: 12px;">💾 Salvar Raio</button>
+                </div>
+                <p style="font-size: 12px; color: #aaa; margin: 0 0 14px 0;">
+                    Ponto de referência: Fábrica Santa Amélia (-2.532979, -44.299507). Padrão: <strong>800 metros</strong>. Aumente se os computadores no cabo apresentarem desvio.
+                </p>
 
-    <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 25px 0;">
-
-    <h3>👥 Gerenciar Nomes e Categorias</h3>
-    <p style="font-size: 12px; color: #aaa; text-align: center; margin-top: -10px;">Clique num nome para corrigir a escrita ou troque a categoria sem perder as horas acumuladas.</p>
-    <div class="form-manual">
-        <div>
-            <label style="font-size: 12px; color: #aaa;">Nome Completo:</label>
-            <input type="text" id="novoNomePessoa" placeholder="Ex: João da Silva">
-        </div>
-        <div>
-            <label style="font-size: 12px; color: #aaa;">Categoria / Equipe:</label>
-            <select id="novaEquipaPessoa"></select>
+                <button class="btn-testar-gps" onclick="testarLocalizacaoAdmin()">📡 Testar Localização deste Aparelho Agora</button>
+                <div id="resultadoTesteGPS" class="resultado-teste-gps"></div>
+            </div>
         </div>
     </div>
-    <button class="btn-add" onclick="adicionarNovaPessoa()">Adicionar Pessoa à Lista</button>
 
-    <table class="admin-table" style="margin-bottom: 30px;">
-        <thead>
-            <tr>
-                <th style="text-align: left;">Nome na Lista (Editar)</th>
-                <th>Categoria Atual</th>
-                <th>Ações</th>
-            </tr>
-        </thead>
-        <tbody id="tabelaGerirPessoas"></tbody>
-    </table>
-
-    <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 25px 0;">
-
-    <h3>➕ Inserir Ponto Manualmente</h3>
-    <div class="form-manual">
-        <select id="adminNomeFuncionario"></select>
-        <div>
-            <label style="font-size: 12px; color: #aaa;">Data do Ponto:</label>
-            <input type="date" id="adminData">
+    <!-- SEÇÃO 2: SENHAS E REGRAS -->
+    <div class="admin-secao fechada" id="secAdminSenhas">
+        <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminSenhas')">
+            <span class="admin-secao-titulo">🔑 Gestão de Senhas e Regras</span>
+            <span class="admin-secao-status">
+                <span class="admin-secao-badge" id="badgeTempoEsquecimentoAdmin">Esquecimento: 30 min</span>
+                <span class="admin-secao-seta">🔽</span>
+            </span>
         </div>
-        <div></div> 
-        <div>
-            <label style="font-size: 12px; color: #aaa;">Hora Entrada:</label>
-            <input type="time" id="adminEntrada">
-        </div>
-        <div>
-            <label style="font-size: 12px; color: #aaa;">Hora Saída:</label>
-            <input type="time" id="adminSaida">
+        <div class="admin-secao-conteudo">
+            <div class="caixa-senha-ponto" style="border-color: #0288d1; margin-bottom: 0;">
+                <label style="color: #0288d1;">Senha exigida para bater o Ponto (Equipe):</label>
+                <input type="text" id="novaSenhaPontoAdmin" placeholder="Digite a nova senha de Ponto">
+                
+                <label style="color: #0288d1; margin-top: 12px;">Dica da Senha (Aparece no campo de Ponto):</label>
+                <input type="text" id="novaDicaSenhaAdmin" placeholder="Ex: A MESMA SENHA DOS COMPUTADORES">
+
+                <label style="color: #0288d1; margin-top: 12px;">Senha Mestra (Acesso a este Painel de Administração):</label>
+                <input type="text" id="novaSenhaAdminMestra" placeholder="Digite a nova senha de Admin">
+
+                <label style="color: #ff9100; margin-top: 14px;">⏱️ Tempo creditado quando alguém esquece de bater a Entrada:</label>
+                <select id="selectMinutosEsquecimento">
+                    <option value="10">10 minutos</option>
+                    <option value="15">15 minutos</option>
+                    <option value="30" selected>30 minutos (Padrão)</option>
+                    <option value="60">1 hora (60 minutos)</option>
+                    <option value="120">2 horas (120 minutos)</option>
+                    <option value="180">3 horas (180 minutos)</option>
+                    <option value="240">4 horas (240 minutos)</option>
+                </select>
+                
+                <button class="btn-save" style="margin-top: 15px; margin-bottom: 0;" onclick="salvarNovasSenhas()">💾 Salvar Configurações</button>
+            </div>
         </div>
     </div>
-    <button class="btn-add" onclick="adicionarRegistroManual()">Adicionar Registro na Chamada (Sem GPS)</button>
 
-    <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 25px 0;">
+    <!-- SEÇÃO 3: CATEGORIAS / EQUIPES -->
+    <div class="admin-secao fechada" id="secAdminCategorias">
+        <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminCategorias')">
+            <span class="admin-secao-titulo">🏷️ Gerenciar Categorias / Equipes</span>
+            <span class="admin-secao-status">
+                <span class="admin-secao-badge" id="badgeQtdCategorias">3 categorias</span>
+                <span class="admin-secao-seta">🔽</span>
+            </span>
+        </div>
+        <div class="admin-secao-conteudo">
+            <div class="caixa-senha-ponto" style="border-color: #ff9100; margin-bottom: 0;">
+                <label>Criar Nova Categoria:</label>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <input type="text" id="novaCategoriaNome" placeholder="Ex: Equipe de Projetos" style="margin-bottom: 0; flex: 2; width: auto;">
+                    <button class="btn-add" onclick="adicionarNovaCategoria()" style="margin-bottom: 0; flex: 1; padding: 12px;">+ Criar Categoria</button>
+                </div>
+                <div class="tags-categorias" id="listaCategoriasAdmin"></div>
+            </div>
+        </div>
+    </div>
 
-    <h3>✏️ Editar Histórico de Registros</h3>
-    <table class="admin-table">
-        <thead>
-            <tr>
-                <th style="text-align: left;">Nome</th>
-                <th>Data</th>
-                <th>Entrada</th>
-                <th>Saída</th>
-                <th>Excluir</th>
-            </tr>
-        </thead>
-        <tbody id="tabelaAdmin"></tbody>
-    </table>
+    <!-- SEÇÃO 4: GERENCIAR NOMES E CATEGORIAS -->
+    <div class="admin-secao fechada" id="secAdminPessoas">
+        <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminPessoas')">
+            <span class="admin-secao-titulo">👥 Gerenciar Nomes e Categorias</span>
+            <span class="admin-secao-status">
+                <span class="admin-secao-badge" id="badgeQtdPessoas">0 pessoas</span>
+                <span class="admin-secao-seta">🔽</span>
+            </span>
+        </div>
+        <div class="admin-secao-conteudo">
+            <p style="font-size: 12px; color: #aaa; text-align: center; margin-top: 0;">Clique num nome para corrigir a escrita ou troque a categoria sem perder as horas acumuladas.</p>
+            <div class="form-manual">
+                <div>
+                    <label style="font-size: 12px; color: #aaa;">Nome Completo:</label>
+                    <input type="text" id="novoNomePessoa" placeholder="Ex: João da Silva">
+                </div>
+                <div>
+                    <label style="font-size: 12px; color: #aaa;">Categoria / Equipe:</label>
+                    <select id="novaEquipaPessoa"></select>
+                </div>
+            </div>
+            <button class="btn-add" onclick="adicionarNovaPessoa()">Adicionar Pessoa à Lista</button>
 
-    <button class="btn-clear" onclick="limparHistorico()">⚠️ APAGAR TODO O HISTÓRICO DO SISTEMA</button>
+            <table class="admin-table" style="margin-bottom: 0;">
+                <thead>
+                    <tr>
+                        <th style="text-align: left;">Nome na Lista (Editar)</th>
+                        <th>Categoria Atual</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tabelaGerirPessoas"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SEÇÃO 5: INSERIR PONTO MANUALMENTE -->
+    <div class="admin-secao fechada" id="secAdminManual">
+        <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminManual')">
+            <span class="admin-secao-titulo">➕ Inserir Ponto Manualmente</span>
+            <span class="admin-secao-status">
+                <span class="admin-secao-badge">Sem GPS</span>
+                <span class="admin-secao-seta">🔽</span>
+            </span>
+        </div>
+        <div class="admin-secao-conteudo">
+            <div class="form-manual">
+                <select id="adminNomeFuncionario"></select>
+                <div>
+                    <label style="font-size: 12px; color: #aaa;">Data do Ponto:</label>
+                    <input type="date" id="adminData">
+                </div>
+                <div></div> 
+                <div>
+                    <label style="font-size: 12px; color: #aaa;">Hora Entrada:</label>
+                    <input type="time" id="adminEntrada">
+                </div>
+                <div>
+                    <label style="font-size: 12px; color: #aaa;">Hora Saída:</label>
+                    <input type="time" id="adminSaida">
+                </div>
+            </div>
+            <button class="btn-add" style="margin-bottom: 0;" onclick="adicionarRegistroManual()">Adicionar Registro na Chamada (Sem GPS)</button>
+        </div>
+    </div>
+
+    <!-- SEÇÃO 6: EDITAR HISTÓRICO DE REGISTROS -->
+    <div class="admin-secao fechada" id="secAdminHistorico">
+        <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminHistorico')">
+            <span class="admin-secao-titulo">✏️ Editar Histórico de Registros</span>
+            <span class="admin-secao-status">
+                <span class="admin-secao-badge" id="badgeQtdRegistros">0 registros</span>
+                <span class="admin-secao-seta">🔽</span>
+            </span>
+        </div>
+        <div class="admin-secao-conteudo">
+            <div style="margin-bottom: 12px;">
+                <input type="text" id="buscaNomeAdmin" placeholder="🔍 Filtrar por nome no histórico de edição..." onkeyup="atualizarTabelaAdmin()" style="margin-bottom: 0;">
+            </div>
+
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th style="text-align: left;">Nome</th>
+                        <th>Data</th>
+                        <th>Entrada</th>
+                        <th>Saída</th>
+                        <th>Excluir</th>
+                    </tr>
+                </thead>
+                <tbody id="tabelaAdmin"></tbody>
+            </table>
+
+            <button class="btn-clear" onclick="limparHistorico()">⚠️ APAGAR TODO O HISTÓRICO DO SISTEMA</button>
+        </div>
+    </div>
 </div>
 
 <!-- ================= MODAL DE SENHA ADMIN ================= -->
@@ -644,6 +808,7 @@
     let listaFuncionarios = [];
     let registros = [];
     let listaCategorias = [];
+    const diasAbertosAdmin = new Set();
 
     const categoriasPadrao = [
         "Equipe de Pesquisa",
@@ -661,6 +826,34 @@
     let timerAvisoEsquecimento = null;
 
     const LOCAL_PERMITIDO = { lat: -2.532979, lng: -44.299507, raioMetros: 800 };
+
+    function obterHojeFormatado() {
+        const dataAtualObj = new Date();
+        const diasSemana = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+        return `${diasSemana[dataAtualObj.getDay()]}, ${dataAtualObj.toLocaleDateString('pt-PT')}`;
+    }
+
+    diasAbertosAdmin.add(obterHojeFormatado());
+
+    function toggleSecaoAdmin(idSecao) {
+        const sec = document.getElementById(idSecao);
+        if (!sec) return;
+        sec.classList.toggle('fechada');
+        if (idSecao === 'secAdminHistorico' && !sec.classList.contains('fechada')) {
+            atualizarTabelaAdmin();
+        }
+    }
+
+    function alternarTodasSecoesAdmin(fechar) {
+        document.querySelectorAll('#painelAdmin .admin-secao').forEach(sec => {
+            if (fechar) {
+                sec.classList.add('fechada');
+            } else {
+                sec.classList.remove('fechada');
+            }
+        });
+        if (!fechar) atualizarTabelaAdmin();
+    }
 
     function normalizarNome(str) {
         return (str || '').trim().replace(/\s+/g, ' ');
@@ -749,6 +942,11 @@
             document.getElementById('selectMinutosEsquecimento').value = String(MINUTOS_ESQUECIMENTO_ATUAL);
             document.getElementById('inputRaioMetrosAdmin').value = RAIO_PERMITIDO_ATUAL;
             document.getElementById('senhaPonto').placeholder = DICA_SENHA_ATUAL;
+
+            const badgeRaio = document.getElementById('badgeRaioAdmin');
+            if (badgeRaio) badgeRaio.textContent = `Raio: ${RAIO_PERMITIDO_ATUAL}m`;
+            const badgeTempo = document.getElementById('badgeTempoEsquecimentoAdmin');
+            if (badgeTempo) badgeTempo.textContent = `Esquecimento: ${formatarDuracaoLegivel(MINUTOS_ESQUECIMENTO_ATUAL)}`;
         } else {
             dbConfig.set({
                 senhaPonto: SENHA_PONTO_ATUAL,
@@ -799,6 +997,9 @@
                 equipe: eqPadronizada
             });
         }
+        const badgePessoas = document.getElementById('badgeQtdPessoas');
+        if (badgePessoas) badgePessoas.textContent = `${listaFuncionarios.length} pessoas`;
+
         atualizarDropdowns();
         atualizarListaCategoriasAdmin();
         atualizarTabelaPrincipal();
@@ -821,6 +1022,9 @@
                 registros.push(reg);
             }
         }
+        const badgeReg = document.getElementById('badgeQtdRegistros');
+        if (badgeReg) badgeReg.textContent = `${registros.length} registros`;
+
         atualizarSelectFiltroDatas();
         atualizarTabelaPrincipal();
         atualizarPlacaresDeHoras(); 
@@ -845,10 +1049,13 @@
 
     function atualizarListaCategoriasAdmin() {
         const container = document.getElementById('listaCategoriasAdmin');
+        const todas = obterTodasCategorias();
+        const badgeCats = document.getElementById('badgeQtdCategorias');
+        if (badgeCats) badgeCats.textContent = `${todas.length} categorias`;
+
         if (!container) return;
         container.innerHTML = '';
 
-        const todas = obterTodasCategorias();
         todas.forEach(nomeCat => {
             const regCat = listaCategorias.find(c => padronizarEquipe(c.nome) === nomeCat);
             const podeExcluir = regCat && !categoriasPadrao.includes(nomeCat);
@@ -1203,10 +1410,7 @@
         });
 
         const datasOrdenadas = Object.keys(gruposPorData).reverse();
-
-        const dataAtualObj = new Date();
-        const diasSemana = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
-        const hojeFormatado = `${diasSemana[dataAtualObj.getDay()]}, ${dataAtualObj.toLocaleDateString('pt-PT')}`;
+        const hojeFormatado = obterHojeFormatado();
 
         datasOrdenadas.forEach((data, indexDia) => {
             const eHoje = (data === hojeFormatado);
@@ -1225,7 +1429,6 @@
             };
             tbody.appendChild(trDia);
 
-            // Calcula o número do turno de cada pessoa no dia em ordem cronológica
             const registrosDoDiaOrdenados = [...gruposPorData[data]].sort((a, b) => {
                 const entA = (a.entrada && a.entrada !== '--') ? a.entrada : '99:99:99';
                 const entB = (b.entrada && b.entrada !== '--') ? b.entrada : '99:99:99';
@@ -1363,11 +1566,9 @@
     function processarRegistroPonto(nome, tipo) {
         const nomeLimpo = normalizarNome(nome);
         const dataAtual = new Date();
-        const diasDaSemana = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
-        const dataFormatada = `${diasDaSemana[dataAtual.getDay()]}, ${dataAtual.toLocaleDateString('pt-PT')}`;
+        const dataFormatada = obterHojeFormatado();
         const horaStr = dataAtual.toLocaleTimeString('pt-PT');
 
-        // Procura se existe algum turno EM ABERTO hoje (Entrada preenchida e Saída ainda em '--')
         const turnoAbertoHoje = registros.find(r =>
             normalizarNome(r.nome) === nomeLimpo &&
             r.data === dataFormatada &&
@@ -1395,14 +1596,12 @@
             return;
         }
 
-        // Caso tipo === 'Saída':
         if (turnoAbertoHoje) {
             dbRegistros.child(turnoAbertoHoje.id).update({ saida: horaStr });
             exibirMensagem(`✅ Saída de ${nomeLimpo} registrada com sucesso!`, 'sucesso');
             document.getElementById('nomeFuncionario').value = '';
             document.getElementById('senhaPonto').value = '';
         } else {
-            // Não há entrada em aberto hoje -> abre caixa de confirmação Sim / Não
             document.getElementById('mensagemFeedback').style.display = 'none';
             const duracaoTxt = formatarDuracaoLegivel(MINUTOS_ESQUECIMENTO_ATUAL);
             saidaPendenteSemEntrada = {
@@ -1548,6 +1747,7 @@
             fecharModalAdmin();
             document.getElementById('areaPublica').style.display = 'none'; 
             document.getElementById('painelAdmin').style.display = 'block'; 
+            alternarTodasSecoesAdmin(true);
             atualizarTabelaAdmin();
         } else { alert('❌ Senha incorreta!'); }
     }
@@ -1562,27 +1762,86 @@
     }
 
     function atualizarTabelaAdmin() {
-        const tbody = document.getElementById('tabelaAdmin'); tbody.innerHTML = '';
-        [...registros].reverse().forEach(r => {
-            const avisoAutoAdmin = r.entradaAuto
-                ? `<br><span style="font-size:10px; color:#ff8a80;">⚠️ Entrada automática (${formatarDuracaoLegivel(r.minutosCreditados || 30)})</span>`
-                : '';
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td style="text-align: left;"><strong>${normalizarNome(r.nome)}</strong><br><span style="font-size:10px; color:#aaa;">${descobrirEquipe(r.nome) || padronizarEquipe(r.equipe)}</span>${avisoAutoAdmin}</td>
-                <td><input type="text" value="${r.data}" onchange="editarRegistro('${r.id}', 'data', this.value)"></td>
-                <td style="width: 80px;"><input type="text" value="${r.entrada}" onchange="editarRegistro('${r.id}', 'entrada', this.value)"></td>
-                <td style="width: 80px;"><input type="text" value="${r.saida}" onchange="editarRegistro('${r.id}', 'saida', this.value)"></td>
-                <td></td>
-            `;
-            const btnDel = document.createElement('button');
-            btnDel.className = 'btn-del';
-            btnDel.textContent = '🗑️';
-            btnDel.title = 'Apagar Registro';
-            btnDel.onclick = () => excluirRegistro(r.id, r.nome);
-            tr.lastElementChild.appendChild(btnDel);
+        const tbody = document.getElementById('tabelaAdmin');
+        const inputBuscaAdmin = document.getElementById('buscaNomeAdmin');
+        const termoBusca = inputBuscaAdmin ? inputBuscaAdmin.value.toLowerCase().trim() : '';
+        tbody.innerHTML = '';
 
-            tbody.appendChild(tr);
+        const registrosFiltrados = [...registros].reverse().filter(r =>
+            !termoBusca || (r.nome && r.nome.toLowerCase().includes(termoBusca))
+        );
+
+        if (registrosFiltrados.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="vazio">Nenhum registro encontrado.</td></tr>`;
+            return;
+        }
+
+        const gruposPorData = {};
+        registrosFiltrados.forEach(r => {
+            const diaKey = r.data || 'Data Não Especificada';
+            if (!gruposPorData[diaKey]) gruposPorData[diaKey] = [];
+            gruposPorData[diaKey].push(r);
+        });
+
+        const hojeFormatado = obterHojeFormatado();
+        if (diasAbertosAdmin.size === 0) {
+            diasAbertosAdmin.add(hojeFormatado);
+        }
+
+        Object.keys(gruposPorData).forEach((dataDia, idxDia) => {
+            const regsDoDia = gruposPorData[dataDia];
+            const aberto = termoBusca.length > 0 || diasAbertosAdmin.has(dataDia);
+
+            const trDia = document.createElement('tr');
+            trDia.className = 'tr-admin-dia-header';
+            trDia.innerHTML = `
+                <td colspan="5">
+                    <span class="toggle-icon ${aberto ? '' : 'fechado'}">🔽</span>
+                    📅 ${dataDia}
+                    <span style="font-size: 11px; color: #aaa; font-weight: normal; margin-left: 8px;">(${regsDoDia.length} ${regsDoDia.length === 1 ? 'registro' : 'registros'})</span>
+                </td>
+            `;
+
+            trDia.onclick = function() {
+                const icon = this.querySelector('.toggle-icon');
+                const linhas = tbody.querySelectorAll(`.admin-grupo-dia-${idxDia}`);
+                const vaiAbrir = !diasAbertosAdmin.has(dataDia);
+
+                if (vaiAbrir) {
+                    diasAbertosAdmin.add(dataDia);
+                    icon.classList.remove('fechado');
+                } else {
+                    diasAbertosAdmin.delete(dataDia);
+                    icon.classList.add('fechado');
+                }
+                linhas.forEach(linha => { linha.style.display = vaiAbrir ? '' : 'none'; });
+            };
+            tbody.appendChild(trDia);
+
+            regsDoDia.forEach(r => {
+                const avisoAutoAdmin = r.entradaAuto
+                    ? `<br><span style="font-size:10px; color:#ff8a80;">⚠️ Entrada automática (${formatarDuracaoLegivel(r.minutosCreditados || 30)})</span>`
+                    : '';
+                const tr = document.createElement('tr');
+                tr.className = `admin-grupo-dia-${idxDia}`;
+                if (!aberto) tr.style.display = 'none';
+
+                tr.innerHTML = `
+                    <td style="text-align: left; padding-left: 16px;"><strong>${normalizarNome(r.nome)}</strong><br><span style="font-size:10px; color:#aaa;">${descobrirEquipe(r.nome) || padronizarEquipe(r.equipe)}</span>${avisoAutoAdmin}</td>
+                    <td><input type="text" value="${r.data}" onchange="editarRegistro('${r.id}', 'data', this.value)"></td>
+                    <td style="width: 85px;"><input type="text" value="${r.entrada}" onchange="editarRegistro('${r.id}', 'entrada', this.value)"></td>
+                    <td style="width: 85px;"><input type="text" value="${r.saida}" onchange="editarRegistro('${r.id}', 'saida', this.value)"></td>
+                    <td></td>
+                `;
+                const btnDel = document.createElement('button');
+                btnDel.className = 'btn-del';
+                btnDel.textContent = '🗑️';
+                btnDel.title = 'Apagar Registro';
+                btnDel.onclick = () => excluirRegistro(r.id, r.nome);
+                tr.lastElementChild.appendChild(btnDel);
+
+                tbody.appendChild(tr);
+            });
         });
     }
 
@@ -1731,6 +1990,5 @@
 </script>
 </body>
 </html>
-</script>
 </body>
 </html>
