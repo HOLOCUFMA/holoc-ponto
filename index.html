@@ -139,7 +139,7 @@
         
         h2, h3 { text-align: center; margin-bottom: 18px; color: #ffffff; }
         
-        select, input[type="text"], input[type="password"], input[type="date"], input[type="time"] { 
+        select, input[type="text"], input[type="password"], input[type="date"], input[type="time"], input[type="number"] { 
             box-sizing: border-box;
             width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #444; 
             border-radius: 6px; background-color: #252525; color: #fff; font-size: 15px;
@@ -193,6 +193,32 @@
         .btn-voltar { background-color: #424242; color: white; width: 100%; margin-bottom: 20px; }
         .btn-add { background-color: #ff9100; color: #000; width: 100%; margin-bottom: 15px; font-weight: bold; }
         .btn-save { background-color: #0288d1; color: white; width: 100%; margin-bottom: 15px; font-weight: bold; }
+        .btn-testar-gps { background-color: #00838f; color: white; width: 100%; font-weight: bold; font-size: 14px; }
+
+        .resultado-teste-gps {
+            display: none;
+            margin-top: 14px;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.55;
+            animation: slideDownMsg 0.3s ease forwards;
+        }
+        .resultado-teste-gps.dentro {
+            background-color: rgba(46, 125, 50, 0.22);
+            border: 1px solid #4caf50;
+            color: #c8e6c9;
+        }
+        .resultado-teste-gps.fora {
+            background-color: rgba(198, 40, 40, 0.22);
+            border: 1px solid #ef5350;
+            color: #ffcdd2;
+        }
+        .resultado-teste-gps.carregando {
+            background-color: rgba(2, 136, 209, 0.2);
+            border: 1px solid #29b6f6;
+            color: #b3e5fc;
+        }
 
         .mensagem { 
             display: none; padding: 12px; margin-bottom: 15px; border-radius: 6px; 
@@ -446,6 +472,23 @@
 
     <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 25px 0;">
 
+    <h3>📍 Configuração e Teste de Localização (GPS)</h3>
+    <div class="caixa-senha-ponto" style="border-color: #26c6da;">
+        <label style="color: #26c6da;" for="inputRaioMetrosAdmin">Raio de distância permitido a partir do HOLOC (em metros):</label>
+        <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 14px;">
+            <input type="number" id="inputRaioMetrosAdmin" min="10" max="50000" step="10" value="800" placeholder="Ex: 800" style="margin-bottom: 0; flex: 2; width: auto;">
+            <button class="btn-save" onclick="salvarRaioLocalizacao()" style="margin-bottom: 0; flex: 1; padding: 12px;">💾 Salvar Raio</button>
+        </div>
+        <p style="font-size: 12px; color: #aaa; margin: 0 0 14px 0;">
+            Ponto de referência: Fábrica Santa Amélia (-2.532979, -44.299507). Padrão: <strong>800 metros</strong>. Aumente se os computadores no cabo apresentarem desvio.
+        </p>
+
+        <button class="btn-testar-gps" onclick="testarLocalizacaoAdmin()">📡 Testar Localização deste Aparelho Agora</button>
+        <div id="resultadoTesteGPS" class="resultado-teste-gps"></div>
+    </div>
+
+    <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 25px 0;">
+
     <h3>🔑 Gestão de Senhas e Regras</h3>
     <div class="caixa-senha-ponto" style="border-color: #0288d1;">
         <label style="color: #0288d1;">Senha exigida para bater o Ponto (Equipe):</label>
@@ -612,6 +655,7 @@
     let SENHA_ADMIN_ATUAL = 'holoc@canva2023';
     let DICA_SENHA_ATUAL = 'A MESMA SENHA DOS COMPUTADORES';
     let MINUTOS_ESQUECIMENTO_ATUAL = 30;
+    let RAIO_PERMITIDO_ATUAL = 800;
 
     let saidaPendenteSemEntrada = null;
     let timerAvisoEsquecimento = null;
@@ -634,6 +678,14 @@
         if (m === 60) return '1 hora';
         if (m % 60 === 0) return `${m / 60} horas`;
         return `${m} minutos`;
+    }
+
+    function formatarDistanciaLegivel(metros) {
+        const m = Math.round(metros);
+        if (m >= 1000) {
+            return `${m.toLocaleString('pt-BR')} metros (${(m / 1000).toFixed(2).replace('.', ',')} km)`;
+        }
+        return `${m} metros`;
     }
 
     function subtrairMinutosDeHora(horaStr, minutosParaSubtrair) {
@@ -689,18 +741,21 @@
             if (conf.senhaAdmin) SENHA_ADMIN_ATUAL = conf.senhaAdmin;
             if (conf.dicaSenha) DICA_SENHA_ATUAL = conf.dicaSenha;
             if (conf.minutosEsquecimento) MINUTOS_ESQUECIMENTO_ATUAL = Number(conf.minutosEsquecimento) || 30;
+            if (conf.raioMetros) RAIO_PERMITIDO_ATUAL = Number(conf.raioMetros) || 800;
             
             document.getElementById('novaSenhaPontoAdmin').value = SENHA_PONTO_ATUAL;
             document.getElementById('novaSenhaAdminMestra').value = SENHA_ADMIN_ATUAL;
             document.getElementById('novaDicaSenhaAdmin').value = DICA_SENHA_ATUAL;
             document.getElementById('selectMinutosEsquecimento').value = String(MINUTOS_ESQUECIMENTO_ATUAL);
+            document.getElementById('inputRaioMetrosAdmin').value = RAIO_PERMITIDO_ATUAL;
             document.getElementById('senhaPonto').placeholder = DICA_SENHA_ATUAL;
         } else {
             dbConfig.set({
                 senhaPonto: SENHA_PONTO_ATUAL,
                 senhaAdmin: SENHA_ADMIN_ATUAL,
                 dicaSenha: DICA_SENHA_ATUAL,
-                minutosEsquecimento: MINUTOS_ESQUECIMENTO_ATUAL
+                minutosEsquecimento: MINUTOS_ESQUECIMENTO_ATUAL,
+                raioMetros: RAIO_PERMITIDO_ATUAL
             });
         }
     });
@@ -1282,14 +1337,16 @@
 
         exibirMensagem(`📡 Verificando sua localização por satélite...`, 'radar-gps');
 
+        const raioPermitido = Number(RAIO_PERMITIDO_ATUAL) || LOCAL_PERMITIDO.raioMetros;
+
         navigator.geolocation.getCurrentPosition(
             (position) => {
                 const latAtual = position.coords.latitude;
                 const lngAtual = position.coords.longitude;
                 const distancia = calcularDistancia(latAtual, lngAtual, LOCAL_PERMITIDO.lat, LOCAL_PERMITIDO.lng);
 
-                if (distancia > LOCAL_PERMITIDO.raioMetros) {
-                    exibirMensagem(`❌ BLOQUEADO: O sistema detectou você a ${Math.round(distancia)}m de distância da sede.`, 'erro');
+                if (distancia > raioPermitido) {
+                    exibirMensagem(`❌ BLOQUEADO: O sistema detectou você a ${Math.round(distancia)}m de distância da sede (limite: ${raioPermitido}m).`, 'erro');
                     return;
                 }
                 processarRegistroPonto(nome, tipo);
@@ -1389,19 +1446,89 @@
         exibirAvisoGrandeEsquecimento(nome, entradaCalculada, minutosCred);
     }
 
+    function salvarRaioLocalizacao() {
+        const novoRaio = Math.round(Number(document.getElementById('inputRaioMetrosAdmin').value));
+        if (!novoRaio || novoRaio < 10) {
+            return alert("❌ Digite um raio válido (mínimo de 10 metros).");
+        }
+        dbConfig.update({ raioMetros: novoRaio }).then(() => {
+            RAIO_PERMITIDO_ATUAL = novoRaio;
+            alert(`✅ Raio de localização atualizado para ${formatarDistanciaLegivel(novoRaio)}!`);
+        });
+    }
+
+    function testarLocalizacaoAdmin() {
+        const boxResultado = document.getElementById('resultadoTesteGPS');
+        if (!navigator.geolocation) {
+            boxResultado.className = 'resultado-teste-gps fora';
+            boxResultado.style.display = 'block';
+            boxResultado.innerHTML = '❌ <strong>Navegador incompatível:</strong> Este navegador não suporta geolocalização.';
+            return;
+        }
+
+        boxResultado.className = 'resultado-teste-gps carregando';
+        boxResultado.style.display = 'block';
+        boxResultado.innerHTML = '📡 <strong>Consultando localização deste aparelho...</strong> Aguarde até 15 segundos.';
+
+        const raioConfigurado = Number(document.getElementById('inputRaioMetrosAdmin').value) || Number(RAIO_PERMITIDO_ATUAL) || 800;
+
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                const precisao = Math.round(position.coords.accuracy || 0);
+                const distancia = calcularDistancia(lat, lng, LOCAL_PERMITIDO.lat, LOCAL_PERMITIDO.lng);
+                const dentroDoRaio = distancia <= raioConfigurado;
+
+                boxResultado.className = `resultado-teste-gps ${dentroDoRaio ? 'dentro' : 'fora'}`;
+
+                if (dentroDoRaio) {
+                    boxResultado.innerHTML =
+                        `✅ <strong>APROVADO! Este aparelho está dentro da área permitida.</strong><br>` +
+                        `• <strong>Distância até o HOLOC:</strong> ${formatarDistanciaLegivel(distancia)}<br>` +
+                        `• <strong>Raio configurado:</strong> ${formatarDistanciaLegivel(raioConfigurado)} (sobram ${Math.round(raioConfigurado - distancia)}m)<br>` +
+                        `• <strong>Margem de precisão do aparelho:</strong> ±${precisao} metros<br>` +
+                        `• <strong>Coordenadas lidas:</strong> <code>${lat.toFixed(6)}, ${lng.toFixed(6)}</code>`;
+                } else {
+                    const raioSugerido = Math.ceil((distancia + 100) / 50) * 50;
+                    boxResultado.innerHTML =
+                        `❌ <strong>BLOQUEADO! Este aparelho está fora do raio atual.</strong><br>` +
+                        `• <strong>Distância até o HOLOC:</strong> ${formatarDistanciaLegivel(distancia)}<br>` +
+                        `• <strong>Raio configurado:</strong> ${formatarDistanciaLegivel(raioConfigurado)} (passou ${Math.round(distancia - raioConfigurado)}m do limite)<br>` +
+                        `• <strong>Margem de precisão do aparelho:</strong> ±${precisao} metros<br>` +
+                        `• <strong>Coordenadas lidas:</strong> <code>${lat.toFixed(6)}, ${lng.toFixed(6)}</code><br>` +
+                        `<span style="display:inline-block; margin-top:6px; color:#fff59d;">💡 <strong>Dica:</strong> Se você está dentro do HOLOC agora, mude o raio acima para pelo menos <strong>${raioSugerido} metros</strong> para este computador passar.</span>`;
+                }
+            },
+            (error) => {
+                let motivo = 'Ligue a localização do Windows/celular e permita o acesso no navegador.';
+                if (error.code === 1) motivo = 'Permissão negada no navegador. Clique no ícone de cadeado/ajustes ao lado do endereço do site e mude Localização para "Permitir".';
+                if (error.code === 2) motivo = 'Posição indisponível. Verifique se os Serviços de Localização do Windows estão ativados.';
+                if (error.code === 3) motivo = 'Tempo esgotado (15s) ao tentar obter a localização. Tente novamente.';
+
+                boxResultado.className = 'resultado-teste-gps fora';
+                boxResultado.innerHTML = `❌ <strong>Não foi possível obter a localização:</strong><br>${motivo}`;
+            },
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        );
+    }
+
     function salvarNovasSenhas() {
         const p = document.getElementById('novaSenhaPontoAdmin').value.trim();
         const a = document.getElementById('novaSenhaAdminMestra').value.trim();
         const d = document.getElementById('novaDicaSenhaAdmin').value.trim();
         const m = Number(document.getElementById('selectMinutosEsquecimento').value) || 30;
+        const r = Math.round(Number(document.getElementById('inputRaioMetrosAdmin').value)) || RAIO_PERMITIDO_ATUAL || 800;
 
         if(!p || !a || !d) return alert("❌ Os campos de senha e dica não podem ficar vazios!");
+        if(r < 10) return alert("❌ O raio de distância deve ser de no mínimo 10 metros!");
         if(confirm("Tem certeza que deseja salvar as alterações de senhas e regras?")) {
             dbConfig.update({
                 senhaPonto: p,
                 senhaAdmin: a,
                 dicaSenha: d,
-                minutosEsquecimento: m
+                minutosEsquecimento: m,
+                raioMetros: r
             }).then(() => {
                 alert("✅ Configurações salvas com sucesso!");
             });
@@ -1601,6 +1728,9 @@
         const buffer = await workbook.xlsx.writeBuffer();
         saveAs(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Frequencia_HOLOC_${dataFimStr.replace(/\//g, '-')}.xlsx`);
     }
+</script>
+</body>
+</html>
 </script>
 </body>
 </html>
