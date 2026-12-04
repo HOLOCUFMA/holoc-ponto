@@ -151,6 +151,68 @@
             background-color: #2a2a2a; transform: translateY(-2px);
         }
 
+        /* Barra de Período na Tela Inicial */
+        .barra-periodo-ativo {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            background-color: #232323;
+            border: 1px solid #383838;
+            border-left: 4px solid #ab47bc;
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        .barra-periodo-ativo .info-periodo {
+            font-size: 12px;
+            color: #ce93d8;
+            font-weight: bold;
+        }
+        .barra-periodo-ativo select {
+            width: auto;
+            min-width: 210px;
+            margin-bottom: 0;
+            padding: 7px 10px;
+            font-size: 12px;
+            border-color: #555;
+            background-color: #1a1a1a;
+        }
+
+        /* Lista de Períodos no Admin */
+        .lista-periodos-admin {
+            margin-top: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .item-periodo-admin {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            background-color: #191919;
+            border: 1px solid #363636;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+        .item-periodo-admin.ativo {
+            border-color: #ab47bc;
+            background-color: rgba(171, 71, 188, 0.12);
+        }
+        .badge-periodo-atual {
+            background-color: #ab47bc;
+            color: #fff;
+            font-size: 10px;
+            font-weight: bold;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: 8px;
+            text-transform: uppercase;
+        }
+
         .barra-filtros-historico {
             display: flex; gap: 10px; margin-bottom: 15px; align-items: stretch;
         }
@@ -186,14 +248,38 @@
         
         .btn-in { background-color: #2e7d32; color: white; }
         .btn-out { background-color: #c62828; color: white; }
-        .btn-export { background-color: #1b5e20; color: white; margin-bottom: 15px; width: 100%; font-size: 14px; }
+        .btn-export { background-color: #1b5e20; color: white; width: 100%; font-size: 14px; }
         .btn-clear { background-color: #c62828; color: white; width: 100%; margin-top: 15px; }
         .btn-admin { background-color: transparent; color: #ff9100; width: 100%; font-size: 13px; margin-top: 20px; border: 1px solid #ff9100; }
         .btn-admin:hover { background-color: rgba(255,145,0,0.1); }
         .btn-voltar { background-color: #424242; color: white; width: 100%; margin-bottom: 20px; }
         .btn-add { background-color: #ff9100; color: #000; width: 100%; margin-bottom: 15px; font-weight: bold; }
         .btn-save { background-color: #0288d1; color: white; width: 100%; margin-bottom: 15px; font-weight: bold; }
+        .btn-periodo { background-color: #8e24aa; color: white; width: 100%; font-weight: bold; }
         .btn-testar-gps { background-color: #00838f; color: white; width: 100%; font-weight: bold; font-size: 14px; }
+
+        .box-exportar-excel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            background-color: #171717;
+            border: 1px solid #2e7d32;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        .box-exportar-excel select {
+            margin-bottom: 0;
+            flex: 1 1 220px;
+            width: auto;
+            font-size: 13px;
+            padding: 11px;
+        }
+        .box-exportar-excel button {
+            flex: 2 1 260px;
+            margin-bottom: 0;
+        }
 
         /* Seções minimizáveis do Painel de Administração */
         .admin-controles-visao {
@@ -499,6 +585,15 @@
             </div>
             
             <h2>Sistema de Chamada e Ponto</h2>
+
+            <!-- Seletor de Período (Semestres / Férias) -->
+            <div class="barra-periodo-ativo" id="barraPeriodoPublico">
+                <span class="info-periodo" id="labelPeriodoAtivoPublico">🗓️ Período: Geral (Todos os registros)</span>
+                <select id="seletorPeriodoPublico" onchange="aoMudarPeriodoPublico()" title="Escolha qual período visualizar">
+                    <option value="atual">📌 Período Atual</option>
+                    <option value="todos">📚 Todos os Períodos</option>
+                </select>
+            </div>
             
             <!-- Aviso vermelho grande por 5 segundos quando esquecer a entrada -->
             <div id="avisoEsquecimentoGrande" class="aviso-esquecimento-grande">
@@ -569,11 +664,43 @@
 
     <h2 style="color: #ff9100;">Painel de Administração</h2>
 
-    <button class="btn-export" onclick="exportarExcelFormatado()">📊 Baixar Relatório de Frequência (Excel Oficial)</button>
+    <div class="box-exportar-excel">
+        <select id="selectPeriodoExcel" title="Escolha o período para o relatório Excel">
+            <option value="atual">📌 Período Atual</option>
+            <option value="todos">📚 Todos os Períodos (Geral)</option>
+        </select>
+        <button class="btn-export" onclick="exportarExcelFormatado()">📊 Baixar Relatório de Frequência (Excel Oficial)</button>
+    </div>
 
     <div class="admin-controles-visao">
         <button class="btn-controle-secao" onclick="alternarTodasSecoesAdmin(false)">📂 Expandir Todas as Seções</button>
         <button class="btn-controle-secao" onclick="alternarTodasSecoesAdmin(true)">📁 Minimizar Todas</button>
+    </div>
+
+    <!-- SEÇÃO 0: PERÍODOS DO HOLOC (SEMESTRES / FÉRIAS) -->
+    <div class="admin-secao fechada" id="secAdminPeriodos">
+        <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminPeriodos')">
+            <span class="admin-secao-titulo">🗓️ Períodos do HOLOC (Férias / Semestres)</span>
+            <span class="admin-secao-status">
+                <span class="admin-secao-badge" id="badgePeriodoAtivoAdmin">Geral</span>
+                <span class="admin-secao-seta">🔽</span>
+            </span>
+        </div>
+        <div class="admin-secao-conteudo">
+            <div class="caixa-senha-ponto" style="border-color: #ab47bc; margin-bottom: 0;">
+                <label style="color: #ce93d8;">Iniciar um Novo Período (sem apagar o histórico anterior):</label>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px;">
+                    <input type="text" id="nomeNovoPeriodoAdmin" placeholder="Ex: Férias 2026.2 ou Semestre 2027.1" style="margin-bottom: 0; flex: 2 1 220px; width: auto;">
+                    <input type="date" id="dataNovoPeriodoAdmin" title="Data de início do período" style="margin-bottom: 0; flex: 1 1 150px; width: auto;">
+                    <button class="btn-periodo" onclick="iniciarNovoPeriodo()" style="margin-bottom: 0; flex: 1 1 180px; padding: 12px;">🚀 Iniciar Novo Período</button>
+                </div>
+                <p style="font-size: 12px; color: #aaa; margin: 0;">
+                    Ao iniciar um novo período, a tela inicial e a contagem de horas passam a exibir apenas os pontos a partir deste marco. Todo o histórico passado fica guardado para consulta e relatórios.
+                </p>
+
+                <div class="lista-periodos-admin" id="listaPeriodosAdmin"></div>
+            </div>
+        </div>
     </div>
 
     <!-- SEÇÃO 1: LOCALIZAÇÃO -->
@@ -804,10 +931,13 @@
     const dbRegistros = db.ref('registros');
     const dbConfig = db.ref('configuracoes');
     const dbCategorias = db.ref('categorias');
+    const dbPeriodos = db.ref('periodos');
 
     let listaFuncionarios = [];
     let registros = [];
     let listaCategorias = [];
+    let listaPeriodos = [];
+    let periodoSelecionadoPublico = 'atual';
     const diasAbertosAdmin = new Set();
 
     const categoriasPadrao = [
@@ -827,6 +957,26 @@
 
     const LOCAL_PERMITIDO = { lat: -2.532979, lng: -44.299507, raioMetros: 800 };
 
+    function obterHojeISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatarISOParaBR(isoStr) {
+        if (!isoStr || !isoStr.includes('-')) return isoStr || '';
+        const [ano, mes, dia] = isoStr.split('-');
+        return `${dia}/${mes}/${ano}`;
+    }
+
+    function parseDataRegistroParaISO(dataStr) {
+        if (!dataStr) return null;
+        const parteData = dataStr.includes(', ') ? dataStr.split(', ')[1] : dataStr;
+        const partes = parteData.trim().split('/');
+        if (partes.length !== 3) return null;
+        const [dia, mes, ano] = partes;
+        return `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+    }
+
     function obterHojeFormatado() {
         const dataAtualObj = new Date();
         const diasSemana = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
@@ -835,6 +985,233 @@
 
     diasAbertosAdmin.add(obterHojeFormatado());
 
+    const inputDataNovoPeriodo = document.getElementById('dataNovoPeriodoAdmin');
+    if (inputDataNovoPeriodo) inputDataNovoPeriodo.value = obterHojeISO();
+
+    // ==========================================
+    // GESTÃO DE PERÍODOS (SEMESTRES / FÉRIAS)
+    // ==========================================
+    function obterPeriodosOrdenados() {
+        return [...listaPeriodos].sort((a, b) => {
+            const diff = (Number(a.timestampInicio) || 0) - (Number(b.timestampInicio) || 0);
+            if (diff !== 0) return diff;
+            return (Number(a.criadoEm) || 0) - (Number(b.criadoEm) || 0);
+        });
+    }
+
+    function registroAntesDe(r, periodo) {
+        if (!periodo) return false;
+        if (typeof r.timestamp === 'number' && !isNaN(r.timestamp)) {
+            return r.timestamp < Number(periodo.timestampInicio);
+        }
+        const regISO = parseDataRegistroParaISO(r.data);
+        if (!regISO || !periodo.dataInicioISO) return false;
+        if (regISO < periodo.dataInicioISO) return true;
+        if (regISO > periodo.dataInicioISO) return false;
+        // Mesmo dia: registros legados (sem timestamp) foram criados antes da ativação do marco no dia
+        return periodo.dataCriacaoISO === regISO;
+    }
+
+    function filtrarRegistrosPorPeriodo(regs, filtroId) {
+        const periodos = obterPeriodosOrdenados();
+        if (periodos.length === 0 || filtroId === 'todos') {
+            return regs;
+        }
+
+        const alvoId = (filtroId === 'atual') ? periodos[periodos.length - 1].id : filtroId;
+
+        if (alvoId === 'anterior') {
+            const primeiro = periodos[0];
+            return regs.filter(r => registroAntesDe(r, primeiro));
+        }
+
+        const idx = periodos.findIndex(p => p.id === alvoId);
+        if (idx === -1) return regs;
+
+        const pAtual = periodos[idx];
+        const pProximo = periodos[idx + 1] || null;
+
+        return regs.filter(r => {
+            const depoisDoInicio = !registroAntesDe(r, pAtual);
+            const antesDoProximo = !pProximo || registroAntesDe(r, pProximo);
+            return depoisDoInicio && antesDoProximo;
+        });
+    }
+
+    function atualizarSeletoresDePeriodo() {
+        const periodos = obterPeriodosOrdenados();
+        const selectPub = document.getElementById('seletorPeriodoPublico');
+        const selectExcel = document.getElementById('selectPeriodoExcel');
+        const labelPub = document.getElementById('labelPeriodoAtivoPublico');
+        const badgeAdmin = document.getElementById('badgePeriodoAtivoAdmin');
+
+        if (periodos.length === 0) {
+            if (labelPub) labelPub.textContent = '🗓️ Período: Geral (Todos os registros)';
+            if (badgeAdmin) badgeAdmin.textContent = 'Geral (sem marcos)';
+            if (selectPub) {
+                selectPub.innerHTML = `<option value="todos">📚 Todos os Registros</option>`;
+                selectPub.value = 'todos';
+            }
+            if (selectExcel) {
+                selectExcel.innerHTML = `<option value="todos">📚 Todos os Registros (Geral)</option>`;
+                selectExcel.value = 'todos';
+            }
+            return;
+        }
+
+        const periodoAtivo = periodos[periodos.length - 1];
+        if (badgeAdmin) badgeAdmin.textContent = `Ativo: ${periodoAtivo.nome}`;
+
+        let opcoesHTML = `<option value="atual">📌 Atual: ${periodoAtivo.nome} (desde ${formatarISOParaBR(periodoAtivo.dataInicioISO)})</option>`;
+        
+        // Lista períodos anteriores em ordem reversa
+        for (let i = periodos.length - 2; i >= 0; i--) {
+            const p = periodos[i];
+            const pSeguinte = periodos[i + 1];
+            opcoesHTML += `<option value="${p.id}">📁 ${p.nome} (${formatarISOParaBR(p.dataInicioISO)} até ${formatarISOParaBR(pSeguinte.dataInicioISO)})</option>`;
+        }
+
+        const existeAnterior = registros.some(r => registroAntesDe(r, periodos[0]));
+        if (existeAnterior) {
+            opcoesHTML += `<option value="anterior">🗂️ Período Anterior (antes de ${formatarISOParaBR(periodos[0].dataInicioISO)})</option>`;
+        }
+
+        opcoesHTML += `<option value="todos">📚 Todos os Períodos (Acumulado Geral)</option>`;
+
+        if (selectPub) {
+            const prevVal = periodoSelecionadoPublico || 'atual';
+            selectPub.innerHTML = opcoesHTML;
+            const opcoesValidas = Array.from(selectPub.options).map(o => o.value);
+            periodoSelecionadoPublico = opcoesValidas.includes(prevVal) ? prevVal : 'atual';
+            selectPub.value = periodoSelecionadoPublico;
+        }
+
+        if (selectExcel) {
+            const prevExcel = selectExcel.value || 'atual';
+            selectExcel.innerHTML = opcoesHTML;
+            const opcoesValidasEx = Array.from(selectExcel.options).map(o => o.value);
+            selectExcel.value = opcoesValidasEx.includes(prevExcel) ? prevExcel : 'atual';
+        }
+
+        atualizarLabelPeriodoPublico();
+    }
+
+    function atualizarLabelPeriodoPublico() {
+        const labelPub = document.getElementById('labelPeriodoAtivoPublico');
+        if (!labelPub) return;
+        const periodos = obterPeriodosOrdenados();
+        if (periodos.length === 0) {
+            labelPub.textContent = '🗓️ Período: Geral (Todos os registros)';
+            return;
+        }
+
+        if (periodoSelecionadoPublico === 'todos') {
+            labelPub.textContent = '📚 Visualizando: Todos os Períodos (Geral)';
+        } else if (periodoSelecionadoPublico === 'anterior') {
+            labelPub.textContent = `🗂️ Visualizando: Período Anterior (antes de ${formatarISOParaBR(periodos[0].dataInicioISO)})`;
+        } else if (periodoSelecionadoPublico === 'atual') {
+            const ativo = periodos[periodos.length - 1];
+            labelPub.textContent = `🗓️ Período Atual: ${ativo.nome} (desde ${formatarISOParaBR(ativo.dataInicioISO)})`;
+        } else {
+            const p = periodos.find(item => item.id === periodoSelecionadoPublico);
+            if (p) {
+                labelPub.textContent = `📁 Período Histórico: ${p.nome} (início em ${formatarISOParaBR(p.dataInicioISO)})`;
+            }
+        }
+    }
+
+    function aoMudarPeriodoPublico() {
+        const selectPub = document.getElementById('seletorPeriodoPublico');
+        periodoSelecionadoPublico = selectPub ? selectPub.value : 'atual';
+        atualizarLabelPeriodoPublico();
+        atualizarSelectFiltroDatas();
+        atualizarTabelaPrincipal();
+        atualizarPlacaresDeHoras();
+    }
+
+    function atualizarListaPeriodosAdmin() {
+        const container = document.getElementById('listaPeriodosAdmin');
+        if (!container) return;
+        const periodos = obterPeriodosOrdenados();
+
+        if (periodos.length === 0) {
+            container.innerHTML = `<div style="font-size: 12px; color: #888; font-style: italic; margin-top: 8px;">Nenhum período marcado ainda. Todos os registros estão sendo exibidos juntos.</div>`;
+            return;
+        }
+
+        container.innerHTML = '';
+        [...periodos].reverse().forEach((p, idxRev) => {
+            const ehAtual = (idxRev === 0);
+            const idxOriginal = periodos.findIndex(item => item.id === p.id);
+            const pProximo = periodos[idxOriginal + 1] || null;
+            const regsNoPeriodo = filtrarRegistrosPorPeriodo(registros, p.id);
+
+            const div = document.createElement('div');
+            div.className = `item-periodo-admin ${ehAtual ? 'ativo' : ''}`;
+
+            const textoFim = pProximo ? `até ${formatarISOParaBR(pProximo.dataInicioISO)}` : 'até o momento';
+            const badgeHtml = ehAtual ? `<span class="badge-periodo-atual">Ativo</span>` : '';
+
+            const infoDiv = document.createElement('div');
+            infoDiv.innerHTML = `
+                <strong style="color: #fff;">${p.nome}</strong>${badgeHtml}<br>
+                <span style="font-size: 11px; color: #aaa;">Início: ${formatarISOParaBR(p.dataInicioISO)} (${textoFim}) • <strong>${regsNoPeriodo.length}</strong> registro(s)</span>
+            `;
+            div.appendChild(infoDiv);
+
+            const btnDel = document.createElement('button');
+            btnDel.className = 'btn-del';
+            btnDel.textContent = '🗑️';
+            btnDel.title = 'Remover apenas este marco de período (não apaga registros)';
+            btnDel.onclick = () => removerPeriodo(p.id, p.nome);
+            div.appendChild(btnDel);
+
+            container.appendChild(div);
+        });
+    }
+
+    function iniciarNovoPeriodo() {
+        const inputNome = document.getElementById('nomeNovoPeriodoAdmin');
+        const inputData = document.getElementById('dataNovoPeriodoAdmin');
+        const nome = normalizarNome(inputNome.value);
+        const dataISO = inputData.value || obterHojeISO();
+
+        if (!nome) {
+            return alert('⚠️ Digite um nome para o novo período (ex: Férias 2026.2 ou Semestre 2027.1).');
+        }
+
+        const hojeISO = obterHojeISO();
+        const timestampInicio = (dataISO === hojeISO)
+            ? Date.now()
+            : new Date(dataISO + 'T00:00:00').getTime();
+
+        if (!confirm(`Deseja iniciar o período "${nome}" a partir de ${formatarISOParaBR(dataISO)}?\n\nOs registros anteriores continuarão salvos no histórico.`)) {
+            return;
+        }
+
+        dbPeriodos.push({
+            nome: nome,
+            dataInicioISO: dataISO,
+            dataCriacaoISO: hojeISO,
+            timestampInicio: timestampInicio,
+            criadoEm: Date.now()
+        }).then(() => {
+            inputNome.value = '';
+            inputData.value = obterHojeISO();
+            periodoSelecionadoPublico = 'atual';
+            alert(`✅ Período "${nome}" iniciado com sucesso!`);
+        });
+    }
+
+    function removerPeriodo(id, nome) {
+        if (confirm(`Deseja remover o marco do período "${nome}"?\n\nFique tranquilo: nenhum registro de ponto será apagado.`)) {
+            dbPeriodos.child(id).remove();
+        }
+    }
+
+    // ==========================================
+    // SEÇÕES MINIMIZÁVEIS DO ADMIN
+    // ==========================================
     function toggleSecaoAdmin(idSecao) {
         const sec = document.getElementById(idSecao);
         if (!sec) return;
@@ -958,6 +1335,23 @@
         }
     });
 
+    dbPeriodos.on('value', (snapshot) => {
+        const data = snapshot.val();
+        listaPeriodos = [];
+        if (data) {
+            for (let id in data) {
+                if (data[id] && data[id].nome) {
+                    listaPeriodos.push({ id: id, ...data[id] });
+                }
+            }
+        }
+        atualizarSeletoresDePeriodo();
+        atualizarListaPeriodosAdmin();
+        atualizarSelectFiltroDatas();
+        atualizarTabelaPrincipal();
+        atualizarPlacaresDeHoras();
+    });
+
     dbCategorias.on('value', (snapshot) => {
         const data = snapshot.val();
         if (!data) {
@@ -1025,6 +1419,8 @@
         const badgeReg = document.getElementById('badgeQtdRegistros');
         if (badgeReg) badgeReg.textContent = `${registros.length} registros`;
 
+        atualizarSeletoresDePeriodo();
+        atualizarListaPeriodosAdmin();
         atualizarSelectFiltroDatas();
         atualizarTabelaPrincipal();
         atualizarPlacaresDeHoras(); 
@@ -1147,9 +1543,10 @@
     function atualizarSelectFiltroDatas() {
         const selectFiltro = document.getElementById('filtroDataHistorico');
         const valorAtual = selectFiltro.value;
+        const regsPeriodo = filtrarRegistrosPorPeriodo(registros, periodoSelecionadoPublico);
         
         const datasSet = new Set();
-        registros.forEach(r => { if (r.data) datasSet.add(r.data); });
+        regsPeriodo.forEach(r => { if (r.data) datasSet.add(r.data); });
         
         let html = '<option value="todos">📅 Todos os Dias</option>';
         Array.from(datasSet).reverse().forEach(d => {
@@ -1194,14 +1591,19 @@
         ulExt.innerHTML = ''; ulPesq.innerHTML = '';
         if (extrasContainer) extrasContainer.innerHTML = '';
 
-        const datas = registros.map(r => r.data).filter(d => d).map(d => {
+        const regsPeriodo = filtrarRegistrosPorPeriodo(registros, periodoSelecionadoPublico);
+
+        const datas = regsPeriodo.map(r => r.data).filter(d => d).map(d => {
             const parts = d.split(', ')[1];
             if(!parts) return null;
             const [dia, mes, ano] = parts.split('/');
             return { original: d, dateObj: new Date(ano, mes-1, dia) };
         }).filter(d => d !== null).sort((a,b) => a.dateObj - b.dateObj);
 
-        let strIntervalo = "(Sem registros)";
+        let strIntervalo = listaPeriodos.length > 0 && periodoSelecionadoPublico !== 'todos'
+            ? "(Sem registros neste período)"
+            : "(Sem registros)";
+
         if(datas.length > 0) {
             const primeira = datas[0].original.split(', ')[1];
             const ultima = datas[datas.length - 1].original.split(', ')[1];
@@ -1216,7 +1618,7 @@
             mapasMinutos[nomeNorm] = { equipe: padronizarEquipe(f.equipe), minutos: 0 };
         });
 
-        registros.forEach(r => {
+        regsPeriodo.forEach(r => {
             const nomeNorm = normalizarNome(r.nome);
             if (!nomeNorm) return;
             let eq = descobrirEquipe(nomeNorm) || padronizarEquipe(r.equipe) || 'Visitantes e Outros';
@@ -1393,14 +1795,18 @@
         const termoBusca = document.getElementById('buscaNome').value.toLowerCase();
         const filtroDataSelecionada = document.getElementById('filtroDataHistorico').value;
         tbody.innerHTML = '';
-        
-        let registrosFiltrados = registros.filter(r => r.nome && r.nome.toLowerCase().includes(termoBusca));
+
+        const regsPeriodo = filtrarRegistrosPorPeriodo(registros, periodoSelecionadoPublico);
+        let registrosFiltrados = regsPeriodo.filter(r => r.nome && r.nome.toLowerCase().includes(termoBusca));
         
         if(filtroDataSelecionada !== 'todos') {
             registrosFiltrados = registrosFiltrados.filter(r => r.data === filtroDataSelecionada);
         }
 
-        if (registrosFiltrados.length === 0) { tbody.innerHTML = `<tr><td colspan="3" class="vazio">Nenhum registro encontrado.</td></tr>`; return; }
+        if (registrosFiltrados.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="3" class="vazio">Nenhum registro encontrado neste período.</td></tr>`;
+            return;
+        }
 
         const gruposPorData = {};
         registrosFiltrados.forEach(r => {
@@ -1587,7 +1993,8 @@
                 equipe: descobrirEquipe(nomeLimpo) || 'Visitantes e Outros',
                 data: dataFormatada,
                 entrada: horaStr,
-                saida: '--'
+                saida: '--',
+                timestamp: Date.now()
             });
 
             exibirMensagem(`✅ Entrada de ${nomeLimpo} registrada com sucesso!`, 'sucesso');
@@ -1637,7 +2044,8 @@
             entrada: entradaCalculada,
             saida: horaStr,
             entradaAuto: true,
-            minutosCreditados: minutosCred
+            minutosCreditados: minutosCred,
+            timestamp: Date.now()
         });
 
         document.getElementById('nomeFuncionario').value = '';
@@ -1748,6 +2156,7 @@
             document.getElementById('areaPublica').style.display = 'none'; 
             document.getElementById('painelAdmin').style.display = 'block'; 
             alternarTodasSecoesAdmin(true);
+            atualizarListaPeriodosAdmin();
             atualizarTabelaAdmin();
         } else { alert('❌ Senha incorreta!'); }
     }
@@ -1860,11 +2269,19 @@
         const saida = document.getElementById('adminSaida').value || '--';
 
         if (!nome || !dataRaw) return alert('Selecione o nome e a data!');
-        const dateObj = new Date(dataRaw + 'T00:00:00'); 
+        const horaRef = (entrada && entrada !== '--') ? entrada : '12:00';
+        const dateObj = new Date(`${dataRaw}T${horaRef.length === 5 ? horaRef + ':00' : horaRef}`);
         const dias = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
         const dataFormatada = `${dias[dateObj.getDay()]}, ${dateObj.toLocaleDateString('pt-PT')}`;
 
-        dbRegistros.push({ nome: nome, equipe: descobrirEquipe(nome) || 'Visitantes e Outros', data: dataFormatada, entrada: entrada, saida: saida });
+        dbRegistros.push({
+            nome: nome,
+            equipe: descobrirEquipe(nome) || 'Visitantes e Outros',
+            data: dataFormatada,
+            entrada: entrada,
+            saida: saida,
+            timestamp: dateObj.getTime()
+        });
         alert('✅ Registro manual adicionado!');
         document.getElementById('adminNomeFuncionario').value = ''; document.getElementById('adminData').value = '';
     }
@@ -1872,9 +2289,13 @@
     function limparHistorico() { if (confirm('🚨 ATENÇÃO: Apagar todo o histórico?')) { dbRegistros.remove(); alert('🗑️ Apagado!'); } }
 
     async function exportarExcelFormatado() {
-        if (registros.length === 0) return alert('Não há registros para exportar!');
+        const selectExcel = document.getElementById('selectPeriodoExcel');
+        const filtroExcel = selectExcel ? selectExcel.value : 'atual';
+        const regsParaExportar = filtrarRegistrosPorPeriodo(registros, filtroExcel);
+
+        if (regsParaExportar.length === 0) return alert('Não há registros no período selecionado para exportar!');
         
-        const datasSet = new Set(); registros.forEach(r => { if (r.data) datasSet.add(r.data); });
+        const datasSet = new Set(); regsParaExportar.forEach(r => { if (r.data) datasSet.add(r.data); });
         
         const datasArray = Array.from(datasSet).map(dStr => {
             const parts = dStr.split(', ');
@@ -1882,8 +2303,21 @@
             return { original: dStr, diaSemana: parts[0].split('-')[0].toUpperCase(), dataCurta: parts[1], objData: new Date(ano, mes - 1, dia) };
         }).sort((a, b) => a.objData - b.objData);
 
-        const dataInicioStr = datasArray[0].dataCurta; const dataFimStr = new Date().toLocaleDateString('pt-PT');
-        const intervaloStr = `( DE ${dataInicioStr} ATÉ ${dataFimStr} )`;
+        const dataInicioStr = datasArray[0].dataCurta;
+        const dataFimStr = datasArray[datasArray.length - 1].dataCurta;
+        const periodosOrd = obterPeriodosOrdenados();
+        let tituloPeriodoExcel = '';
+        if (periodosOrd.length > 0 && filtroExcel !== 'todos') {
+            if (filtroExcel === 'atual') {
+                tituloPeriodoExcel = ` - ${periodosOrd[periodosOrd.length - 1].nome.toUpperCase()}`;
+            } else if (filtroExcel === 'anterior') {
+                tituloPeriodoExcel = ' - PERÍODO ANTERIOR';
+            } else {
+                const pEsc = periodosOrd.find(p => p.id === filtroExcel);
+                if (pEsc) tituloPeriodoExcel = ` - ${pEsc.nome.toUpperCase()}`;
+            }
+        }
+        const intervaloStr = `( DE ${dataInicioStr} ATÉ ${dataFimStr}${tituloPeriodoExcel} )`;
 
         const workbook = new ExcelJS.Workbook(); const worksheet = workbook.addWorksheet('Frequência');
         const colunas = [ { width: 40 }, { width: 5 }, { width: 5 } ];
@@ -1926,7 +2360,7 @@
                 let totalMinutosPessoa = 0;
 
                 datasArray.forEach(d => {
-                    const regsDia = registros.filter(r => normalizarNome(r.nome) === nomePessoaNorm && r.data === d.original);
+                    const regsDia = regsParaExportar.filter(r => normalizarNome(r.nome) === nomePessoaNorm && r.data === d.original);
                     if (regsDia.length > 0) {
                         const minDia = regsDia.reduce((acc, r) => acc + calcularMinutos(r.entrada, r.saida), 0);
                         totalMinutosPessoa += minDia;
@@ -1973,7 +2407,7 @@
                 .map(p => normalizarNome(p.nome))
         );
         const nomesOutrosComRegistro = new Set();
-        registros.forEach(r => {
+        regsParaExportar.forEach(r => {
             const n = normalizarNome(r.nome);
             if (n && !nomesJaListados.has(n)) nomesOutrosComRegistro.add(n);
         });
@@ -1984,11 +2418,10 @@
             adicionarSecaoExcel('VISITANTES / OUTROS', 'FF595959', listaOutros);
         }
 
+        const hojeArq = new Date().toLocaleDateString('pt-PT').replace(/\//g, '-');
         const buffer = await workbook.xlsx.writeBuffer();
-        saveAs(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Frequencia_HOLOC_${dataFimStr.replace(/\//g, '-')}.xlsx`);
+        saveAs(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Frequencia_HOLOC_${hojeArq}.xlsx`);
     }
 </script>
-</body>
-</html>
 </body>
 </html>
