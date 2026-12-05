@@ -952,7 +952,7 @@
     // CONFIGURAÇÃO DO FIREBASE
     // ==========================================
     const firebaseConfig = {
-        apiKey: "AIzaSyBVXgtWCFlU3lcnOF0hPa_xVgzHxLRJq3I",
+        apiKey: "AIzaSyBVXgtWCflU3lcnOF0hPa_xVgzHxLRJq3I",
         authDomain: "holocponto.firebaseapp.com",
         databaseURL: "https://holocponto-default-rtdb.firebaseio.com",
         projectId: "holocponto",
@@ -1033,10 +1033,8 @@
 
     function obterHojeFormatado() {
         const dataAtualObj = new Date();
-        const diasSemana = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
-        // Ajuste completo dos dias da semana
-        const nomesDias = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
-        return `${nomesDias[dataAtualObj.getDay()]}, ${dataAtualObj.toLocaleDateString('pt-PT')}`;
+        const diasSemana = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+        return `${diasSemana[dataAtualObj.getDay()]}, ${dataAtualObj.toLocaleDateString('pt-PT')}`;
     }
 
     diasAbertosAdmin.add(obterHojeFormatado());
