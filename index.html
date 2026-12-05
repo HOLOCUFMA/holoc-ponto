@@ -7,6 +7,7 @@
     
     <!-- SDKs do Firebase via CDN -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     
     <!-- Bibliotecas para Gerar o arquivo Excel (.xlsx) colorido -->
@@ -139,7 +140,7 @@
         
         h2, h3 { text-align: center; margin-bottom: 18px; color: #ffffff; }
         
-        select, input[type="text"], input[type="password"], input[type="date"], input[type="time"], input[type="number"] { 
+        select, input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="time"], input[type="number"] { 
             box-sizing: border-box;
             width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #444; 
             border-radius: 6px; background-color: #252525; color: #fff; font-size: 15px;
@@ -245,6 +246,7 @@
         }
         button:hover { transform: translateY(-3px) scale(1.01); box-shadow: 0 8px 20px rgba(0,0,0,0.5); filter: brightness(1.1); }
         button:active { transform: translateY(2px) scale(0.98); box-shadow: 0 2px 5px rgba(0,0,0,0.5); }
+        button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
         
         .btn-in { background-color: #2e7d32; color: white; }
         .btn-out { background-color: #c62828; color: white; }
@@ -252,11 +254,34 @@
         .btn-clear { background-color: #c62828; color: white; width: 100%; margin-top: 15px; }
         .btn-admin { background-color: transparent; color: #ff9100; width: 100%; font-size: 13px; margin-top: 20px; border: 1px solid #ff9100; }
         .btn-admin:hover { background-color: rgba(255,145,0,0.1); }
-        .btn-voltar { background-color: #424242; color: white; width: 100%; margin-bottom: 20px; }
+        .btn-voltar { background-color: #424242; color: white; }
+        .btn-sair-admin { background-color: rgba(198, 40, 40, 0.22); color: #ff8a80; border: 1px solid #ef5350; flex: 0 1 auto; padding: 13px 18px; }
+        .btn-sair-admin:hover { background-color: #c62828; color: #fff; }
         .btn-add { background-color: #ff9100; color: #000; width: 100%; margin-bottom: 15px; font-weight: bold; }
         .btn-save { background-color: #0288d1; color: white; width: 100%; margin-bottom: 15px; font-weight: bold; }
         .btn-periodo { background-color: #8e24aa; color: white; width: 100%; font-weight: bold; }
         .btn-testar-gps { background-color: #00838f; color: white; width: 100%; font-weight: bold; font-size: 14px; }
+
+        .barra-topo-admin {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .status-sessao-admin {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            background-color: rgba(46, 125, 50, 0.16);
+            border: 1px solid rgba(76, 175, 80, 0.45);
+            color: #a5d6a7;
+            padding: 9px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            margin-bottom: 16px;
+        }
 
         .box-exportar-excel {
             display: flex;
@@ -656,7 +681,15 @@
 
 <!-- ================= PAINEL DE ADMINISTRAÇÃO ================= -->
 <div id="painelAdmin" class="container" style="display: none; max-width: 900px; margin: 0 auto; animation: fadeUp 0.5s ease-out forwards;">
-    <button class="btn-voltar" onclick="fecharAdmin()">⬅️ Voltar para a Tela Inicial</button>
+    <div class="barra-topo-admin">
+        <button class="btn-voltar" onclick="fecharAdmin()">⬅️ Voltar para a Tela Inicial</button>
+        <button class="btn-sair-admin" onclick="sairContaAdmin()" title="Encerrar sessão administrativa neste computador">🚪 Sair da Conta Admin</button>
+    </div>
+
+    <div class="status-sessao-admin">
+        <span>🛡️ Conectado como administrador: <strong id="emailAdminLogado">...</strong></span>
+        <span style="opacity: 0.85;">Autenticação Firebase ativa</span>
+    </div>
     
     <div class="logo-container">
         <img src="imagens/logo.svg" alt="Logotipo Holoc" onerror="this.src='logo.svg'">
@@ -746,9 +779,6 @@
                 <label style="color: #0288d1; margin-top: 12px;">Dica da Senha (Aparece no campo de Ponto):</label>
                 <input type="text" id="novaDicaSenhaAdmin" placeholder="Ex: A MESMA SENHA DOS COMPUTADORES">
 
-                <label style="color: #0288d1; margin-top: 12px;">Senha Mestra (Acesso a este Painel de Administração):</label>
-                <input type="text" id="novaSenhaAdminMestra" placeholder="Digite a nova senha de Admin">
-
                 <label style="color: #ff9100; margin-top: 14px;">⏱️ Tempo creditado quando alguém esquece de bater a Entrada:</label>
                 <select id="selectMinutosEsquecimento">
                     <option value="10">10 minutos</option>
@@ -759,6 +789,10 @@
                     <option value="180">3 horas (180 minutos)</option>
                     <option value="240">4 horas (240 minutos)</option>
                 </select>
+
+                <p style="font-size: 12px; color: #90caf9; margin: 12px 0 0 0;">
+                    🔒 A senha de acesso a este Painel de Administração é gerenciada diretamente no <strong>Firebase Authentication</strong> (separada do banco de dados).
+                </p>
                 
                 <button class="btn-save" style="margin-top: 15px; margin-bottom: 0;" onclick="salvarNovasSenhas()">💾 Salvar Configurações</button>
             </div>
@@ -884,15 +918,17 @@
     </div>
 </div>
 
-<!-- ================= MODAL DE SENHA ADMIN ================= -->
+<!-- ================= MODAL DE LOGIN ADMIN (FIREBASE AUTH) ================= -->
 <div id="modalSenha" class="modal-overlay">
     <div class="modal-box">
         <h3>⚙️ Acesso Administrativo</h3>
-        <p style="margin-bottom: 20px;">Digite a senha para acessar o painel de edições e relatórios:</p>
-        <input type="password" id="inputSenhaModal" placeholder="Senha..." autocomplete="off">
+        <p style="margin-bottom: 18px; font-size: 14px; color: #ccc;">Entre com o e-mail e a senha de administrador cadastrados no Firebase:</p>
+        <input type="email" id="inputEmailModal" placeholder="E-mail de administrador..." autocomplete="email">
+        <input type="password" id="inputSenhaModal" placeholder="Senha..." autocomplete="current-password">
+        <p id="erroLoginAdmin" style="display: none; color: #ff5252; font-size: 13px; margin: 0 0 12px 0; font-weight: 600;"></p>
         <div class="modal-buttons">
             <button style="background-color: #444; color: white;" onclick="fecharModalAdmin()">Cancelar</button>
-            <button style="background-color: #ff9100; color: black; font-weight: bold;" onclick="verificarSenhaAdmin()">Entrar</button>
+            <button id="btnEntrarAdmin" style="background-color: #ff9100; color: black; font-weight: bold;" onclick="verificarSenhaAdmin()">Entrar</button>
         </div>
     </div>
 </div>
@@ -926,12 +962,15 @@
     };
 
     firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
     const db = firebase.database();
     const dbFuncionarios = db.ref('funcionarios');
     const dbRegistros = db.ref('registros');
     const dbConfig = db.ref('configuracoes');
     const dbCategorias = db.ref('categorias');
     const dbPeriodos = db.ref('periodos');
+
+    const ADMIN_UID_AUTORIZADO = 'HpXAqgOMXUeXoGl5005DO2Tmzbv2';
 
     let listaFuncionarios = [];
     let registros = [];
@@ -947,7 +986,6 @@
     ];
     
     let SENHA_PONTO_ATUAL = 'holocufma';
-    let SENHA_ADMIN_ATUAL = 'holoc@canva2023';
     let DICA_SENHA_ATUAL = 'A MESMA SENHA DOS COMPUTADORES';
     let MINUTOS_ESQUECIMENTO_ATUAL = 30;
     let RAIO_PERMITIDO_ATUAL = 800;
@@ -956,6 +994,22 @@
     let timerAvisoEsquecimento = null;
 
     const LOCAL_PERMITIDO = { lat: -2.532979, lng: -44.299507, raioMetros: 800 };
+
+    function ehAdminAutenticado() {
+        return !!(auth.currentUser && auth.currentUser.uid === ADMIN_UID_AUTORIZADO);
+    }
+
+    auth.onAuthStateChanged((user) => {
+        const labelEmail = document.getElementById('emailAdminLogado');
+        if (user && user.uid === ADMIN_UID_AUTORIZADO) {
+            if (labelEmail) labelEmail.textContent = user.email || 'Administrador HOLOC';
+        } else {
+            if (labelEmail) labelEmail.textContent = 'Desconectado';
+            if (document.getElementById('painelAdmin').style.display === 'block') {
+                fecharAdmin();
+            }
+        }
+    });
 
     function obterHojeISO() {
         const d = new Date();
@@ -979,8 +1033,10 @@
 
     function obterHojeFormatado() {
         const dataAtualObj = new Date();
-        const diasSemana = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
-        return `${diasSemana[dataAtualObj.getDay()]}, ${dataAtualObj.toLocaleDateString('pt-PT')}`;
+        const diasSemana = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+        // Ajuste completo dos dias da semana
+        const nomesDias = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+        return `${nomesDias[dataAtualObj.getDay()]}, ${dataAtualObj.toLocaleDateString('pt-PT')}`;
     }
 
     diasAbertosAdmin.add(obterHojeFormatado());
@@ -1008,7 +1064,6 @@
         if (!regISO || !periodo.dataInicioISO) return false;
         if (regISO < periodo.dataInicioISO) return true;
         if (regISO > periodo.dataInicioISO) return false;
-        // Mesmo dia: registros legados (sem timestamp) foram criados antes da ativação do marco no dia
         return periodo.dataCriacaoISO === regISO;
     }
 
@@ -1064,7 +1119,6 @@
 
         let opcoesHTML = `<option value="atual">📌 Atual: ${periodoAtivo.nome} (desde ${formatarISOParaBR(periodoAtivo.dataInicioISO)})</option>`;
         
-        // Lista períodos anteriores em ordem reversa
         for (let i = periodos.length - 2; i >= 0; i--) {
             const p = periodos[i];
             const pSeguinte = periodos[i + 1];
@@ -1200,12 +1254,12 @@
             inputData.value = obterHojeISO();
             periodoSelecionadoPublico = 'atual';
             alert(`✅ Período "${nome}" iniciado com sucesso!`);
-        });
+        }).catch(err => alert('❌ Erro de permissão ao salvar período: ' + err.message));
     }
 
     function removerPeriodo(id, nome) {
         if (confirm(`Deseja remover o marco do período "${nome}"?\n\nFique tranquilo: nenhum registro de ponto será apagado.`)) {
-            dbPeriodos.child(id).remove();
+            dbPeriodos.child(id).remove().catch(err => alert('❌ Erro ao remover período: ' + err.message));
         }
     }
 
@@ -1308,13 +1362,11 @@
         const conf = snapshot.val();
         if (conf) {
             if (conf.senhaPonto) SENHA_PONTO_ATUAL = conf.senhaPonto;
-            if (conf.senhaAdmin) SENHA_ADMIN_ATUAL = conf.senhaAdmin;
             if (conf.dicaSenha) DICA_SENHA_ATUAL = conf.dicaSenha;
             if (conf.minutosEsquecimento) MINUTOS_ESQUECIMENTO_ATUAL = Number(conf.minutosEsquecimento) || 30;
             if (conf.raioMetros) RAIO_PERMITIDO_ATUAL = Number(conf.raioMetros) || 800;
             
             document.getElementById('novaSenhaPontoAdmin').value = SENHA_PONTO_ATUAL;
-            document.getElementById('novaSenhaAdminMestra').value = SENHA_ADMIN_ATUAL;
             document.getElementById('novaDicaSenhaAdmin').value = DICA_SENHA_ATUAL;
             document.getElementById('selectMinutosEsquecimento').value = String(MINUTOS_ESQUECIMENTO_ATUAL);
             document.getElementById('inputRaioMetrosAdmin').value = RAIO_PERMITIDO_ATUAL;
@@ -1324,10 +1376,9 @@
             if (badgeRaio) badgeRaio.textContent = `Raio: ${RAIO_PERMITIDO_ATUAL}m`;
             const badgeTempo = document.getElementById('badgeTempoEsquecimentoAdmin');
             if (badgeTempo) badgeTempo.textContent = `Esquecimento: ${formatarDuracaoLegivel(MINUTOS_ESQUECIMENTO_ATUAL)}`;
-        } else {
+        } else if (ehAdminAutenticado()) {
             dbConfig.set({
                 senhaPonto: SENHA_PONTO_ATUAL,
-                senhaAdmin: SENHA_ADMIN_ATUAL,
                 dicaSenha: DICA_SENHA_ATUAL,
                 minutosEsquecimento: MINUTOS_ESQUECIMENTO_ATUAL,
                 raioMetros: RAIO_PERMITIDO_ATUAL
@@ -1355,7 +1406,9 @@
     dbCategorias.on('value', (snapshot) => {
         const data = snapshot.val();
         if (!data) {
-            categoriasPadrao.forEach(cat => dbCategorias.push({ nome: cat }));
+            if (ehAdminAutenticado()) {
+                categoriasPadrao.forEach(cat => dbCategorias.push({ nome: cat }));
+            }
             return;
         }
         listaCategorias = [];
@@ -1363,7 +1416,7 @@
             if (data[id] && data[id].nome) {
                 const nomeOriginal = normalizarNome(data[id].nome);
                 const nomePadronizado = padronizarEquipe(nomeOriginal);
-                if (nomePadronizado !== nomeOriginal) {
+                if (nomePadronizado !== nomeOriginal && ehAdminAutenticado()) {
                     dbCategorias.child(id).update({ nome: nomePadronizado });
                 }
                 listaCategorias.push({ id: id, nome: nomePadronizado });
@@ -1377,12 +1430,17 @@
 
     dbFuncionarios.on('value', (snapshot) => {
         const data = snapshot.val();
-        if (!data) { funcionariosPadrao.forEach(f => dbFuncionarios.push(f)); return; }
+        if (!data) {
+            if (ehAdminAutenticado()) {
+                funcionariosPadrao.forEach(f => dbFuncionarios.push(f));
+            }
+            return;
+        }
         listaFuncionarios = [];
         for (let id in data) {
             const eqOriginal = normalizarNome(data[id].equipe);
             const eqPadronizada = padronizarEquipe(eqOriginal);
-            if (eqPadronizada !== eqOriginal) {
+            if (eqPadronizada !== eqOriginal && ehAdminAutenticado()) {
                 dbFuncionarios.child(id).update({ equipe: eqPadronizada });
             }
             listaFuncionarios.push({
@@ -1408,7 +1466,7 @@
                 const reg = { id: id, ...data[id] };
                 if (reg.equipe) {
                     const eqPadronizada = padronizarEquipe(reg.equipe);
-                    if (eqPadronizada !== normalizarNome(reg.equipe)) {
+                    if (eqPadronizada !== normalizarNome(reg.equipe) && ehAdminAutenticado()) {
                         dbRegistros.child(id).update({ equipe: eqPadronizada });
                         reg.equipe = eqPadronizada;
                     }
@@ -1488,9 +1546,12 @@
         if (!nomeCat) return alert('Digite o nome da nova categoria.');
         const existe = obterTodasCategorias().some(c => c.toLowerCase() === nomeCat.toLowerCase());
         if (existe) return alert('Essa categoria já existe!');
-        dbCategorias.push({ nome: nomeCat });
-        input.value = '';
-        alert(`✅ Categoria "${nomeCat}" criada com sucesso!`);
+        dbCategorias.push({ nome: nomeCat })
+            .then(() => {
+                input.value = '';
+                alert(`✅ Categoria "${nomeCat}" criada com sucesso!`);
+            })
+            .catch(err => alert('❌ Erro de permissão ao criar categoria: ' + err.message));
     }
 
     function removerCategoria(id, nomeCat) {
@@ -1499,7 +1560,7 @@
             return alert(`⚠️ Existem pessoas na categoria "${nomeCat}". Mude-as de categoria antes de excluir.`);
         }
         if (confirm(`Deseja remover a categoria "${nomeCat}"?`)) {
-            dbCategorias.child(id).remove();
+            dbCategorias.child(id).remove().catch(err => alert('❌ Erro ao remover categoria: ' + err.message));
         }
     }
 
@@ -1777,12 +1838,19 @@
         const equipe = padronizarEquipe(document.getElementById('novaEquipaPessoa').value);
         if (!nome) return alert('Por favor, escreva o nome da pessoa.');
         if (listaFuncionarios.some(p => normalizarNome(p.nome).toLowerCase() === nome.toLowerCase())) return alert('Esta pessoa já está na lista!');
-        dbFuncionarios.push({ nome: nome, equipe: equipe });
-        document.getElementById('novoNomePessoa').value = '';
-        alert(`✅ ${nome} adicionado(a) com sucesso!`);
+        dbFuncionarios.push({ nome: nome, equipe: equipe })
+            .then(() => {
+                document.getElementById('novoNomePessoa').value = '';
+                alert(`✅ ${nome} adicionado(a) com sucesso!`);
+            })
+            .catch(err => alert('❌ Erro de permissão ao adicionar pessoa: ' + err.message));
     }
 
-    function removerPessoa(id, nome) { if (confirm(`Tem certeza que deseja remover ${nome} da lista?`)) dbFuncionarios.child(id).remove(); }
+    function removerPessoa(id, nome) {
+        if (confirm(`Tem certeza que deseja remover ${nome} da lista?`)) {
+            dbFuncionarios.child(id).remove().catch(err => alert('❌ Erro ao remover pessoa: ' + err.message));
+        }
+    }
 
     function descobrirEquipe(nomeBuscado) {
         const alvo = normalizarNome(nomeBuscado);
@@ -2061,7 +2129,7 @@
         dbConfig.update({ raioMetros: novoRaio }).then(() => {
             RAIO_PERMITIDO_ATUAL = novoRaio;
             alert(`✅ Raio de localização atualizado para ${formatarDistanciaLegivel(novoRaio)}!`);
-        });
+        }).catch(err => alert("❌ Erro de permissão ao salvar raio: " + err.message));
     }
 
     function testarLocalizacaoAdmin() {
@@ -2122,52 +2190,118 @@
 
     function salvarNovasSenhas() {
         const p = document.getElementById('novaSenhaPontoAdmin').value.trim();
-        const a = document.getElementById('novaSenhaAdminMestra').value.trim();
         const d = document.getElementById('novaDicaSenhaAdmin').value.trim();
         const m = Number(document.getElementById('selectMinutosEsquecimento').value) || 30;
         const r = Math.round(Number(document.getElementById('inputRaioMetrosAdmin').value)) || RAIO_PERMITIDO_ATUAL || 800;
 
-        if(!p || !a || !d) return alert("❌ Os campos de senha e dica não podem ficar vazios!");
+        if(!p || !d) return alert("❌ Os campos de senha do ponto e dica não podem ficar vazios!");
         if(r < 10) return alert("❌ O raio de distância deve ser de no mínimo 10 metros!");
-        if(confirm("Tem certeza que deseja salvar as alterações de senhas e regras?")) {
+        if(confirm("Tem certeza que deseja salvar as alterações de senha e regras?")) {
             dbConfig.update({
                 senhaPonto: p,
-                senhaAdmin: a,
                 dicaSenha: d,
                 minutosEsquecimento: m,
                 raioMetros: r
             }).then(() => {
                 alert("✅ Configurações salvas com sucesso!");
-            });
+            }).catch(err => alert("❌ Erro de permissão ao salvar configurações: " + err.message));
         }
     }
 
-    function abrirModalAdmin() {
+    function abrirPainelAdminLogado() {
+        fecharModalAdmin();
+        const labelEmail = document.getElementById('emailAdminLogado');
+        if (labelEmail && auth.currentUser) {
+            labelEmail.textContent = auth.currentUser.email || 'Administrador HOLOC';
+        }
+        document.getElementById('areaPublica').style.display = 'none'; 
+        document.getElementById('painelAdmin').style.display = 'block'; 
+        alternarTodasSecoesAdmin(true);
+        atualizarListaPeriodosAdmin();
+        atualizarTabelaAdmin();
+    }
+
+    async function abrirModalAdmin() {
+        if (ehAdminAutenticado()) {
+            abrirPainelAdminLogado();
+            return;
+        }
+        if (auth.currentUser) {
+            await auth.signOut();
+        }
+        document.getElementById('inputEmailModal').value = '';
         document.getElementById('inputSenhaModal').value = '';
+        const erroBox = document.getElementById('erroLoginAdmin');
+        erroBox.style.display = 'none';
+        erroBox.textContent = '';
         document.getElementById('modalSenha').classList.add('active');
-        setTimeout(() => document.getElementById('inputSenhaModal').focus(), 100);
+        setTimeout(() => document.getElementById('inputEmailModal').focus(), 100);
     }
     
     function fecharModalAdmin() { document.getElementById('modalSenha').classList.remove('active'); }
 
-    function verificarSenhaAdmin() {
-        if (document.getElementById('inputSenhaModal').value === SENHA_ADMIN_ATUAL) {
-            fecharModalAdmin();
-            document.getElementById('areaPublica').style.display = 'none'; 
-            document.getElementById('painelAdmin').style.display = 'block'; 
-            alternarTodasSecoesAdmin(true);
-            atualizarListaPeriodosAdmin();
-            atualizarTabelaAdmin();
-        } else { alert('❌ Senha incorreta!'); }
+    async function verificarSenhaAdmin() {
+        const email = document.getElementById('inputEmailModal').value.trim();
+        const senha = document.getElementById('inputSenhaModal').value;
+        const erroBox = document.getElementById('erroLoginAdmin');
+        const btnEntrar = document.getElementById('btnEntrarAdmin');
+
+        erroBox.style.display = 'none';
+
+        if (!email || !senha) {
+            erroBox.textContent = '⚠️ Preencha o e-mail e a senha de administrador.';
+            erroBox.style.display = 'block';
+            return;
+        }
+
+        btnEntrar.disabled = true;
+        btnEntrar.textContent = 'Verificando...';
+
+        try {
+            const cred = await auth.signInWithEmailAndPassword(email, senha);
+            if (cred.user.uid !== ADMIN_UID_AUTORIZADO) {
+                await auth.signOut();
+                erroBox.textContent = '❌ Esta conta não possui permissão de administrador.';
+                erroBox.style.display = 'block';
+                return;
+            }
+            abrirPainelAdminLogado();
+        } catch (error) {
+            let msg = '❌ Não foi possível entrar. Verifique seus dados.';
+            if (error.code === 'auth/invalid-email') msg = '❌ Formato de e-mail inválido.';
+            else if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+                msg = '❌ E-mail ou senha incorretos.';
+            } else if (error.code === 'auth/too-many-requests') {
+                msg = '⏳ Muitas tentativas seguidas. Aguarde alguns minutos e tente novamente.';
+            } else if (error.code === 'auth/network-request-failed') {
+                msg = '📡 Sem conexão com a internet para validar o login.';
+            }
+            erroBox.textContent = msg;
+            erroBox.style.display = 'block';
+        } finally {
+            btnEntrar.disabled = false;
+            btnEntrar.textContent = 'Entrar';
+        }
     }
     
-    document.getElementById('inputSenhaModal').addEventListener('keyup', function(e) { if (e.key === 'Enter') verificarSenhaAdmin(); });
+    document.getElementById('inputEmailModal').addEventListener('keyup', function(e) {
+        if (e.key === 'Enter') document.getElementById('inputSenhaModal').focus();
+    });
+    document.getElementById('inputSenhaModal').addEventListener('keyup', function(e) {
+        if (e.key === 'Enter') verificarSenhaAdmin();
+    });
 
     function fecharAdmin() {
         document.getElementById('painelAdmin').style.display = 'none';
         document.getElementById('areaPublica').style.display = 'block'; 
         atualizarTabelaPrincipal();
         atualizarPlacaresDeHoras();
+    }
+
+    async function sairContaAdmin() {
+        await auth.signOut();
+        fecharAdmin();
+        alert('🔒 Sessão de administrador encerrada.');
     }
 
     function atualizarTabelaAdmin() {
@@ -2258,9 +2392,13 @@
         const updateData = {};
         updateData[campo] = novoValor.trim();
         if (campo === 'entrada') updateData.entradaAuto = false;
-        dbRegistros.child(id).update(updateData);
+        dbRegistros.child(id).update(updateData).catch(err => alert('❌ Erro ao editar registro: ' + err.message));
     }
-    function excluirRegistro(id, nome) { if (confirm(`Tem certeza que deseja apagar o registro de ${nome}?`)) dbRegistros.child(id).remove(); }
+    function excluirRegistro(id, nome) {
+        if (confirm(`Tem certeza que deseja apagar o registro de ${nome}?`)) {
+            dbRegistros.child(id).remove().catch(err => alert('❌ Erro ao excluir registro: ' + err.message));
+        }
+    }
 
     function adicionarRegistroManual() {
         const nome = normalizarNome(document.getElementById('adminNomeFuncionario').value);
@@ -2281,12 +2419,20 @@
             entrada: entrada,
             saida: saida,
             timestamp: dateObj.getTime()
-        });
-        alert('✅ Registro manual adicionado!');
-        document.getElementById('adminNomeFuncionario').value = ''; document.getElementById('adminData').value = '';
+        }).then(() => {
+            alert('✅ Registro manual adicionado!');
+            document.getElementById('adminNomeFuncionario').value = '';
+            document.getElementById('adminData').value = '';
+        }).catch(err => alert('❌ Erro ao adicionar registro: ' + err.message));
     }
 
-    function limparHistorico() { if (confirm('🚨 ATENÇÃO: Apagar todo o histórico?')) { dbRegistros.remove(); alert('🗑️ Apagado!'); } }
+    function limparHistorico() {
+        if (confirm('🚨 ATENÇÃO: Apagar todo o histórico?')) {
+            dbRegistros.remove()
+                .then(() => alert('🗑️ Apagado!'))
+                .catch(err => alert('❌ Erro ao apagar histórico: ' + err.message));
+        }
+    }
 
     async function exportarExcelFormatado() {
         const selectExcel = document.getElementById('selectPeriodoExcel');
