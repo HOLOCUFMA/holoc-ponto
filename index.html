@@ -1608,7 +1608,7 @@
             }
         }
 
-        .btn-del, .btn-edit, .btn-archive {
+        .btn-del, .btn-edit, .btn-archive, .btn-reativar {
             background-color: transparent;
             padding: 6px 8px;
             font-size: 14px;
@@ -1624,6 +1624,8 @@
         .btn-edit:hover { background-color: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.3); transform: none; box-shadow: none; }
         .btn-archive { color: #fbbf24; font-size: 12px; font-weight: 600; }
         .btn-archive:hover { background-color: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.3); transform: none; box-shadow: none; }
+        .btn-reativar { color: #34d399; font-size: 12px; font-weight: 600; }
+        .btn-reativar:hover { background-color: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.35); transform: none; box-shadow: none; }
 
         .tags-categorias { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
         .tag-cat {
@@ -2132,7 +2134,7 @@
         </div>
     </div>
 
-    <!-- SEÇÃO 4: GERENCIAR NOMES, CATEGORIAS, VÍNCULO E ARQUIVAMENTO -->
+    <!-- SEÇÃO 4: GERENCIAR NOMES, CATEGORIAS E VÍNCULOS (ATIVOS) -->
     <div class="admin-secao fechada" id="secAdminPessoas">
         <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminPessoas')">
             <span class="admin-secao-titulo">👥 Gerenciar Nomes, Categorias e Vínculos</span>
@@ -2143,7 +2145,7 @@
         </div>
         <div class="admin-secao-conteudo">
             <p style="font-size: 12px; color: var(--text-secondary); text-align: center; margin-top: 0;">
-                Defina quem é <strong>Bolsista</strong> ou <strong>Voluntário</strong>, edite nomes, troque a equipe ou <strong>arquive</strong> ex-integrantes sem perder seus pontos antigos.
+                Defina quem é <strong>Bolsista</strong> ou <strong>Voluntário</strong>, edite nomes, troque a equipe ou <strong>arquive</strong> ex-integrantes (eles vão para a aba <em>Integrantes Arquivados</em> sem perder os pontos antigos).
             </p>
             <div class="form-cadastro-pessoa">
                 <div>
@@ -2164,13 +2166,6 @@
             </div>
             <button class="btn-add" onclick="adicionarNovaPessoa()">Adicionar Pessoa à Lista</button>
 
-            <div style="display: flex; justify-content: flex-end; margin-bottom: 10px;">
-                <label style="font-size: 12px; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
-                    <input type="checkbox" id="checkMostrarArquivados" onchange="atualizarTabelaGerirPessoas()" style="width: auto; margin: 0;">
-                    Mostrar integrantes arquivados
-                </label>
-            </div>
-
             <div class="tabela-wrapper">
                 <table class="admin-table" style="margin-bottom: 0;">
                     <thead>
@@ -2182,6 +2177,36 @@
                         </tr>
                     </thead>
                     <tbody id="tabelaGerirPessoas"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- SEÇÃO 4B: INTEGRANTES ARQUIVADOS -->
+    <div class="admin-secao fechada" id="secAdminArquivados">
+        <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminArquivados')">
+            <span class="admin-secao-titulo">📦 Integrantes Arquivados</span>
+            <span class="admin-secao-status">
+                <span class="admin-secao-badge" id="badgeQtdArquivados">0 arquivados</span>
+                <span class="admin-secao-seta">🔽</span>
+            </span>
+        </div>
+        <div class="admin-secao-conteudo">
+            <p style="font-size: 12px; color: var(--text-secondary); text-align: center; margin-top: 0;">
+                Integrantes arquivados não aparecem nas listas laterais nem no seletor da tela inicial, mas seus registros antigos permanecem salvos. Aqui você pode <strong>reativá-los</strong> para a lista de chamada ou <strong>apagar</strong> o cadastro.
+            </p>
+
+            <div class="tabela-wrapper">
+                <table class="admin-table" style="margin-bottom: 0;">
+                    <thead>
+                        <tr>
+                            <th style="text-align: left;">Nome Arquivado</th>
+                            <th>Categoria / Equipe</th>
+                            <th>Vínculo</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelaArquivadosAdmin"></tbody>
                 </table>
             </div>
         </div>
@@ -2689,6 +2714,9 @@
         if (idSecao === 'secAdminRendimento' && !sec.classList.contains('fechada')) {
             atualizarRendimentoIndividual();
         }
+        if (idSecao === 'secAdminArquivados' && !sec.classList.contains('fechada')) {
+            atualizarTabelaArquivados();
+        }
     }
 
     function alternarTodasSecoesAdmin(fechar) {
@@ -2702,6 +2730,7 @@
         if (!fechar) {
             atualizarTabelaAdmin();
             atualizarRendimentoIndividual();
+            atualizarTabelaArquivados();
         }
     }
 
@@ -2879,8 +2908,13 @@
             });
         }
         const qtdAtivos = listaFuncionarios.filter(f => !f.arquivado).length;
+        const qtdArquivados = listaFuncionarios.filter(f => f.arquivado).length;
+
         const badgePessoas = document.getElementById('badgeQtdPessoas');
         if (badgePessoas) badgePessoas.textContent = `${qtdAtivos} ativos`;
+
+        const badgeArquivados = document.getElementById('badgeQtdArquivados');
+        if (badgeArquivados) badgeArquivados.textContent = `${qtdArquivados} arquivados`;
 
         atualizarDropdowns();
         aplicarParametroNomeURL();
@@ -3304,7 +3338,7 @@
     function alternarArquivoPessoa(idPessoa, nomePessoa, estadoAtualArquivado) {
         const novoEstado = !estadoAtualArquivado;
         const acaoTxt = novoEstado ? 'arquivar' : 'reativar';
-        if (!confirm(`Deseja ${acaoTxt} ${nomePessoa}?\n\n${novoEstado ? 'A pessoa deixará de aparecer na lista diária, mas todo o histórico e horas anteriores permanecem preservados.' : 'A pessoa voltará a aparecer na lista diária de chamada.'}`)) {
+        if (!confirm(`Deseja ${acaoTxt} ${nomePessoa}?\n\n${novoEstado ? 'A pessoa deixará de aparecer nas listas e no seletor da tela inicial, mas todo o histórico e horas anteriores permanecem preservados.' : 'A pessoa voltará a aparecer na lista diária de chamada e nos placares da tela inicial.'}`)) {
             return;
         }
         dbFuncionarios.child(idPessoa).update({ arquivado: novoEstado })
@@ -3408,15 +3442,20 @@
             const pessoaCad = listaFuncionarios.find(f => normalizarNome(f.nome) === nomeNorm);
             let eq = (pessoaCad ? padronizarEquipe(pessoaCad.equipe) : null) || padronizarEquipe(r.equipe) || 'Visitantes e Outros';
             let vinc = pessoaCad ? normalizarVinculo(pessoaCad.vinculo, eq) : normalizarVinculo(null, eq);
-            if (!mapasMinutos[nomeNorm]) mapasMinutos[nomeNorm] = { equipe: eq, vinculo: vinc, minutos: 0, arquivado: false };
+            const ehArq = pessoaCad ? !!pessoaCad.arquivado : false;
+            if (!mapasMinutos[nomeNorm]) {
+                mapasMinutos[nomeNorm] = { equipe: eq, vinculo: vinc, minutos: 0, arquivado: ehArq };
+            }
             mapasMinutos[nomeNorm].equipe = eq;
             mapasMinutos[nomeNorm].vinculo = vinc;
+            mapasMinutos[nomeNorm].arquivado = ehArq;
             mapasMinutos[nomeNorm].minutos += calcularMinutos(r.entrada, r.saida);
         });
 
+        // Exclui qualquer integrante arquivado das listas da tela inicial
         const funcList = Object.keys(mapasMinutos)
             .map(n => ({ nome: n, ...mapasMinutos[n] }))
-            .filter(f => !f.arquivado || f.minutos > 0);
+            .filter(f => !f.arquivado);
 
         const listExt = funcList.filter(f => f.equipe === 'Equipe de Extensão').sort((a,b) => a.nome.localeCompare(b.nome, 'pt', {sensitivity:'base'}));
         const listPes = funcList.filter(f => f.equipe === 'Equipe de Pesquisa').sort((a,b) => a.nome.localeCompare(b.nome, 'pt', {sensitivity:'base'}));
@@ -3607,84 +3646,142 @@
     function atualizarTabelaGerirPessoas() {
         const tbody = document.getElementById('tabelaGerirPessoas');
         if (!tbody) return;
-        const mostrarArquivados = document.getElementById('checkMostrarArquivados')?.checked || false;
         tbody.innerHTML = '';
 
-        const listaOrdenada = [...listaFuncionarios]
-            .filter(p => mostrarArquivados || !p.arquivado)
+        const listaAtivos = [...listaFuncionarios]
+            .filter(p => !p.arquivado)
             .sort((a, b) => a.nome.localeCompare(b.nome, 'pt', { sensitivity: 'base' }));
         const cats = obterTodasCategorias();
 
-        listaOrdenada.forEach(pessoa => {
+        if (listaAtivos.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="4" class="vazio">Nenhum integrante ativo cadastrado.</td></tr>`;
+        } else {
+            listaAtivos.forEach(pessoa => {
+                const tr = document.createElement('tr');
+
+                const tdNome = document.createElement('td');
+                tdNome.style.textAlign = 'left';
+                const inputNome = document.createElement('input');
+                inputNome.type = 'text';
+                inputNome.className = 'input-nome-inline';
+                inputNome.value = pessoa.nome;
+                inputNome.title = 'Clique para editar o nome';
+                inputNome.onchange = () => editarNomePessoa(pessoa.id, pessoa.nome, inputNome);
+                inputNome.onkeydown = (e) => { if (e.key === 'Enter') inputNome.blur(); };
+                tdNome.appendChild(inputNome);
+                tr.appendChild(tdNome);
+
+                const tdCat = document.createElement('td');
+                const selectCat = document.createElement('select');
+                selectCat.className = 'select-equipe-inline';
+                cats.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c;
+                    opt.textContent = c;
+                    if (padronizarEquipe(pessoa.equipe) === c) opt.selected = true;
+                    selectCat.appendChild(opt);
+                });
+                selectCat.onchange = () => alterarCategoriaPessoa(pessoa.id, pessoa.nome, selectCat.value);
+                tdCat.appendChild(selectCat);
+                tr.appendChild(tdCat);
+
+                const tdVinc = document.createElement('td');
+                const selectVinc = document.createElement('select');
+                selectVinc.className = 'select-equipe-inline';
+                const vincAtual = normalizarVinculo(pessoa.vinculo, pessoa.equipe);
+                selectVinc.innerHTML = `
+                    <option value="bolsista" ${vincAtual === 'bolsista' ? 'selected' : ''}>★ Bolsista</option>
+                    <option value="voluntario" ${vincAtual === 'voluntario' ? 'selected' : ''}>Voluntário</option>
+                `;
+                selectVinc.onchange = () => alterarVinculoPessoa(pessoa.id, selectVinc.value);
+                tdVinc.appendChild(selectVinc);
+                tr.appendChild(tdVinc);
+
+                const tdAcoes = document.createElement('td');
+                tdAcoes.style.whiteSpace = 'nowrap';
+
+                const btnEdit = document.createElement('button');
+                btnEdit.className = 'btn-edit';
+                btnEdit.textContent = '✏️';
+                btnEdit.title = 'Editar Nome';
+                btnEdit.onclick = () => { inputNome.focus(); inputNome.select(); };
+                tdAcoes.appendChild(btnEdit);
+
+                const btnArq = document.createElement('button');
+                btnArq.className = 'btn-archive';
+                btnArq.textContent = '📦 Arquivar';
+                btnArq.title = 'Mover para a aba Integrantes Arquivados (oculta da chamada sem apagar pontos)';
+                btnArq.onclick = () => alternarArquivoPessoa(pessoa.id, pessoa.nome, false);
+                tdAcoes.appendChild(btnArq);
+
+                const btnDel = document.createElement('button');
+                btnDel.className = 'btn-del';
+                btnDel.textContent = '🗑️';
+                btnDel.title = 'Remover permanentemente da Lista';
+                btnDel.onclick = () => removerPessoa(pessoa.id, pessoa.nome);
+                tdAcoes.appendChild(btnDel);
+
+                tr.appendChild(tdAcoes);
+                tbody.appendChild(tr);
+            });
+        }
+
+        atualizarTabelaArquivados();
+    }
+
+    function atualizarTabelaArquivados() {
+        const tbody = document.getElementById('tabelaArquivadosAdmin');
+        const badgeArq = document.getElementById('badgeQtdArquivados');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        const listaArq = [...listaFuncionarios]
+            .filter(p => p.arquivado)
+            .sort((a, b) => a.nome.localeCompare(b.nome, 'pt', { sensitivity: 'base' }));
+
+        if (badgeArq) {
+            badgeArq.textContent = `${listaArq.length} ${listaArq.length === 1 ? 'arquivado' : 'arquivados'}`;
+        }
+
+        if (listaArq.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="4" class="vazio">Nenhum integrante arquivado no momento.</td></tr>`;
+            return;
+        }
+
+        listaArq.forEach(pessoa => {
             const tr = document.createElement('tr');
-            if (pessoa.arquivado) tr.style.opacity = '0.65';
+            const eq = padronizarEquipe(pessoa.equipe);
+            const vinc = normalizarVinculo(pessoa.vinculo, eq);
 
             const tdNome = document.createElement('td');
             tdNome.style.textAlign = 'left';
-            const inputNome = document.createElement('input');
-            inputNome.type = 'text';
-            inputNome.className = 'input-nome-inline';
-            inputNome.value = pessoa.nome;
-            inputNome.title = 'Clique para editar o nome';
-            inputNome.onchange = () => editarNomePessoa(pessoa.id, pessoa.nome, inputNome);
-            inputNome.onkeydown = (e) => { if (e.key === 'Enter') inputNome.blur(); };
-            tdNome.appendChild(inputNome);
-
-            if (pessoa.arquivado) {
-                const tagArq = document.createElement('span');
-                tagArq.className = 'badge-arquivado';
-                tagArq.textContent = 'Arquivado';
-                tdNome.appendChild(tagArq);
-            }
+            tdNome.style.paddingLeft = '12px';
+            tdNome.innerHTML = `<strong>${escaparHTML(pessoa.nome)}</strong> <span class="badge-arquivado">Arquivado</span>`;
             tr.appendChild(tdNome);
 
             const tdCat = document.createElement('td');
-            const selectCat = document.createElement('select');
-            selectCat.className = 'select-equipe-inline';
-            cats.forEach(c => {
-                const opt = document.createElement('option');
-                opt.value = c;
-                opt.textContent = c;
-                if (padronizarEquipe(pessoa.equipe) === c) opt.selected = true;
-                selectCat.appendChild(opt);
-            });
-            selectCat.onchange = () => alterarCategoriaPessoa(pessoa.id, pessoa.nome, selectCat.value);
-            tdCat.appendChild(selectCat);
+            tdCat.style.color = 'var(--text-secondary)';
+            tdCat.textContent = eq;
             tr.appendChild(tdCat);
 
             const tdVinc = document.createElement('td');
-            const selectVinc = document.createElement('select');
-            selectVinc.className = 'select-equipe-inline';
-            const vincAtual = normalizarVinculo(pessoa.vinculo, pessoa.equipe);
-            selectVinc.innerHTML = `
-                <option value="bolsista" ${vincAtual === 'bolsista' ? 'selected' : ''}>★ Bolsista</option>
-                <option value="voluntario" ${vincAtual === 'voluntario' ? 'selected' : ''}>Voluntário</option>
-            `;
-            selectVinc.onchange = () => alterarVinculoPessoa(pessoa.id, selectVinc.value);
-            tdVinc.appendChild(selectVinc);
+            tdVinc.innerHTML = `<span class="badge-vinculo ${vinc === 'bolsista' ? 'bolsista' : 'voluntario'}">${vinc === 'bolsista' ? '★ Bolsista' : 'Voluntário'}</span>`;
             tr.appendChild(tdVinc);
 
             const tdAcoes = document.createElement('td');
             tdAcoes.style.whiteSpace = 'nowrap';
 
-            const btnEdit = document.createElement('button');
-            btnEdit.className = 'btn-edit';
-            btnEdit.textContent = '✏️';
-            btnEdit.title = 'Editar Nome';
-            btnEdit.onclick = () => { inputNome.focus(); inputNome.select(); };
-            tdAcoes.appendChild(btnEdit);
-
-            const btnArq = document.createElement('button');
-            btnArq.className = 'btn-archive';
-            btnArq.textContent = pessoa.arquivado ? '♻️ Reativar' : '📦 Arquivar';
-            btnArq.title = pessoa.arquivado ? 'Reativar na lista diária' : 'Arquivar (oculta da chamada sem apagar pontos)';
-            btnArq.onclick = () => alternarArquivoPessoa(pessoa.id, pessoa.nome, pessoa.arquivado);
-            tdAcoes.appendChild(btnArq);
+            const btnReativar = document.createElement('button');
+            btnReativar.className = 'btn-reativar';
+            btnReativar.textContent = '♻️ Voltar à Lista';
+            btnReativar.title = 'Reativar integrante na lista diária de chamada';
+            btnReativar.onclick = () => alternarArquivoPessoa(pessoa.id, pessoa.nome, true);
+            tdAcoes.appendChild(btnReativar);
 
             const btnDel = document.createElement('button');
             btnDel.className = 'btn-del';
-            btnDel.textContent = '🗑️';
-            btnDel.title = 'Remover permanentemente da Lista';
+            btnDel.textContent = '🗑️ Apagar';
+            btnDel.title = 'Apagar cadastro definitivamente';
             btnDel.onclick = () => removerPessoa(pessoa.id, pessoa.nome);
             tdAcoes.appendChild(btnDel);
 
@@ -3698,7 +3795,7 @@
         const equipe = padronizarEquipe(document.getElementById('novaEquipaPessoa').value);
         const vinculo = normalizarVinculo(document.getElementById('novoVinculoPessoa').value, equipe);
         if (!nome) return alert('Por favor, escreva o nome da pessoa.');
-        if (listaFuncionarios.some(p => normalizarNome(p.nome).toLowerCase() === nome.toLowerCase())) return alert('Esta pessoa já está na lista!');
+        if (listaFuncionarios.some(p => normalizarNome(p.nome).toLowerCase() === nome.toLowerCase())) return alert('Esta pessoa já está na lista (verifique também os arquivados)!');
         dbFuncionarios.push({ nome: nome, equipe: equipe, vinculo: vinculo, arquivado: false })
             .then(() => {
                 document.getElementById('novoNomePessoa').value = '';
@@ -3708,7 +3805,7 @@
     }
 
     function removerPessoa(id, nome) {
-        if (confirm(`Tem certeza que deseja excluir ${nome} permanentemente da lista?\n\nDica: se quiser apenas ocultar um ex-bolsista mantendo os pontos antigos, use o botão "Arquivar".`)) {
+        if (confirm(`Tem certeza que deseja apagar ${nome} permanentemente do cadastro?\n\nOs registros antigos de ponto continuam no histórico, mas o nome sai do cadastro.`)) {
             dbFuncionarios.child(id).remove().catch(err => alert('❌ Erro ao remover pessoa: ' + err.message));
         }
     }
@@ -3890,7 +3987,6 @@
         }
         if (semanaAtual) semanas.push(semanaAtual);
 
-        // Calcula a meta semanal proporcional caso a primeira/última semana do mês tenha apenas 1 ou 2 dias úteis
         semanas.forEach(s => {
             const fator = s.diasUteisCount >= 3 ? 1 : (s.diasUteisCount / 4);
             s.metaDiasBolsista = s.diasUteisCount >= 3 ? 4 : Math.max(1, Math.min(4, s.diasUteisCount));
@@ -3924,12 +4020,10 @@
         const semanasMes = gerarSemanasDoMes(mesSel);
         const hojeISO = obterHojeISO();
 
-        // Identifica a semana de destaque (semana atual se o mês for o atual, senão a última semana do mês)
         let idxSemanaDestaque = semanasMes.findIndex(s => hojeISO >= s.inicioISO && hojeISO <= s.fimISO);
         if (idxSemanaDestaque === -1) idxSemanaDestaque = Math.max(0, semanasMes.length - 1);
 
-        // Agrupa registros do mês por pessoa e por dataISO
-        const mapaMinutosDia = {}; // mapaMinutosDia[nomeNorm][dataISO] = totalMinutos
+        const mapaMinutosDia = {};
         registros.forEach(r => {
             const iso = parseDataRegistroParaISO(r.data);
             if (!iso || !iso.startsWith(mesSel)) return;
@@ -3939,7 +4033,6 @@
             mapaMinutosDia[nomeNorm][iso] = (mapaMinutosDia[nomeNorm][iso] || 0) + calcularMinutos(r.entrada, r.saida);
         });
 
-        // Monta lista de integrantes (exclui Visitantes e Outros a menos que tenham vínculo explícito)
         const integrantes = listaFuncionarios
             .filter(f => !f.arquivado && padronizarEquipe(f.equipe) !== 'Visitantes e Outros')
             .map(f => {
@@ -3984,7 +4077,7 @@
 
             const detalhesSemanas = semanasMes.map(sem => {
                 const metaDiasSem = ehBolsista ? sem.metaDiasBolsista : sem.metaDiasVoluntario;
-                const metaMinSem = metaDiasSem * 240; // 4h (240 min) por dia
+                const metaMinSem = metaDiasSem * 240;
 
                 let diasPresSem = 0;
                 let diasValSem = 0;
@@ -4436,6 +4529,7 @@
         document.getElementById('painelAdmin').style.display = 'block'; 
         alternarTodasSecoesAdmin(true);
         atualizarListaPeriodosAdmin();
+        atualizarTabelaGerirPessoas();
         atualizarTabelaAdmin();
         atualizarRendimentoIndividual();
         reiniciarTimerInatividadeAdmin();
