@@ -477,19 +477,20 @@
             color: var(--accent-amber);
         }
 
+        /* Painel expandido mais largo e centralizado para não apertar os nomes */
         .seletor-nome-painel {
             display: none;
             position: absolute;
-            top: calc(100% + 6px);
-            left: 0;
-            right: 0;
-            z-index: 60;
+            top: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(760px, calc(100vw - 32px));
+            z-index: 80;
             background-color: #131720;
             border: 1px solid var(--border-strong);
-            border-radius: 14px;
-            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.8);
+            border-radius: 16px;
+            box-shadow: 0 26px 60px rgba(0, 0, 0, 0.88);
             overflow: hidden;
-            animation: slideDownMsg 0.2s ease-out forwards;
         }
 
         .seletor-nome-painel.aberto {
@@ -499,8 +500,8 @@
         .seletor-nome-busca-box {
             display: flex;
             align-items: center;
-            gap: 8px;
-            padding: 10px 12px;
+            gap: 10px;
+            padding: 12px 14px;
             background-color: var(--bg-elevated);
             border-bottom: 1px solid var(--border-subtle);
         }
@@ -511,45 +512,52 @@
 
         .seletor-nome-busca-box input {
             margin-bottom: 0;
-            padding: 7px 10px;
-            font-size: 13px;
+            padding: 9px 12px;
+            font-size: 13.5px;
             background-color: var(--bg-input);
         }
 
         .seletor-nome-colunas {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            padding: 10px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            padding: 12px;
+            align-items: stretch;
         }
 
-        @media (max-width: 600px) {
+        @media (max-width: 680px) {
+            .seletor-nome-painel {
+                left: 0;
+                transform: none;
+                width: 100%;
+            }
             .seletor-nome-colunas {
                 grid-template-columns: 1fr;
             }
         }
 
         .seletor-coluna {
-            background-color: rgba(11, 13, 17, 0.6);
+            background-color: rgba(11, 13, 17, 0.72);
             border: 1px solid var(--border-subtle);
-            border-radius: 11px;
-            padding: 8px;
+            border-radius: 12px;
+            padding: 10px;
             display: flex;
             flex-direction: column;
+            min-width: 0;
         }
 
         .seletor-coluna.col-extensao {
-            border-color: rgba(245, 158, 11, 0.28);
+            border-color: rgba(245, 158, 11, 0.32);
         }
 
         .seletor-coluna.col-pesquisa {
-            border-color: rgba(16, 185, 129, 0.28);
+            border-color: rgba(16, 185, 129, 0.32);
         }
 
         .seletor-coluna-titulo {
             text-align: center;
-            padding-bottom: 8px;
-            margin-bottom: 6px;
+            padding-bottom: 9px;
+            margin-bottom: 8px;
             border-bottom: 1px solid var(--border-subtle);
         }
 
@@ -557,44 +565,68 @@
             background-color: rgba(245, 158, 11, 0.14);
             color: var(--cor-extensao);
             border: 1px solid rgba(245, 158, 11, 0.35);
-            font-size: 10.5px;
-            padding: 4px 10px;
+            font-size: 11px;
+            padding: 4px 12px;
         }
 
         .col-pesquisa .badge-equipe-pill {
             background-color: rgba(16, 185, 129, 0.14);
             color: var(--cor-pesquisa);
             border: 1px solid rgba(16, 185, 129, 0.35);
-            font-size: 10.5px;
-            padding: 4px 10px;
+            font-size: 11px;
+            padding: 4px 12px;
         }
 
         .seletor-coluna-lista {
             display: flex;
             flex-direction: column;
-            gap: 3px;
-            max-height: 255px;
+            gap: 4px;
+            max-height: 290px;
             overflow-y: auto;
-            padding-right: 2px;
+            padding-right: 4px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
         }
 
+        .seletor-coluna-lista::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .seletor-coluna-lista::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .seletor-coluna-lista::-webkit-scrollbar-thumb {
+            background-color: rgba(148, 163, 184, 0.28);
+            border-radius: 999px;
+        }
+
+        /* Alinhamento estrito à esquerda em todos os itens */
         .opcao-nome-btn {
             width: 100%;
             display: flex;
             align-items: center;
-            gap: 7px;
+            justify-content: flex-start;
+            gap: 8px;
             text-align: left;
-            padding: 8px 9px;
-            background-color: transparent;
+            padding: 9px 11px;
+            background-color: rgba(255, 255, 255, 0.015);
             border: 1px solid transparent;
             border-radius: 8px;
             font-family: inherit;
-            font-size: 12.8px;
+            font-size: 13px;
             font-weight: 600;
-            line-height: 1.3;
+            line-height: 1.35;
             cursor: pointer;
             transition: background-color 0.15s ease, border-color 0.15s ease;
             flex: initial;
+        }
+
+        .opcao-nome-btn .nome-opt-texto {
+            text-align: left;
+            flex: 1;
+            min-width: 0;
+            word-break: break-word;
         }
 
         .opcao-nome-btn:hover {
@@ -608,6 +640,7 @@
 
         .opcao-nome-btn.extensao:hover {
             background-color: rgba(245, 158, 11, 0.14);
+            border-color: rgba(245, 158, 11, 0.25);
         }
 
         .opcao-nome-btn.extensao.selecionado {
@@ -621,6 +654,7 @@
 
         .opcao-nome-btn.pesquisa:hover {
             background-color: rgba(16, 185, 129, 0.14);
+            border-color: rgba(16, 185, 129, 0.25);
         }
 
         .opcao-nome-btn.pesquisa.selecionado {
@@ -642,7 +676,7 @@
         }
 
         .seletor-outros-box {
-            padding: 8px 10px 10px 10px;
+            padding: 10px 12px 12px 12px;
             border-top: 1px solid var(--border-subtle);
             background-color: rgba(255, 255, 255, 0.015);
         }
@@ -653,19 +687,19 @@
             text-transform: uppercase;
             letter-spacing: 0.5px;
             color: var(--text-secondary);
-            margin-bottom: 5px;
+            margin-bottom: 6px;
             padding-left: 4px;
         }
 
         .seletor-outros-lista {
             display: flex;
             flex-wrap: wrap;
-            gap: 4px;
+            gap: 6px;
         }
 
         .seletor-outros-lista .opcao-nome-btn {
             width: auto;
-            padding: 6px 10px;
+            padding: 6px 11px;
         }
 
         .vazio-coluna-dropdown {
@@ -673,7 +707,7 @@
             color: var(--text-muted);
             font-style: italic;
             text-align: center;
-            padding: 14px 6px;
+            padding: 16px 6px;
         }
 
         /* Aviso de saída pendente */
@@ -1819,7 +1853,6 @@
 
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
-    // Sessão encerrada automaticamente ao fechar a aba/navegador
     auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {});
 
     const db = firebase.database();
@@ -1831,7 +1864,7 @@
 
     const ADMIN_UID_AUTORIZADO = 'HpXAqgOMXUeXoGl5005DO2Tmzbv2';
     const FUSO_HORARIO_OFICIAL = 'America/Fortaleza';
-    const TEMPO_INATIVIDADE_ADMIN_MS = 15 * 60 * 1000; // 15 minutos
+    const TEMPO_INATIVIDADE_ADMIN_MS = 15 * 60 * 1000;
 
     let listaFuncionarios = [];
     let registros = [];
@@ -2787,7 +2820,10 @@
         const txtDataPesq = document.getElementById('dataRangePesquisa');
         const extrasContainer = document.getElementById('quadrosExtrasContainer');
 
-        ulExt.innerHTML = ''; ulPesq.innerHTML = '';
+        if (!ulExt || !ulPesq) return;
+
+        ulExt.innerHTML = '';
+        ulPesq.innerHTML = '';
         if (extrasContainer) extrasContainer.innerHTML = '';
 
         const presentesSet = obterPresentesAgoraSet();
@@ -2812,7 +2848,8 @@
             strIntervalo = `De ${primeira} até ${ultima}`;
         }
         
-        txtDataExt.innerText = strIntervalo; txtDataPesq.innerText = strIntervalo;
+        if (txtDataExt) txtDataExt.innerText = strIntervalo;
+        if (txtDataPesq) txtDataPesq.innerText = strIntervalo;
 
         const mapasMinutos = {};
         listaFuncionarios.forEach(f => {
@@ -2851,8 +2888,17 @@
             return li;
         }
 
-        listExt.forEach((p, i) => ulExt.appendChild(criarItemPlacar(p, i)));
-        listPes.forEach((p, i) => ulPes.appendChild(criarItemPlacar(p, i)));
+        if (listExt.length === 0) {
+            ulExt.innerHTML = `<li class="vazio" style="justify-content:center;">Nenhum integrante</li>`;
+        } else {
+            listExt.forEach((p, i) => ulExt.appendChild(criarItemPlacar(p, i)));
+        }
+
+        if (listPes.length === 0) {
+            ulPesq.innerHTML = `<li class="vazio" style="justify-content:center;">Nenhum integrante</li>`;
+        } else {
+            listPes.forEach((p, i) => ulPesq.appendChild(criarItemPlacar(p, i)));
+        }
 
         if (extrasContainer) {
             const categoriasExtras = obterTodasCategorias().filter(c => 
@@ -3004,7 +3050,7 @@
             if (prevAdmin) selectAdmin.value = prevAdmin;
         }
 
-        if (prevPrincipal) {
+        if (prevPrincipal && listaFuncionarios.length > 0) {
             const aindaAtivo = listaFuncionarios.some(f => !f.arquivado && normalizarNome(f.nome) === prevPrincipal);
             selecionarNomePrincipal(aindaAtivo ? prevPrincipal : '');
         }
@@ -3280,7 +3326,6 @@
         );
     }
 
-    // Regra única diária: apenas 1 Entrada e 1 Saída por dia por pessoa (Fuso America/Fortaleza)
     function processarRegistroPonto(nome, tipo, metaGPS = {}) {
         const nomeLimpo = normalizarNome(nome);
         const { dataFormatada, horaStr } = obterDataHoraFortaleza();
@@ -3329,7 +3374,6 @@
             return;
         }
 
-        // Caso tipo === 'Saída'
         if (registroAbertoHoje) {
             const dadosSaida = { saida: horaStr };
             if (metaGPS.precisaoGPS) dadosSaida.precisaoSaidaGPS = metaGPS.precisaoGPS;
@@ -3347,7 +3391,6 @@
             return;
         }
 
-        // Primeiro registro do dia e clicou direto em Saída (esquecimento de entrada)
         document.getElementById('mensagemFeedback').style.display = 'none';
         const duracaoTxt = formatarDuracaoLegivel(MINUTOS_ESQUECIMENTO_ATUAL);
         saidaPendenteSemEntrada = {
@@ -3713,7 +3756,6 @@
         }).catch(err => alert('❌ Erro ao adicionar registro: ' + err.message));
     }
 
-    // Backup automático JSON + confirmação escrita antes de apagar todo o histórico
     function limparHistorico() {
         if (registros.length === 0) {
             return alert('O histórico já está vazio.');
