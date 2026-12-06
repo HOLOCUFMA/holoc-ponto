@@ -4,86 +4,83 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Chamada e Ponto • HOLOC UFMA</title>
-    
-    <!-- Tipografia Institucional Moderna -->
+    <link rel="icon" type="image/svg+xml" href="imagens/logo.svg">
+
+    <!-- Fontes -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- SDKs do Firebase via CDN -->
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-    
-    <!-- Bibliotecas para Gerar o arquivo Excel (.xlsx) colorido -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+    <!-- Firebase Compat SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+    <!-- ExcelJS e FileSaver para Exportação -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
 
     <style>
         :root {
-            --bg-base: #0b0d11;
+            --bg-deep: #0b0d11;
             --bg-surface: #13161c;
             --bg-elevated: #191d26;
-            --bg-input: #171b23;
+            --bg-input: #0f1218;
             --border-subtle: rgba(255, 255, 255, 0.08);
-            --border-strong: rgba(255, 255, 255, 0.14);
+            --border-strong: rgba(255, 255, 255, 0.16);
             --text-primary: #f1f5f9;
             --text-secondary: #94a3b8;
             --text-muted: #64748b;
             --accent-amber: #f59e0b;
-            --accent-amber-soft: rgba(245, 158, 11, 0.14);
             --accent-emerald: #10b981;
-            --accent-emerald-soft: rgba(16, 185, 129, 0.14);
-            --accent-sky: #38bdf8;
-            --accent-sky-soft: rgba(56, 189, 248, 0.14);
-            --accent-crimson: #ef4444;
-        }
-
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(18px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes slideInRight {
-            from { opacity: 0; transform: translateX(-10px); }
-            to { opacity: 1; transform: translateX(0); }
-        }
-        @keyframes pulseGPS {
-            0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45); }
-            70% { box-shadow: 0 0 0 12px rgba(56, 189, 248, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
-        }
-        @keyframes pulsePresence {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.45; transform: scale(0.85); }
-        }
-        @keyframes slideDownMsg {
-            from { opacity: 0; transform: translateY(-12px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes pulseAlertaVermelho {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.65); }
-            50% { box-shadow: 0 0 22px 2px rgba(248, 113, 113, 0.45); }
-        }
-        @keyframes shrinkBar5s {
-            from { width: 100%; }
-            to { width: 0%; }
+            --cor-extensao: #fbbf24;
+            --cor-pesquisa: #34d399;
         }
 
         * {
             box-sizing: border-box;
         }
 
-        body { 
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; 
-            background-color: var(--bg-base);
-            background-image: 
-                radial-gradient(ellipse 80% 45% at 50% -10%, rgba(245, 158, 11, 0.08), transparent),
-                radial-gradient(ellipse 60% 40% at 85% 10%, rgba(16, 185, 129, 0.04), transparent);
-            color: var(--text-primary); 
-            padding: 28px 16px 24px 16px; 
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideDownMsg {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulseGPS {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.65; }
+        }
+
+        @keyframes pulseAlertaVermelho {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+            50% { box-shadow: 0 0 24px 4px rgba(239, 68, 68, 0.35); }
+        }
+
+        @keyframes shrinkBar5s {
+            from { width: 100%; }
+            to { width: 0%; }
+        }
+
+        @keyframes pulsePresence {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.65; }
+        }
+
+        body {
             margin: 0;
-            overflow-x: hidden;
-            -webkit-font-smoothing: antialiased;
+            padding: 24px 16px 48px 16px;
+            background-color: var(--bg-deep);
+            background-image:
+                radial-gradient(circle at 15% 10%, rgba(245, 158, 11, 0.06), transparent 35%),
+                radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.06), transparent 35%);
+            color: var(--text-primary);
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
         }
 
         .ico {
@@ -93,143 +90,148 @@
             vertical-align: middle;
         }
 
+        /* Layout Principal (3 Colunas no Desktop) */
         .main-layout {
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
+            display: grid;
+            grid-template-columns: 280px minmax(0, 620px) 280px;
             gap: 20px;
-            width: 100%;
-            max-width: 1420px;
+            max-width: 1240px;
             margin: 0 auto;
+            align-items: start;
         }
 
         .quadros-extras-wrapper {
-            display: flex;
-            flex-wrap: wrap;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 340px));
             justify-content: center;
-            align-items: flex-start;
             gap: 20px;
-            width: 100%;
-            max-width: 1420px;
-            margin: 22px auto 0 auto;
+            max-width: 1240px;
+            margin: 20px auto 0 auto;
         }
 
-        .container { 
+        @media (max-width: 1120px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+                max-width: 640px;
+            }
+            #painelPrincipal { order: 1; }
+            .quadro-extensao { order: 2; }
+            .quadro-pesquisa { order: 3; }
+        }
+
+        .container, .quadro-lateral {
             background-color: var(--bg-surface);
-            padding: 28px 30px;
-            border-radius: 16px; 
-            width: 100%;
-            min-width: 360px;
-            max-width: 760px; 
             border: 1px solid var(--border-subtle);
-            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06); 
-            margin-bottom: 20px;
-            flex: 1 1 520px;
-            position: relative;
-            animation: fadeUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+            border-radius: 18px;
+            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
         }
 
-        .container::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 12%;
-            right: 12%;
-            height: 2px;
-            background: linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.7), rgba(16, 185, 129, 0.55), transparent);
-            border-radius: 2px;
+        .container {
+            padding: 28px 26px;
+            animation: fadeUp 0.45s ease-out forwards;
         }
-        
+
         .quadro-lateral {
-            flex: 0 1 268px;
-            background-color: var(--bg-surface);
-            padding: 20px 16px;
-            border-radius: 16px;
-            border: 1px solid var(--border-subtle);
-            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-            min-width: 215px;
-            max-width: 280px;
-            animation: fadeUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-            opacity: 0;
+            padding: 20px 18px;
+            animation: fadeUp 0.5s ease-out forwards;
         }
-        
-        .quadro-extensao { animation-delay: 0.08s; }
-        .quadro-pesquisa { animation-delay: 0.14s; }
-        .quadro-extra { animation-delay: 0.18s; }
 
         .quadro-header {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 6px;
+            text-align: center;
             padding-bottom: 14px;
-            margin-bottom: 10px;
+            margin-bottom: 12px;
             border-bottom: 1px solid var(--border-subtle);
         }
 
         .badge-equipe-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.7px;
-            padding: 4px 10px;
+            display: inline-block;
+            padding: 5px 14px;
             border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
         }
+
         .quadro-extensao .badge-equipe-pill {
-            background-color: var(--accent-amber-soft);
-            color: #fbbf24;
-            border: 1px solid rgba(245, 158, 11, 0.28);
+            background-color: rgba(245, 158, 11, 0.14);
+            color: var(--cor-extensao);
+            border: 1px solid rgba(245, 158, 11, 0.35);
         }
+
         .quadro-pesquisa .badge-equipe-pill {
-            background-color: var(--accent-emerald-soft);
-            color: #34d399;
-            border: 1px solid rgba(16, 185, 129, 0.28);
+            background-color: rgba(16, 185, 129, 0.14);
+            color: var(--cor-pesquisa);
+            border: 1px solid rgba(16, 185, 129, 0.35);
         }
+
         .quadro-extra .badge-equipe-pill {
-            background-color: var(--accent-sky-soft);
-            color: #7dd3fc;
-            border: 1px solid rgba(56, 189, 248, 0.28);
+            background-color: rgba(56, 189, 248, 0.14);
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.35);
         }
 
         .data-range {
-            font-size: 11px;
-            color: var(--text-muted);
-            text-align: center;
-            font-weight: 500;
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            margin-top: 8px;
         }
 
-        .lista-horas { list-style: none; padding: 0; margin: 0; }
+        .lista-horas {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
         .lista-horas li {
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 8px;
-            padding: 9px 10px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            padding: 9px 6px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
             font-size: 13px;
-            border-radius: 8px;
-            transition: all 0.2s ease;
-            animation: slideInRight 0.45s ease forwards;
-        }
-        .lista-horas li:last-child { border-bottom: none; }
-        .lista-horas li:hover {
-            background-color: rgba(255, 255, 255, 0.04);
-            transform: translateX(3px);
+            animation: fadeUp 0.35s ease both;
         }
 
-        .nome-wrap {
+        .lista-horas li:last-child {
+            border-bottom: none;
+        }
+
+        .lista-horas li .nome-wrap {
             display: inline-flex;
             align-items: center;
             gap: 7px;
             min-width: 0;
         }
 
+        .lista-horas li .nome {
+            color: var(--text-primary);
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .lista-horas li.ativo-agora .nome {
+            color: #86efac;
+        }
+
+        .lista-horas li .horas {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11.5px;
+            font-weight: 700;
+            background-color: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
+            padding: 3px 8px;
+            border-radius: 7px;
+            flex-shrink: 0;
+        }
+
         .dot-online {
-            width: 7px;
-            height: 7px;
+            width: 8px;
+            height: 8px;
             border-radius: 50%;
             background-color: #22c55e;
             box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
@@ -237,90 +239,50 @@
             animation: pulsePresence 2s infinite;
         }
 
-        .lista-horas .nome {
-            color: var(--text-primary);
-            font-weight: 500;
-            cursor: help;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .lista-horas .horas {
-            font-weight: 600;
-            color: #cbd5e1;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 11.5px;
-            background-color: var(--bg-elevated);
-            border: 1px solid var(--border-subtle);
-            padding: 3px 8px;
-            border-radius: 6px;
-            white-space: nowrap;
-        }
-        .lista-horas li.ativo-agora .horas {
-            color: #86efac;
-            border-color: rgba(34, 197, 94, 0.28);
-            background-color: rgba(34, 197, 94, 0.08);
-        }
-
-        @media (max-width: 880px) {
-            .main-layout { flex-direction: column; align-items: center; }
-            #painelPrincipal { order: -1; width: 100%; min-width: 0; max-width: 720px; }
-            .quadro-lateral { width: 100%; max-width: 720px; }
-        }
-
-        /* Cabeçalho Institucional Limpo */
+        /* Cabeçalho Institucional */
         .header-institucional {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
             text-align: center;
-            margin-bottom: 22px;
+            margin-bottom: 20px;
         }
 
         .tag-ufma {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
+            display: inline-block;
             font-size: 11px;
-            font-weight: 600;
-            letter-spacing: 0.6px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
             text-transform: uppercase;
             color: var(--text-secondary);
-            background-color: rgba(255, 255, 255, 0.04);
+            background-color: var(--bg-elevated);
             border: 1px solid var(--border-subtle);
             padding: 4px 12px;
             border-radius: 999px;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
         }
 
         .logo-container {
-            margin-bottom: 10px;
-            transition: transform 0.25s ease;
+            display: flex;
+            justify-content: center;
+            margin-bottom: 8px;
         }
-        .logo-container:hover { transform: scale(1.02); }
+
         .logo-container img {
-            width: 195px;
-            height: 66px;
+            height: 54px;
+            width: auto;
             object-fit: contain;
-            display: block;
-            margin: 0 auto;
         }
-        
+
         h2 {
+            margin: 4px 0 10px 0;
             font-size: 21px;
-            font-weight: 700;
+            font-weight: 800;
             letter-spacing: -0.3px;
-            margin: 4px 0 8px 0;
             color: #ffffff;
-            text-align: center;
         }
 
         h3 {
-            font-size: 15px;
-            font-weight: 700;
-            letter-spacing: -0.1px;
             margin: 0 0 14px 0;
+            font-size: 15.5px;
+            font-weight: 700;
             color: var(--text-primary);
             text-align: center;
         }
@@ -328,137 +290,529 @@
         .pill-presenca-agora {
             display: inline-flex;
             align-items: center;
-            gap: 7px;
+            gap: 8px;
+            background-color: var(--bg-elevated);
+            border: 1px solid var(--border-subtle);
+            padding: 5px 13px;
+            border-radius: 999px;
             font-size: 12px;
             font-weight: 600;
-            color: #86efac;
-            background-color: rgba(34, 197, 94, 0.1);
-            border: 1px solid rgba(34, 197, 94, 0.25);
-            padding: 4px 12px;
-            border-radius: 999px;
-            cursor: help;
-        }
-        
-        select, input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="time"], input[type="number"] { 
-            width: 100%;
-            padding: 12px 14px;
-            margin-bottom: 14px;
-            border: 1px solid var(--border-strong); 
-            border-radius: 10px;
-            background-color: var(--bg-input);
-            color: var(--text-primary);
-            font-family: inherit;
-            font-size: 14px;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+            color: var(--text-secondary);
+            cursor: default;
         }
 
-        select {
-            appearance: none;
-            -webkit-appearance: none;
-            padding-right: 36px;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-            background-repeat: no-repeat;
-            background-position: right 12px center;
-            cursor: pointer;
-        }
-
-        select:focus, input:focus { 
-            outline: none;
-            border-color: var(--accent-amber); 
-            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
-            background-color: #1c212b;
-        }
-
-        /* Barra de Período na Tela Inicial */
+        /* Barra de Período */
         .barra-periodo-ativo {
             display: flex;
-            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
+            flex-wrap: wrap;
             gap: 10px;
             background-color: var(--bg-elevated);
             border: 1px solid var(--border-subtle);
             padding: 10px 14px;
-            border-radius: 10px;
-            margin-bottom: 16px;
+            border-radius: 12px;
+            margin-bottom: 14px;
         }
+
         .barra-periodo-ativo .info-periodo {
             display: inline-flex;
             align-items: center;
             gap: 7px;
             font-size: 12.5px;
-            color: #cbd5e1;
             font-weight: 600;
-        }
-        .barra-periodo-ativo .info-periodo svg {
-            color: var(--accent-amber);
-        }
-        .barra-periodo-ativo select {
-            width: auto;
-            min-width: 215px;
-            margin-bottom: 0;
-            padding: 7px 32px 7px 11px;
-            font-size: 12.5px;
-            border-color: var(--border-strong);
-            background-color: var(--bg-surface);
+            color: #e2e8f0;
         }
 
-        /* Aviso não bloqueante de saída pendente anterior */
+        .barra-periodo-ativo .info-periodo .ico {
+            color: var(--accent-amber);
+        }
+
+        .barra-periodo-ativo select {
+            width: auto;
+            margin-bottom: 0;
+            padding: 7px 12px;
+            font-size: 12.5px;
+            background-color: var(--bg-input);
+        }
+
+        /* Inputs e Selects Base */
+        input[type="text"],
+        input[type="password"],
+        input[type="email"],
+        input[type="number"],
+        input[type="date"],
+        input[type="time"],
+        select {
+            width: 100%;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-strong);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--accent-amber);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+        }
+
+        .select-equipe-inline {
+            padding: 7px 10px;
+            margin-bottom: 0;
+            font-size: 12.5px;
+        }
+
+        /* =========================================================
+           SELETOR DE NOME LADO A LADO (EXTENSÃO | PESQUISA)
+           ========================================================= */
+        .seletor-nome-wrapper {
+            position: relative;
+            margin-bottom: 14px;
+        }
+
+        .seletor-nome-trigger {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 13px 15px;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-strong);
+            border-radius: 11px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+        }
+
+        .seletor-nome-trigger:hover {
+            border-color: rgba(255, 255, 255, 0.28);
+            background-color: #12161e;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .seletor-nome-trigger.aberto {
+            border-color: var(--accent-amber);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+        }
+
+        .seletor-nome-texto {
+            text-align: left;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .seletor-nome-texto.placeholder {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .seletor-nome-texto.cor-extensao {
+            color: var(--cor-extensao);
+            font-weight: 700;
+        }
+
+        .seletor-nome-texto.cor-pesquisa {
+            color: var(--cor-pesquisa);
+            font-weight: 700;
+        }
+
+        .seletor-nome-texto.cor-outros {
+            color: #93c5fd;
+            font-weight: 700;
+        }
+
+        .seletor-nome-direita {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .seletor-nome-tag-equipe {
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+
+        .seletor-nome-tag-equipe.tag-extensao {
+            background-color: rgba(245, 158, 11, 0.16);
+            color: var(--cor-extensao);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+        }
+
+        .seletor-nome-tag-equipe.tag-pesquisa {
+            background-color: rgba(16, 185, 129, 0.16);
+            color: var(--cor-pesquisa);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+
+        .seletor-nome-tag-equipe.tag-outros {
+            background-color: rgba(148, 163, 184, 0.16);
+            color: #cbd5e1;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+        }
+
+        .seta-dropdown {
+            color: var(--text-secondary);
+            transition: transform 0.22s ease;
+        }
+
+        .seletor-nome-trigger.aberto .seta-dropdown {
+            transform: rotate(180deg);
+            color: var(--accent-amber);
+        }
+
+        .seletor-nome-painel {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            right: 0;
+            z-index: 60;
+            background-color: #131720;
+            border: 1px solid var(--border-strong);
+            border-radius: 14px;
+            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.8);
+            overflow: hidden;
+            animation: slideDownMsg 0.2s ease-out forwards;
+        }
+
+        .seletor-nome-painel.aberto {
+            display: block;
+        }
+
+        .seletor-nome-busca-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            background-color: var(--bg-elevated);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .seletor-nome-busca-box .ico {
+            color: var(--text-secondary);
+        }
+
+        .seletor-nome-busca-box input {
+            margin-bottom: 0;
+            padding: 7px 10px;
+            font-size: 13px;
+            background-color: var(--bg-input);
+        }
+
+        .seletor-nome-colunas {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .seletor-nome-colunas {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .seletor-coluna {
+            background-color: rgba(11, 13, 17, 0.6);
+            border: 1px solid var(--border-subtle);
+            border-radius: 11px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .seletor-coluna.col-extensao {
+            border-color: rgba(245, 158, 11, 0.28);
+        }
+
+        .seletor-coluna.col-pesquisa {
+            border-color: rgba(16, 185, 129, 0.28);
+        }
+
+        .seletor-coluna-titulo {
+            text-align: center;
+            padding-bottom: 8px;
+            margin-bottom: 6px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .col-extensao .badge-equipe-pill {
+            background-color: rgba(245, 158, 11, 0.14);
+            color: var(--cor-extensao);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            font-size: 10.5px;
+            padding: 4px 10px;
+        }
+
+        .col-pesquisa .badge-equipe-pill {
+            background-color: rgba(16, 185, 129, 0.14);
+            color: var(--cor-pesquisa);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            font-size: 10.5px;
+            padding: 4px 10px;
+        }
+
+        .seletor-coluna-lista {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            max-height: 255px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        .opcao-nome-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            text-align: left;
+            padding: 8px 9px;
+            background-color: transparent;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 12.8px;
+            font-weight: 600;
+            line-height: 1.3;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+            flex: initial;
+        }
+
+        .opcao-nome-btn:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .opcao-nome-btn.extensao {
+            color: var(--cor-extensao);
+        }
+
+        .opcao-nome-btn.extensao:hover {
+            background-color: rgba(245, 158, 11, 0.14);
+        }
+
+        .opcao-nome-btn.extensao.selecionado {
+            background-color: rgba(245, 158, 11, 0.22);
+            border-color: rgba(245, 158, 11, 0.55);
+        }
+
+        .opcao-nome-btn.pesquisa {
+            color: var(--cor-pesquisa);
+        }
+
+        .opcao-nome-btn.pesquisa:hover {
+            background-color: rgba(16, 185, 129, 0.14);
+        }
+
+        .opcao-nome-btn.pesquisa.selecionado {
+            background-color: rgba(16, 185, 129, 0.22);
+            border-color: rgba(16, 185, 129, 0.55);
+        }
+
+        .opcao-nome-btn.outros {
+            color: #cbd5e1;
+        }
+
+        .opcao-nome-btn.outros:hover {
+            background-color: rgba(148, 163, 184, 0.14);
+        }
+
+        .opcao-nome-btn.outros.selecionado {
+            background-color: rgba(148, 163, 184, 0.22);
+            border-color: rgba(148, 163, 184, 0.5);
+        }
+
+        .seletor-outros-box {
+            padding: 8px 10px 10px 10px;
+            border-top: 1px solid var(--border-subtle);
+            background-color: rgba(255, 255, 255, 0.015);
+        }
+
+        .seletor-outros-titulo {
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+            padding-left: 4px;
+        }
+
+        .seletor-outros-lista {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .seletor-outros-lista .opcao-nome-btn {
+            width: auto;
+            padding: 6px 10px;
+        }
+
+        .vazio-coluna-dropdown {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-style: italic;
+            text-align: center;
+            padding: 14px 6px;
+        }
+
+        /* Aviso de saída pendente */
         .aviso-saida-pendente {
             display: none;
             align-items: flex-start;
             gap: 10px;
-            background-color: rgba(245, 158, 11, 0.1);
-            border: 1px solid rgba(245, 158, 11, 0.35);
+            background-color: rgba(245, 158, 11, 0.12);
+            border: 1px solid rgba(245, 158, 11, 0.38);
             color: #fde68a;
-            padding: 11px 14px;
+            padding: 11px 13px;
             border-radius: 10px;
             font-size: 12.5px;
             line-height: 1.45;
             margin-bottom: 14px;
-            animation: slideDownMsg 0.3s ease forwards;
         }
-        .aviso-saida-pendente svg {
+
+        .aviso-saida-pendente .ico {
             color: #fbbf24;
             margin-top: 2px;
         }
 
-        /* Bloco limpo da Senha de Segurança */
+        /* Caixa de senha */
         .caixa-senha-ponto {
             background-color: var(--bg-elevated);
-            padding: 14px 16px;
-            border-radius: 12px;
             border: 1px solid var(--border-subtle);
-            margin-bottom: 18px;
-            text-align: left;
-            transition: border-color 0.2s ease;
+            padding: 14px;
+            border-radius: 12px;
+            margin-bottom: 14px;
         }
-        .caixa-senha-ponto:focus-within {
-            border-color: rgba(245, 158, 11, 0.45);
-        }
+
         .caixa-senha-ponto label {
-            display: inline-flex;
+            display: flex;
             align-items: center;
-            gap: 6px;
-            color: var(--text-secondary);
+            gap: 7px;
             font-size: 12.5px;
-            font-weight: 600;
+            font-weight: 700;
+            color: var(--text-secondary);
             margin-bottom: 8px;
         }
-        .caixa-senha-ponto label svg {
-            color: var(--accent-amber);
-        }
-        .caixa-senha-ponto input, .caixa-senha-ponto select {
+
+        .caixa-senha-ponto input:last-child {
             margin-bottom: 0;
         }
 
-        /* Lista de Períodos no Admin */
+        /* Botões */
+        button {
+            border: none;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.16s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .btn-in {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #ffffff;
+        }
+
+        .btn-out {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: #ffffff;
+        }
+
+        .btn-admin {
+            width: 100%;
+            margin-top: 18px;
+            background-color: var(--bg-elevated);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-subtle);
+            font-size: 13px;
+        }
+
+        .btn-admin:hover {
+            color: #ffffff;
+            border-color: var(--border-strong);
+        }
+
+        /* Filtros Histórico */
+        .barra-filtros-historico {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .campo-busca-wrap {
+            position: relative;
+            flex: 2;
+        }
+
+        .campo-busca-wrap .ico {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .campo-busca-wrap input {
+            padding-left: 36px;
+            margin-bottom: 0;
+        }
+
+        .barra-filtros-historico select {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        /* Períodos Admin */
         .lista-periodos-admin {
-            margin-top: 14px;
             display: flex;
             flex-direction: column;
             gap: 8px;
+            margin-top: 14px;
         }
+
         .item-periodo-admin {
             display: flex;
             justify-content: space-between;
@@ -466,143 +820,36 @@
             gap: 10px;
             background-color: var(--bg-surface);
             border: 1px solid var(--border-subtle);
-            padding: 10px 14px;
+            padding: 10px 12px;
             border-radius: 10px;
             font-size: 13px;
         }
+
         .item-periodo-admin.ativo {
-            border-color: rgba(245, 158, 11, 0.45);
-            background-color: rgba(245, 158, 11, 0.08);
+            border-color: rgba(168, 85, 247, 0.45);
+            background-color: rgba(168, 85, 247, 0.08);
         }
+
         .badge-periodo-atual {
-            background-color: var(--accent-amber);
-            color: #0b0d11;
-            font-size: 10px;
-            font-weight: 800;
+            display: inline-block;
+            margin-left: 8px;
             padding: 2px 8px;
             border-radius: 999px;
-            margin-left: 8px;
+            font-size: 10px;
+            font-weight: 800;
             text-transform: uppercase;
+            background-color: rgba(168, 85, 247, 0.2);
+            color: #e9d5ff;
+            border: 1px solid rgba(168, 85, 247, 0.4);
         }
 
-        .barra-filtros-historico {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 14px;
-            align-items: stretch;
-        }
-        .campo-busca-wrap {
-            position: relative;
-            flex: 1 1 auto;
-        }
-        .campo-busca-wrap svg {
-            position: absolute;
-            left: 13px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: var(--text-muted);
-            pointer-events: none;
-        }
-        .campo-busca-wrap input[type="text"] {
-            margin-bottom: 0;
-            padding-left: 38px;
-        }
-        .barra-filtros-historico select {
-            margin-bottom: 0;
-            flex: 0 0 auto;
-            width: auto;
-            min-width: 195px;
-            padding: 11px 34px 11px 12px;
-            font-size: 13px;
-        }
-
-        .admin-table select.select-equipe-inline {
-            width: 100%;
-            padding: 7px 30px 7px 10px;
-            margin: 0;
-            font-size: 13px;
-            background-color: var(--bg-input);
-            border: 1px solid var(--border-strong);
-            border-radius: 8px;
-            color: var(--text-primary);
-        }
-        
-        optgroup { background-color: var(--bg-surface); color: var(--text-secondary); font-weight: 700; }
-        option { background-color: var(--bg-elevated); color: var(--text-primary); }
-
-        .buttons {
-            display: flex;
-            gap: 12px;
-            margin-bottom: 16px;
-        }
-        button { 
-            flex: 1;
-            padding: 13px 16px;
-            border: none;
-            border-radius: 10px; 
-            cursor: pointer;
-            font-family: inherit;
-            font-weight: 700;
-            font-size: 14px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            transition: transform 0.18s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
-        }
-        button:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-        }
-        button:active {
-            transform: translateY(1px);
-        }
-        button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
-        
-        .btn-in {
-            background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
-            color: #ffffff;
-            border: 1px solid rgba(74, 222, 128, 0.25);
-        }
-        .btn-in:hover {
-            background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
-            box-shadow: 0 8px 22px rgba(22, 163, 74, 0.28);
-        }
-
-        .btn-out {
-            background: linear-gradient(180deg, #dc2626 0%, #b91c1c 100%);
-            color: #ffffff;
-            border: 1px solid rgba(248, 113, 113, 0.25);
-        }
-        .btn-out:hover {
-            background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
-            box-shadow: 0 8px 22px rgba(220, 38, 38, 0.28);
-        }
-
-        .btn-export { background-color: #15803d; color: white; width: 100%; font-size: 13.5px; }
-        .btn-clear { background-color: rgba(220, 38, 38, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); width: 100%; margin-top: 15px; }
-        .btn-clear:hover { background-color: #dc2626; color: #fff; }
-        
-        .btn-admin {
-            background-color: rgba(255, 255, 255, 0.025);
-            color: var(--text-secondary);
-            width: 100%;
-            font-size: 13px;
-            font-weight: 600;
-            margin-top: 20px;
-            border: 1px solid var(--border-subtle);
-        }
-        .btn-admin:hover {
-            background-color: rgba(245, 158, 11, 0.08);
-            border-color: rgba(245, 158, 11, 0.4);
-            color: #fbbf24;
-        }
-
-        .btn-voltar { background-color: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-strong); }
-        .btn-sair-admin { background-color: rgba(220, 38, 38, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); flex: 0 1 auto; padding: 12px 16px; }
-        .btn-sair-admin:hover { background-color: #dc2626; color: #fff; }
-        .btn-add { background-color: var(--accent-amber); color: #0b0d11; width: 100%; margin-bottom: 14px; font-weight: 700; }
-        .btn-save { background-color: #0284c7; color: white; width: 100%; margin-bottom: 14px; font-weight: 700; }
+        /* Botões Admin */
+        .btn-voltar { background-color: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-strong); flex: 1; }
+        .btn-sair-admin { background-color: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+        .btn-export { background: linear-gradient(135deg, #16a34a, #15803d); color: white; width: 100%; font-weight: 700; }
+        .btn-add { background-color: #2563eb; color: white; width: 100%; margin-bottom: 12px; }
+        .btn-save { background-color: #059669; color: white; width: 100%; }
+        .btn-clear { background-color: rgba(220, 38, 38, 0.16); color: #fca5a5; border: 1px solid rgba(220, 38, 38, 0.4); width: 100%; margin-top: 16px; font-size: 12.5px; }
         .btn-periodo { background-color: #9333ea; color: white; width: 100%; font-weight: 700; }
         .btn-testar-gps { background-color: #0e7490; color: white; width: 100%; font-weight: 700; font-size: 13.5px; }
 
@@ -1034,7 +1281,7 @@
             color: rgba(245, 158, 11, 0.8);
         }
 
-        /* Botão flutuante discreto para a IA do HOLOC */
+        /* Botão flutuante discreto para abrir a IA do HOLOC */
         .btn-flutuante-ia {
             position: fixed;
             bottom: 22px;
@@ -1153,7 +1400,45 @@
 
             <div id="mensagemFeedback" class="mensagem"></div>
 
-            <select id="nomeFuncionario" onchange="verificarPendenciaSaidaAnterior()"></select>
+            <!-- Seletor de Nome em Duas Colunas (Extensão à esquerda | Pesquisa à direita) -->
+            <div class="seletor-nome-wrapper" id="seletorNomeWrapper">
+                <input type="hidden" id="nomeFuncionario" value="">
+                <button type="button" class="seletor-nome-trigger" id="triggerNomeFuncionario" onclick="toggleDropdownNome()" aria-expanded="false" aria-haspopup="listbox">
+                    <span class="seletor-nome-texto placeholder" id="textoNomeSelecionado">-- Selecione o seu nome na lista --</span>
+                    <span class="seletor-nome-direita">
+                        <span class="seletor-nome-tag-equipe" id="tagEquipeSelecionada" style="display: none;"></span>
+                        <svg class="ico seta-dropdown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                    </span>
+                </button>
+
+                <div class="seletor-nome-painel" id="painelDropdownNome" role="listbox">
+                    <div class="seletor-nome-busca-box">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" id="filtroDropdownNome" placeholder="Digite para filtrar ou clique direto no seu nome..." oninput="filtrarOpcoesDropdownNome()">
+                    </div>
+
+                    <div class="seletor-nome-colunas">
+                        <div class="seletor-coluna col-extensao">
+                            <div class="seletor-coluna-titulo">
+                                <span class="badge-equipe-pill">Equipe de Extensão</span>
+                            </div>
+                            <div class="seletor-coluna-lista" id="listaDropdownExtensao"></div>
+                        </div>
+
+                        <div class="seletor-coluna col-pesquisa">
+                            <div class="seletor-coluna-titulo">
+                                <span class="badge-equipe-pill">Equipe de Pesquisa</span>
+                            </div>
+                            <div class="seletor-coluna-lista" id="listaDropdownPesquisa"></div>
+                        </div>
+                    </div>
+
+                    <div class="seletor-outros-box" id="boxDropdownOutros" style="display: none;">
+                        <div class="seletor-outros-titulo">Visitantes e Outras Equipes</div>
+                        <div class="seletor-outros-lista" id="listaDropdownOutros"></div>
+                    </div>
+                </div>
+            </div>
 
             <!-- Aviso discreto caso a pessoa tenha esquecido saída em dia anterior -->
             <div id="avisoSaidaPendente" class="aviso-saida-pendente">
@@ -1596,7 +1881,7 @@
             month: '2-digit',
             day: '2-digit'
         });
-        const dataISO = fmtData.format(dateObj); // YYYY-MM-DD
+        const dataISO = fmtData.format(dateObj);
         const [ano, mes, dia] = dataISO.split('-');
         const dataBR = `${dia}/${mes}/${ano}`;
 
@@ -2125,9 +2410,118 @@
         atualizarSelectFiltroDatas();
         atualizarTabelaPrincipal();
         atualizarPlacaresDeHoras();
+        atualizarDropdowns();
         verificarPendenciaSaidaAnterior();
         if (document.getElementById('painelAdmin').style.display === 'block') { atualizarTabelaAdmin(); }
     });
+
+    // ==========================================
+    // CONTROLE DO SELETOR LADO A LADO
+    // ==========================================
+    function toggleDropdownNome() {
+        const painel = document.getElementById('painelDropdownNome');
+        const trigger = document.getElementById('triggerNomeFuncionario');
+        if (!painel || !trigger) return;
+
+        const vaiAbrir = !painel.classList.contains('aberto');
+        if (vaiAbrir) {
+            painel.classList.add('aberto');
+            trigger.classList.add('aberto');
+            trigger.setAttribute('aria-expanded', 'true');
+            const inputFiltro = document.getElementById('filtroDropdownNome');
+            if (inputFiltro) {
+                inputFiltro.value = '';
+                filtrarOpcoesDropdownNome();
+            }
+        } else {
+            fecharDropdownNome();
+        }
+    }
+
+    function fecharDropdownNome() {
+        const painel = document.getElementById('painelDropdownNome');
+        const trigger = document.getElementById('triggerNomeFuncionario');
+        if (painel) painel.classList.remove('aberto');
+        if (trigger) {
+            trigger.classList.remove('aberto');
+            trigger.setAttribute('aria-expanded', 'false');
+        }
+    }
+
+    document.addEventListener('click', (e) => {
+        const wrapper = document.getElementById('seletorNomeWrapper');
+        if (wrapper && !wrapper.contains(e.target)) {
+            fecharDropdownNome();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            fecharDropdownNome();
+        }
+    });
+
+    function filtrarOpcoesDropdownNome() {
+        const inputFiltro = document.getElementById('filtroDropdownNome');
+        const termo = normalizarNome(inputFiltro ? inputFiltro.value : '').toLowerCase();
+
+        document.querySelectorAll('#painelDropdownNome .opcao-nome-btn').forEach(btn => {
+            const nomeBtn = (btn.dataset.nome || '').toLowerCase();
+            btn.style.display = (!termo || nomeBtn.includes(termo)) ? '' : 'none';
+        });
+    }
+
+    function selecionarNomePrincipal(nome) {
+        const nomeLimpo = normalizarNome(nome);
+        const inputHidden = document.getElementById('nomeFuncionario');
+        const textoEl = document.getElementById('textoNomeSelecionado');
+        const tagEl = document.getElementById('tagEquipeSelecionada');
+
+        if (inputHidden) inputHidden.value = nomeLimpo;
+
+        if (!nomeLimpo) {
+            if (textoEl) {
+                textoEl.textContent = '-- Selecione o seu nome na lista --';
+                textoEl.className = 'seletor-nome-texto placeholder';
+            }
+            if (tagEl) {
+                tagEl.style.display = 'none';
+                tagEl.textContent = '';
+            }
+        } else {
+            const eq = descobrirEquipe(nomeLimpo) || 'Visitantes e Outros';
+            if (textoEl) {
+                textoEl.textContent = nomeLimpo;
+                if (eq === 'Equipe de Extensão') {
+                    textoEl.className = 'seletor-nome-texto cor-extensao';
+                } else if (eq === 'Equipe de Pesquisa') {
+                    textoEl.className = 'seletor-nome-texto cor-pesquisa';
+                } else {
+                    textoEl.className = 'seletor-nome-texto cor-outros';
+                }
+            }
+            if (tagEl) {
+                tagEl.style.display = 'inline-block';
+                if (eq === 'Equipe de Extensão') {
+                    tagEl.textContent = 'Extensão';
+                    tagEl.className = 'seletor-nome-tag-equipe tag-extensao';
+                } else if (eq === 'Equipe de Pesquisa') {
+                    tagEl.textContent = 'Pesquisa';
+                    tagEl.className = 'seletor-nome-tag-equipe tag-pesquisa';
+                } else {
+                    tagEl.textContent = eq;
+                    tagEl.className = 'seletor-nome-tag-equipe tag-outros';
+                }
+            }
+        }
+
+        document.querySelectorAll('#painelDropdownNome .opcao-nome-btn').forEach(btn => {
+            btn.classList.toggle('selecionado', normalizarNome(btn.dataset.nome) === nomeLimpo && nomeLimpo !== '');
+        });
+
+        fecharDropdownNome();
+        verificarPendenciaSaidaAnterior();
+    }
 
     // ==========================================
     // AUTO-SELEÇÃO VIA URL (?nome=...) DA IA DO HOLOC
@@ -2145,9 +2539,7 @@
             || listaFuncionarios.find(f => !f.arquivado && normalizarNome(f.nome).toLowerCase().includes(alvoLower));
 
         if (encontrado) {
-            const selectPrincipal = document.getElementById('nomeFuncionario');
-            selectPrincipal.value = normalizarNome(encontrado.nome);
-            verificarPendenciaSaidaAnterior();
+            selecionarNomePrincipal(normalizarNome(encontrado.nome));
         }
         urlNomeAplicado = true;
     }
@@ -2194,12 +2586,12 @@
     }
 
     function verificarPendenciaSaidaAnterior() {
-        const select = document.getElementById('nomeFuncionario');
+        const inputNome = document.getElementById('nomeFuncionario');
         const box = document.getElementById('avisoSaidaPendente');
         const texto = document.getElementById('textoSaidaPendente');
-        if (!select || !box || !texto) return;
+        if (!inputNome || !box || !texto) return;
 
-        const nomeSel = normalizarNome(select.value);
+        const nomeSel = normalizarNome(inputNome.value);
         if (!nomeSel) {
             box.style.display = 'none';
             return;
@@ -2441,7 +2833,6 @@
             mapasMinutos[nomeNorm].minutos += calcularMinutos(r.entrada, r.saida);
         });
 
-        // Exibe ativos ou arquivados que possuam minutos no período selecionado
         const funcList = Object.keys(mapasMinutos)
             .map(n => ({ nome: n, ...mapasMinutos[n] }))
             .filter(f => !f.arquivado || f.minutos > 0);
@@ -2461,7 +2852,7 @@
         }
 
         listExt.forEach((p, i) => ulExt.appendChild(criarItemPlacar(p, i)));
-        listPes.forEach((p, i) => ulPesq.appendChild(criarItemPlacar(p, i)));
+        listPes.forEach((p, i) => ulPes.appendChild(criarItemPlacar(p, i)));
 
         if (extrasContainer) {
             const categoriasExtras = obterTodasCategorias().filter(c => 
@@ -2505,14 +2896,19 @@
     }
 
     function atualizarDropdowns() {
-        const selectPrincipal = document.getElementById('nomeFuncionario');
+        const inputPrincipal = document.getElementById('nomeFuncionario');
         const selectAdmin = document.getElementById('adminNomeFuncionario');
-        const prevPrincipal = selectPrincipal.value;
-        const prevAdmin = selectAdmin.value;
+        const prevPrincipal = normalizarNome(inputPrincipal ? inputPrincipal.value : '');
+        const prevAdmin = selectAdmin ? selectAdmin.value : '';
 
-        let htmlAtivos = '<option value="">-- Selecione o seu nome na lista --</option>';
+        const listaExtEl = document.getElementById('listaDropdownExtensao');
+        const listaPesqEl = document.getElementById('listaDropdownPesquisa');
+        const boxOutrosEl = document.getElementById('boxDropdownOutros');
+        const listaOutrosEl = document.getElementById('listaDropdownOutros');
+
+        const presentesSet = obterPresentesAgoraSet();
+
         let htmlAdmin = '<option value="">-- Selecione o integrante --</option>';
-        
         const gruposAtivos = {};
         const gruposTodos = {};
 
@@ -2527,13 +2923,70 @@
             gruposTodos[eq].push({ nome: nomeNorm, arquivado: !!f.arquivado });
         });
 
-        for (let equipe in gruposAtivos) {
-            gruposAtivos[equipe].sort((a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' }));
-            htmlAtivos += `<optgroup label="${escaparHTML(equipe)}">`;
-            gruposAtivos[equipe].forEach(nome => {
-                htmlAtivos += `<option value="${escaparHTML(nome)}">${escaparHTML(nome)}</option>`;
+        for (let eq in gruposAtivos) {
+            gruposAtivos[eq].sort((a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' }));
+        }
+
+        function criarBotaoOpcao(nome, classeCor) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `opcao-nome-btn ${classeCor}`;
+            btn.dataset.nome = nome;
+            if (prevPrincipal === nome) btn.classList.add('selecionado');
+
+            const online = presentesSet.has(nome);
+            btn.title = online ? `${nome} (Presente no HOLOC agora)` : nome;
+
+            if (online) {
+                const dot = document.createElement('span');
+                dot.className = 'dot-online';
+                btn.appendChild(dot);
+            }
+
+            const spanTxt = document.createElement('span');
+            spanTxt.className = 'nome-opt-texto';
+            spanTxt.textContent = nome;
+            btn.appendChild(spanTxt);
+
+            btn.onclick = () => selecionarNomePrincipal(nome);
+            return btn;
+        }
+
+        if (listaExtEl) {
+            listaExtEl.innerHTML = '';
+            const nomesExt = gruposAtivos['Equipe de Extensão'] || [];
+            if (nomesExt.length === 0) {
+                listaExtEl.innerHTML = '<div class="vazio-coluna-dropdown">Nenhum integrante ativo</div>';
+            } else {
+                nomesExt.forEach(n => listaExtEl.appendChild(criarBotaoOpcao(n, 'extensao')));
+            }
+        }
+
+        if (listaPesqEl) {
+            listaPesqEl.innerHTML = '';
+            const nomesPesq = gruposAtivos['Equipe de Pesquisa'] || [];
+            if (nomesPesq.length === 0) {
+                listaPesqEl.innerHTML = '<div class="vazio-coluna-dropdown">Nenhum integrante ativo</div>';
+            } else {
+                nomesPesq.forEach(n => listaPesqEl.appendChild(criarBotaoOpcao(n, 'pesquisa')));
+            }
+        }
+
+        if (boxOutrosEl && listaOutrosEl) {
+            listaOutrosEl.innerHTML = '';
+            const outrasEquipes = Object.keys(gruposAtivos)
+                .filter(eq => eq !== 'Equipe de Extensão' && eq !== 'Equipe de Pesquisa')
+                .sort((a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' }));
+
+            let qtdOutros = 0;
+            outrasEquipes.forEach(eq => {
+                (gruposAtivos[eq] || []).forEach(n => {
+                    listaOutrosEl.appendChild(criarBotaoOpcao(n, 'outros'));
+                    qtdOutros++;
+                });
             });
-            htmlAtivos += `</optgroup>`;
+
+            boxOutrosEl.style.display = qtdOutros > 0 ? 'block' : 'none';
         }
 
         for (let equipe in gruposTodos) {
@@ -2546,11 +2999,15 @@
             htmlAdmin += `</optgroup>`;
         }
 
-        selectPrincipal.innerHTML = htmlAtivos;
-        selectAdmin.innerHTML = htmlAdmin;
+        if (selectAdmin) {
+            selectAdmin.innerHTML = htmlAdmin;
+            if (prevAdmin) selectAdmin.value = prevAdmin;
+        }
 
-        if (prevPrincipal) selectPrincipal.value = prevPrincipal;
-        if (prevAdmin) selectAdmin.value = prevAdmin;
+        if (prevPrincipal) {
+            const aindaAtivo = listaFuncionarios.some(f => !f.arquivado && normalizarNome(f.nome) === prevPrincipal);
+            selecionarNomePrincipal(aindaAtivo ? prevPrincipal : '');
+        }
 
         atualizarTabelaGerirPessoas();
     }
@@ -2785,8 +3242,8 @@
     }
 
     function registrarPonto(tipo) {
-        const select = document.getElementById('nomeFuncionario');
-        const nome = normalizarNome(select.value);
+        const inputNome = document.getElementById('nomeFuncionario');
+        const nome = normalizarNome(inputNome.value);
         if (!nome) { exibirMensagem('Por favor, selecione o seu nome na lista.', 'erro'); return; }
 
         const senhaInserida = document.getElementById('senhaPonto').value;
@@ -2867,9 +3324,8 @@
             });
 
             exibirMensagem(`Entrada de ${nomeLimpo} registrada às ${horaStr}!`, 'sucesso');
-            document.getElementById('nomeFuncionario').value = '';
+            selecionarNomePrincipal('');
             document.getElementById('senhaPonto').value = '';
-            verificarPendenciaSaidaAnterior();
             return;
         }
 
@@ -2879,9 +3335,8 @@
             if (metaGPS.precisaoGPS) dadosSaida.precisaoSaidaGPS = metaGPS.precisaoGPS;
             dbRegistros.child(registroAbertoHoje.id).update(dadosSaida);
             exibirMensagem(`Saída de ${nomeLimpo} registrada às ${horaStr}!`, 'sucesso');
-            document.getElementById('nomeFuncionario').value = '';
+            selecionarNomePrincipal('');
             document.getElementById('senhaPonto').value = '';
-            verificarPendenciaSaidaAnterior();
             return;
         }
 
@@ -2943,9 +3398,8 @@
             timestamp: Date.now()
         });
 
-        document.getElementById('nomeFuncionario').value = '';
+        selecionarNomePrincipal('');
         document.getElementById('senhaPonto').value = '';
-        verificarPendenciaSaidaAnterior();
         exibirAvisoGrandeEsquecimento(nome, entradaCalculada, minutosCred);
     }
 
