@@ -73,7 +73,7 @@
 
         body {
             margin: 0;
-            padding: 24px 16px 48px 16px;
+            padding: 24px 16px 56px 16px;
             background-color: var(--bg-deep);
             background-image:
                 radial-gradient(circle at 15% 10%, rgba(245, 158, 11, 0.06), transparent 35%),
@@ -93,9 +93,9 @@
         /* Layout Principal (3 Colunas no Desktop) */
         .main-layout {
             display: grid;
-            grid-template-columns: 280px minmax(0, 620px) 280px;
+            grid-template-columns: 288px minmax(0, 620px) 288px;
             gap: 20px;
-            max-width: 1240px;
+            max-width: 1260px;
             margin: 0 auto;
             align-items: start;
         }
@@ -105,7 +105,7 @@
             grid-template-columns: repeat(auto-fit, minmax(280px, 340px));
             justify-content: center;
             gap: 20px;
-            max-width: 1240px;
+            max-width: 1260px;
             margin: 20px auto 0 auto;
         }
 
@@ -134,13 +134,46 @@
         .quadro-lateral {
             padding: 20px 18px;
             animation: fadeUp 0.5s ease-out forwards;
+            transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), padding 0.3s ease, border-color 0.25s ease;
+        }
+
+        /* Movimento sincronizado: quando o seletor de nomes desce, as listas laterais sobem/recolhem suavemente */
+        .quadro-lateral .lista-horas {
+            max-height: 760px;
+            opacity: 1;
+            overflow: hidden;
+            transition: max-height 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease, margin-top 0.28s ease;
+        }
+
+        @media (min-width: 1121px) {
+            .main-layout.seletor-aberto .quadro-extensao,
+            .main-layout.seletor-aberto .quadro-pesquisa {
+                transform: translateY(-8px);
+                padding-bottom: 14px;
+            }
+
+            .main-layout.seletor-aberto .quadro-extensao .lista-horas,
+            .main-layout.seletor-aberto .quadro-pesquisa .lista-horas {
+                max-height: 0;
+                opacity: 0;
+                margin-top: 0;
+                pointer-events: none;
+            }
+
+            .main-layout.seletor-aberto .quadro-extensao .quadro-header,
+            .main-layout.seletor-aberto .quadro-pesquisa .quadro-header {
+                margin-bottom: 0;
+                padding-bottom: 4px;
+                border-bottom-color: transparent;
+            }
         }
 
         .quadro-header {
             text-align: center;
             padding-bottom: 14px;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
             border-bottom: 1px solid var(--border-subtle);
+            transition: margin-bottom 0.25s ease, padding-bottom 0.25s ease, border-color 0.25s ease;
         }
 
         .badge-equipe-pill {
@@ -177,9 +210,23 @@
             margin-top: 8px;
         }
 
+        .legenda-bolsista-lateral {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 7px;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-subtle);
+            padding: 2px 9px;
+            border-radius: 999px;
+        }
+
         .lista-horas {
             list-style: none;
-            padding: 0;
+            padding: 4px 0;
             margin: 0;
         }
 
@@ -188,8 +235,8 @@
             justify-content: space-between;
             align-items: center;
             gap: 8px;
-            padding: 9px 6px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 10px 6px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
             font-size: 13px;
             animation: fadeUp 0.35s ease both;
         }
@@ -207,14 +254,39 @@
 
         .lista-horas li .nome {
             color: var(--text-primary);
-            font-weight: 600;
+            font-weight: 650;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
 
-        .lista-horas li.ativo-agora .nome {
-            color: #86efac;
+        /* Cores das equipes nas listas laterais */
+        .quadro-extensao .lista-horas li .nome {
+            color: var(--cor-extensao);
+        }
+
+        .quadro-pesquisa .lista-horas li .nome {
+            color: var(--cor-pesquisa);
+        }
+
+        .quadro-extra .lista-horas li .nome {
+            color: #7dd3fc;
+        }
+
+        .selo-bolsista-ico {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: rgba(250, 204, 21, 0.16);
+            border: 1px solid rgba(250, 204, 21, 0.45);
+            color: #fde047;
+            font-size: 9.5px;
+            line-height: 1;
+            flex-shrink: 0;
+            cursor: help;
         }
 
         .lista-horas li .horas {
@@ -342,6 +414,7 @@
         input[type="email"],
         input[type="number"],
         input[type="date"],
+        input[type="month"],
         input[type="time"],
         select {
             width: 100%;
@@ -477,7 +550,7 @@
             color: var(--accent-amber);
         }
 
-        /* Painel expandido mais largo e centralizado para não apertar os nomes */
+        /* Painel expandido largo com bordas limpas sem corte superior/inferior */
         .seletor-nome-painel {
             display: none;
             position: absolute;
@@ -537,7 +610,7 @@
         }
 
         .seletor-coluna {
-            background-color: rgba(11, 13, 17, 0.72);
+            background-color: rgba(11, 13, 17, 0.78);
             border: 1px solid var(--border-subtle);
             border-radius: 12px;
             padding: 10px;
@@ -556,8 +629,8 @@
 
         .seletor-coluna-titulo {
             text-align: center;
-            padding-bottom: 9px;
-            margin-bottom: 8px;
+            padding-bottom: 10px;
+            margin-bottom: 4px;
             border-bottom: 1px solid var(--border-subtle);
         }
 
@@ -580,10 +653,10 @@
         .seletor-coluna-lista {
             display: flex;
             flex-direction: column;
-            gap: 4px;
-            max-height: 290px;
+            gap: 0;
+            max-height: 310px;
             overflow-y: auto;
-            padding-right: 4px;
+            padding: 4px 4px 4px 0;
             scrollbar-width: thin;
             scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
         }
@@ -601,7 +674,7 @@
             border-radius: 999px;
         }
 
-        /* Alinhamento estrito à esquerda em todos os itens */
+        /* Divisão limpa entre os nomes e alinhamento à esquerda */
         .opcao-nome-btn {
             width: 100%;
             display: flex;
@@ -609,17 +682,22 @@
             justify-content: flex-start;
             gap: 8px;
             text-align: left;
-            padding: 9px 11px;
-            background-color: rgba(255, 255, 255, 0.015);
-            border: 1px solid transparent;
-            border-radius: 8px;
+            padding: 10px 10px;
+            background-color: transparent;
+            border: none;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 6px;
             font-family: inherit;
             font-size: 13px;
             font-weight: 600;
             line-height: 1.35;
             cursor: pointer;
-            transition: background-color 0.15s ease, border-color 0.15s ease;
+            transition: background-color 0.15s ease;
             flex: initial;
+        }
+
+        .opcao-nome-btn:last-child {
+            border-bottom: none;
         }
 
         .opcao-nome-btn .nome-opt-texto {
@@ -640,12 +718,10 @@
 
         .opcao-nome-btn.extensao:hover {
             background-color: rgba(245, 158, 11, 0.14);
-            border-color: rgba(245, 158, 11, 0.25);
         }
 
         .opcao-nome-btn.extensao.selecionado {
             background-color: rgba(245, 158, 11, 0.22);
-            border-color: rgba(245, 158, 11, 0.55);
         }
 
         .opcao-nome-btn.pesquisa {
@@ -654,12 +730,10 @@
 
         .opcao-nome-btn.pesquisa:hover {
             background-color: rgba(16, 185, 129, 0.14);
-            border-color: rgba(16, 185, 129, 0.25);
         }
 
         .opcao-nome-btn.pesquisa.selecionado {
             background-color: rgba(16, 185, 129, 0.22);
-            border-color: rgba(16, 185, 129, 0.55);
         }
 
         .opcao-nome-btn.outros {
@@ -672,7 +746,6 @@
 
         .opcao-nome-btn.outros.selecionado {
             background-color: rgba(148, 163, 184, 0.22);
-            border-color: rgba(148, 163, 184, 0.5);
         }
 
         .seletor-outros-box {
@@ -700,6 +773,8 @@
         .seletor-outros-lista .opcao-nome-btn {
             width: auto;
             padding: 6px 11px;
+            border-bottom: none;
+            border: 1px solid rgba(255, 255, 255, 0.08);
         }
 
         .vazio-coluna-dropdown {
@@ -796,7 +871,7 @@
 
         .btn-admin {
             width: 100%;
-            margin-top: 18px;
+            margin-top: 12px;
             background-color: var(--bg-elevated);
             color: var(--text-secondary);
             border: 1px solid var(--border-subtle);
@@ -808,11 +883,77 @@
             border-color: var(--border-strong);
         }
 
-        /* Filtros Histórico */
+        /* =========================================================
+           BOTÃO EXPANSÍVEL E FILTROS DO HISTÓRICO (TELA INICIAL)
+           ========================================================= */
+        .btn-toggle-historico {
+            width: 100%;
+            justify-content: space-between;
+            background-color: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-strong);
+            padding: 13px 16px;
+            font-size: 13.5px;
+            margin-top: 6px;
+        }
+
+        .btn-toggle-historico:hover {
+            border-color: var(--accent-amber);
+            background-color: #1e232e;
+        }
+
+        .btn-toggle-historico-esq {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .btn-toggle-historico-esq .ico {
+            color: var(--accent-amber);
+        }
+
+        .btn-toggle-historico-dir {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge-qtd-hist-pub {
+            background-color: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 9px;
+            border-radius: 999px;
+        }
+
+        .seta-historico {
+            color: var(--text-secondary);
+            transition: transform 0.25s ease;
+        }
+
+        .btn-toggle-historico.aberto .seta-historico {
+            transform: rotate(180deg);
+            color: var(--accent-amber);
+        }
+
+        .container-historico-publico {
+            display: none;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-subtle);
+            animation: slideDownMsg 0.25s ease-out forwards;
+        }
+
+        .container-historico-publico.aberto {
+            display: block;
+        }
+
         .barra-filtros-historico {
             display: flex;
             gap: 10px;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
 
         .campo-busca-wrap {
@@ -837,6 +978,210 @@
         .barra-filtros-historico select {
             flex: 1;
             margin-bottom: 0;
+        }
+
+        .barra-intervalo-historico {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 8px;
+            align-items: end;
+            margin-bottom: 12px;
+        }
+
+        .campo-data-intervalo label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .campo-data-intervalo input[type="date"] {
+            margin-bottom: 0;
+            padding: 8px 10px;
+            font-size: 12.5px;
+        }
+
+        .btn-ver-todos-hist {
+            background-color: rgba(245, 158, 11, 0.14);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            padding: 9px 13px;
+            font-size: 12.5px;
+            white-space: nowrap;
+            height: 38px;
+        }
+
+        .btn-ver-todos-hist:hover {
+            background-color: rgba(245, 158, 11, 0.24);
+        }
+
+        .resumo-filtro-historico {
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            background-color: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #a7f3d0;
+            padding: 9px 13px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        /* =========================================================
+           ABA / SEÇÃO DE RENDIMENTO INDIVIDUAL (ORGANIZAÇÃO)
+           ========================================================= */
+        .filtros-rendimento-grid {
+            display: grid;
+            grid-template-columns: 155px 1fr 1fr 1.3fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .filtros-rendimento-grid input,
+        .filtros-rendimento-grid select {
+            margin-bottom: 0;
+            padding: 9px 11px;
+            font-size: 13px;
+        }
+
+        @media (max-width: 760px) {
+            .filtros-rendimento-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .info-regras-rendimento {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 11px 14px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+
+        .resumo-geral-rendimento {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .card-kpi-rendimento {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+
+        .card-kpi-rendimento .kpi-titulo {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            font-weight: 700;
+        }
+
+        .card-kpi-rendimento .kpi-valor {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 16px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-top: 4px;
+        }
+
+        .badge-vinculo {
+            display: inline-block;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+
+        .badge-vinculo.bolsista {
+            background-color: rgba(250, 204, 21, 0.16);
+            color: #fde047;
+            border: 1px solid rgba(250, 204, 21, 0.4);
+        }
+
+        .badge-vinculo.voluntario {
+            background-color: rgba(56, 189, 248, 0.14);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+        }
+
+        .badge-meta-status {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .badge-meta-status.ok {
+            background-color: rgba(16, 185, 129, 0.16);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, 0.4);
+        }
+
+        .badge-meta-status.andamento {
+            background-color: rgba(245, 158, 11, 0.16);
+            color: #fcd34d;
+            border: 1px solid rgba(245, 158, 11, 0.4);
+        }
+
+        .badge-meta-status.abaixo {
+            background-color: rgba(239, 68, 68, 0.16);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+        }
+
+        .barra-progresso-mini {
+            width: 100%;
+            height: 6px;
+            background-color: rgba(255, 255, 255, 0.08);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .barra-progresso-mini-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.3s ease;
+        }
+
+        .tr-rendimento-semanas {
+            background-color: rgba(11, 13, 17, 0.65);
+        }
+
+        .grid-semanas-detalhe {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 8px;
+            padding: 8px;
+            text-align: left;
+        }
+
+        .card-semana-mini {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 11.5px;
+        }
+
+        .card-semana-mini.cumprida {
+            border-color: rgba(16, 185, 129, 0.4);
         }
 
         /* Períodos Admin */
@@ -1113,7 +1458,7 @@
         .tabela-wrapper {
             border: 1px solid var(--border-subtle);
             border-radius: 12px;
-            overflow: hidden;
+            overflow-x: auto;
             background-color: rgba(11, 13, 17, 0.4);
         }
 
@@ -1252,6 +1597,17 @@
         
         .form-manual { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         .form-manual select { grid-column: span 2; }
+        .form-cadastro-pessoa {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr 0.9fr;
+            gap: 10px;
+        }
+        @media (max-width: 680px) {
+            .form-cadastro-pessoa {
+                grid-template-columns: 1fr;
+            }
+        }
+
         .btn-del, .btn-edit, .btn-archive {
             background-color: transparent;
             padding: 6px 8px;
@@ -1368,6 +1724,12 @@
             .barra-filtros-historico select {
                 width: 100%;
             }
+            .barra-intervalo-historico {
+                grid-template-columns: 1fr 1fr;
+            }
+            .btn-ver-todos-hist {
+                grid-column: span 2;
+            }
             .btn-flutuante-ia {
                 bottom: 16px;
                 right: 16px;
@@ -1396,6 +1758,7 @@
             <div class="quadro-header">
                 <span class="badge-equipe-pill">Equipe de Extensão</span>
                 <div class="data-range" id="dataRangeExtensao">Carregando datas...</div>
+                <div class="legenda-bolsista-lateral" title="Símbolo ao lado do nome indica bolsista"><span class="selo-bolsista-ico" style="width:13px;height:13px;font-size:8px;">★</span> Bolsista</div>
             </div>
             <ul class="lista-horas" id="listaHorasExtensao"></ul>
         </div>
@@ -1499,31 +1862,59 @@
                 </button>
             </div>
 
-            <hr style="border: 0; border-top: 1px solid var(--border-subtle); margin: 22px 0;">
+            <hr style="border: 0; border-top: 1px solid var(--border-subtle); margin: 20px 0 14px 0;">
 
-            <h3>Histórico de Registros</h3>
-            
-            <div class="barra-filtros-historico">
-                <div class="campo-busca-wrap">
-                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <input type="text" id="buscaNome" placeholder="Pesquisar por nome..." onkeyup="atualizarTabelaPrincipal()">
+            <!-- Botão expansível do Histórico de Registros (fechado por padrão) -->
+            <button type="button" class="btn-toggle-historico" id="btnToggleHistorico" onclick="toggleHistoricoPublico()" aria-expanded="false">
+                <span class="btn-toggle-historico-esq">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                    <span>Ver Histórico de Registros</span>
+                </span>
+                <span class="btn-toggle-historico-dir">
+                    <span class="badge-qtd-hist-pub" id="badgeQtdHistoricoPublico">0</span>
+                    <svg class="ico seta-historico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                </span>
+            </button>
+
+            <div class="container-historico-publico" id="containerHistoricoPublico">
+                <div class="barra-filtros-historico">
+                    <div class="campo-busca-wrap">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" id="buscaNome" placeholder="Pesquisar por nome para ver os dias..." oninput="atualizarTabelaPrincipal()">
+                    </div>
+                    <select id="filtroDataHistorico" onchange="aoMudarDiaEspecificoHistorico()" title="Filtrar por um dia específico">
+                        <option value="todos">Todos os Dias</option>
+                    </select>
                 </div>
-                <select id="filtroDataHistorico" onchange="atualizarTabelaPrincipal()">
-                    <option value="todos">Todos os Dias</option>
-                </select>
-            </div>
 
-            <div class="tabela-wrapper">
-                <table>
-                    <thead>
-                        <tr>
-                            <th style="text-align: left; padding-left: 24px;">Nome</th>
-                            <th>Entrada</th>
-                            <th>Saída</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tabelaPrincipal"></tbody>
-                </table>
+                <div class="barra-intervalo-historico">
+                    <div class="campo-data-intervalo">
+                        <label for="filtroDataInicio">Data inicial:</label>
+                        <input type="date" id="filtroDataInicio" onchange="aoMudarIntervaloHistorico()">
+                    </div>
+                    <div class="campo-data-intervalo">
+                        <label for="filtroDataFim">Data final:</label>
+                        <input type="date" id="filtroDataFim" onchange="aoMudarIntervaloHistorico()">
+                    </div>
+                    <button type="button" class="btn-ver-todos-hist" onclick="limparFiltrosHistorico()" title="Mostrar todos os registros sem filtro">
+                        Ver Todos
+                    </button>
+                </div>
+
+                <div class="resumo-filtro-historico" id="resumoFiltroHistorico"></div>
+
+                <div class="tabela-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="text-align: left; padding-left: 24px;">Nome</th>
+                                <th>Entrada</th>
+                                <th>Saída</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelaPrincipal"></tbody>
+                    </table>
+                </div>
             </div>
 
             <button class="btn-admin" onclick="abrirModalAdmin()">
@@ -1536,6 +1927,7 @@
             <div class="quadro-header">
                 <span class="badge-equipe-pill">Equipe de Pesquisa</span>
                 <div class="data-range" id="dataRangePesquisa">Carregando datas...</div>
+                <div class="legenda-bolsista-lateral" title="Símbolo ao lado do nome indica bolsista"><span class="selo-bolsista-ico" style="width:13px;height:13px;font-size:8px;">★</span> Bolsista</div>
             </div>
             <ul class="lista-horas" id="listaHorasPesquisa"></ul>
         </div>
@@ -1548,7 +1940,7 @@
 
 
 <!-- ================= PAINEL DE ADMINISTRAÇÃO ================= -->
-<div id="painelAdmin" class="container" style="display: none; max-width: 900px; margin: 0 auto; animation: fadeUp 0.45s ease-out forwards;">
+<div id="painelAdmin" class="container" style="display: none; max-width: 960px; margin: 0 auto; animation: fadeUp 0.45s ease-out forwards;">
     <div class="barra-topo-admin">
         <button class="btn-voltar" onclick="fecharAdmin()">⬅️ Voltar para a Tela Inicial</button>
         <button class="btn-sair-admin" onclick="sairContaAdmin()" title="Encerrar sessão administrativa neste computador">🚪 Sair da Conta Admin</button>
@@ -1577,6 +1969,57 @@
     <div class="admin-controles-visao">
         <button class="btn-controle-secao" onclick="alternarTodasSecoesAdmin(false)">📂 Expandir Todas as Seções</button>
         <button class="btn-controle-secao" onclick="alternarTodasSecoesAdmin(true)">📁 Minimizar Todas</button>
+    </div>
+
+    <!-- SEÇÃO EXCLUSIVA DA ORGANIZAÇÃO: RENDIMENTO INDIVIDUAL -->
+    <div class="admin-secao fechada" id="secAdminRendimento">
+        <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminRendimento')">
+            <span class="admin-secao-titulo">📈 Rendimento Individual (Metas de Bolsistas e Voluntários)</span>
+            <span class="admin-secao-status">
+                <span class="admin-secao-badge" id="badgeRendimentoAdmin">Visão da Organização</span>
+                <span class="admin-secao-seta">🔽</span>
+            </span>
+        </div>
+        <div class="admin-secao-conteudo">
+            <div class="info-regras-rendimento">
+                <strong>Regras de Referência da Organização:</strong><br>
+                • <span style="color:#fde047; font-weight:700;">Bolsista:</span> mínimo de <strong>4 dias na semana</strong> (segunda a quinta, podendo incluir sexta) com pelo menos <strong>4 horas por dia</strong> (16h/semana).<br>
+                • <span style="color:#7dd3fc; font-weight:700;">Voluntário:</span> mínimo de <strong>2 dias na semana</strong> com pelo menos <strong>4 horas por dia</strong> (8h/semana).<br>
+                • <strong>Cálculo Mensal:</strong> soma as horas trabalhadas e as metas semanais das semanas do mês selecionado. Clique em qualquer pessoa para ver semana a semana.
+            </div>
+
+            <div class="filtros-rendimento-grid">
+                <input type="month" id="mesRendimentoAdmin" onchange="atualizarRendimentoIndividual()" title="Selecione o mês de referência">
+                <select id="filtroEquipeRendimento" onchange="atualizarRendimentoIndividual()">
+                    <option value="todas">Todas as Equipes</option>
+                    <option value="Equipe de Extensão">Equipe de Extensão</option>
+                    <option value="Equipe de Pesquisa">Equipe de Pesquisa</option>
+                </select>
+                <select id="filtroVinculoRendimento" onchange="atualizarRendimentoIndividual()">
+                    <option value="todos">Bolsistas e Voluntários</option>
+                    <option value="bolsista">Somente Bolsistas</option>
+                    <option value="voluntario">Somente Voluntários</option>
+                </select>
+                <input type="text" id="buscaRendimentoAdmin" placeholder="Filtrar integrante..." oninput="atualizarRendimentoIndividual()">
+            </div>
+
+            <div class="resumo-geral-rendimento" id="resumoGeralRendimento"></div>
+
+            <div class="tabela-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="text-align: left; padding-left: 14px;">Integrante</th>
+                            <th>Vínculo</th>
+                            <th>Semana Atual / Última</th>
+                            <th>Acumulado no Mês</th>
+                            <th>Status Mensal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="corpoTabelaRendimento"></tbody>
+                </table>
+            </div>
+        </div>
     </div>
 
     <!-- SEÇÃO 0: PERÍODOS DO HOLOC (SEMESTRES / FÉRIAS) -->
@@ -1689,10 +2132,10 @@
         </div>
     </div>
 
-    <!-- SEÇÃO 4: GERENCIAR NOMES, CATEGORIAS E ARQUIVAMENTO -->
+    <!-- SEÇÃO 4: GERENCIAR NOMES, CATEGORIAS, VÍNCULO E ARQUIVAMENTO -->
     <div class="admin-secao fechada" id="secAdminPessoas">
         <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminPessoas')">
-            <span class="admin-secao-titulo">👥 Gerenciar Nomes e Categorias</span>
+            <span class="admin-secao-titulo">👥 Gerenciar Nomes, Categorias e Vínculos</span>
             <span class="admin-secao-status">
                 <span class="admin-secao-badge" id="badgeQtdPessoas">0 ativos</span>
                 <span class="admin-secao-seta">🔽</span>
@@ -1700,9 +2143,9 @@
         </div>
         <div class="admin-secao-conteudo">
             <p style="font-size: 12px; color: var(--text-secondary); text-align: center; margin-top: 0;">
-                Clique num nome para editar, troque a categoria ou <strong>arquive</strong> ex-integrantes para ocultá-los da lista diária sem perder seus pontos antigos.
+                Defina quem é <strong>Bolsista</strong> ou <strong>Voluntário</strong>, edite nomes, troque a equipe ou <strong>arquive</strong> ex-integrantes sem perder seus pontos antigos.
             </p>
-            <div class="form-manual">
+            <div class="form-cadastro-pessoa">
                 <div>
                     <label style="font-size: 12px; color: var(--text-secondary);">Nome Completo:</label>
                     <input type="text" id="novoNomePessoa" placeholder="Ex: João da Silva">
@@ -1710,6 +2153,13 @@
                 <div>
                     <label style="font-size: 12px; color: var(--text-secondary);">Categoria / Equipe:</label>
                     <select id="novaEquipaPessoa"></select>
+                </div>
+                <div>
+                    <label style="font-size: 12px; color: var(--text-secondary);">Vínculo:</label>
+                    <select id="novoVinculoPessoa">
+                        <option value="bolsista">Bolsista</option>
+                        <option value="voluntario">Voluntário</option>
+                    </select>
                 </div>
             </div>
             <button class="btn-add" onclick="adicionarNovaPessoa()">Adicionar Pessoa à Lista</button>
@@ -1727,6 +2177,7 @@
                         <tr>
                             <th style="text-align: left;">Nome na Lista (Editar)</th>
                             <th>Categoria Atual</th>
+                            <th>Vínculo</th>
                             <th>Ações</th>
                         </tr>
                     </thead>
@@ -1872,6 +2323,7 @@
     let listaPeriodos = [];
     let periodoSelecionadoPublico = 'atual';
     const diasAbertosAdmin = new Set();
+    const detalhesRendimentoAbertos = new Set();
     let urlNomeAplicado = false;
 
     const categoriasPadrao = [
@@ -2001,6 +2453,9 @@
 
     const inputDataNovoPeriodo = document.getElementById('dataNovoPeriodoAdmin');
     if (inputDataNovoPeriodo) inputDataNovoPeriodo.value = obterHojeISO();
+
+    const inputMesRendimento = document.getElementById('mesRendimentoAdmin');
+    if (inputMesRendimento) inputMesRendimento.value = obterHojeISO().slice(0, 7);
 
     // ==========================================
     // GESTÃO DE PERÍODOS (SEMESTRES / FÉRIAS)
@@ -2231,6 +2686,9 @@
         if (idSecao === 'secAdminHistorico' && !sec.classList.contains('fechada')) {
             atualizarTabelaAdmin();
         }
+        if (idSecao === 'secAdminRendimento' && !sec.classList.contains('fechada')) {
+            atualizarRendimentoIndividual();
+        }
     }
 
     function alternarTodasSecoesAdmin(fechar) {
@@ -2241,7 +2699,10 @@
                 sec.classList.remove('fechada');
             }
         });
-        if (!fechar) atualizarTabelaAdmin();
+        if (!fechar) {
+            atualizarTabelaAdmin();
+            atualizarRendimentoIndividual();
+        }
     }
 
     function normalizarNome(str) {
@@ -2253,6 +2714,14 @@
         if (limpa === 'Equipa de Extensão') return 'Equipe de Extensão';
         if (limpa === 'Equipa de Pesquisa') return 'Equipe de Pesquisa';
         return limpa;
+    }
+
+    function normalizarVinculo(vinculo, equipe) {
+        const v = String(vinculo || '').trim().toLowerCase();
+        if (v === 'voluntario' || v === 'voluntário') return 'voluntario';
+        if (v === 'bolsista') return 'bolsista';
+        if (padronizarEquipe(equipe) === 'Visitantes e Outros') return 'voluntario';
+        return 'bolsista';
     }
 
     function formatarDuracaoLegivel(minutos) {
@@ -2298,22 +2767,22 @@
     }
 
     const funcionariosPadrao = [
-        { nome: "Maria Stefany Oliveira Costa", equipe: "Equipe de Extensão", arquivado: false },
-        { nome: "Leandro Gabriel Pimenta Dias Costa", equipe: "Equipe de Extensão", arquivado: false },
-        { nome: "Beatriz Trindade da Silva", equipe: "Equipe de Extensão", arquivado: false },
-        { nome: "João Henrique dos Santos Monteles", equipe: "Equipe de Extensão", arquivado: false },
-        { nome: "Maycon Silva de Araújo", equipe: "Equipe de Extensão", arquivado: false },
-        { nome: "Ronaldy Antônio Azevedo Souza", equipe: "Equipe de Extensão", arquivado: false },
-        { nome: "Ana Beatriz Barros Rodrigues", equipe: "Equipe de Extensão", arquivado: false },
-        { nome: "Marcos Vinicius Costa Araújo", equipe: "Equipe de Extensão", arquivado: false },
-        { nome: "Glauberson Victor Melo Portugal Parada", equipe: "Equipe de Pesquisa", arquivado: false },
-        { nome: "Cristiane Anne Araujo Silva Machado", equipe: "Equipe de Pesquisa", arquivado: false },
-        { nome: "Maria Madalena Lima Nascimento", equipe: "Equipe de Pesquisa", arquivado: false },
-        { nome: "Claudiane Ribeiro Pinto", equipe: "Equipe de Pesquisa", arquivado: false },
-        { nome: "André Felipe Leis Campos", equipe: "Equipe de Pesquisa", arquivado: false },
-        { nome: "Cristian", equipe: "Equipe de Pesquisa", arquivado: false },
-        { nome: "Katheryne", equipe: "Equipe de Pesquisa", arquivado: false },
-        { nome: "Visitante", equipe: "Visitantes e Outros", arquivado: false }
+        { nome: "Maria Stefany Oliveira Costa", equipe: "Equipe de Extensão", vinculo: "bolsista", arquivado: false },
+        { nome: "Leandro Gabriel Pimenta Dias Costa", equipe: "Equipe de Extensão", vinculo: "bolsista", arquivado: false },
+        { nome: "Beatriz Trindade da Silva", equipe: "Equipe de Extensão", vinculo: "bolsista", arquivado: false },
+        { nome: "João Henrique dos Santos Monteles", equipe: "Equipe de Extensão", vinculo: "bolsista", arquivado: false },
+        { nome: "Maycon Silva de Araújo", equipe: "Equipe de Extensão", vinculo: "bolsista", arquivado: false },
+        { nome: "Ronaldy Antônio Azevedo Souza", equipe: "Equipe de Extensão", vinculo: "bolsista", arquivado: false },
+        { nome: "Ana Beatriz Barros Rodrigues", equipe: "Equipe de Extensão", vinculo: "bolsista", arquivado: false },
+        { nome: "Marcos Vinicius Costa Araújo", equipe: "Equipe de Extensão", vinculo: "bolsista", arquivado: false },
+        { nome: "Glauberson Victor Melo Portugal Parada", equipe: "Equipe de Pesquisa", vinculo: "bolsista", arquivado: false },
+        { nome: "Cristiane Anne Araujo Silva Machado", equipe: "Equipe de Pesquisa", vinculo: "bolsista", arquivado: false },
+        { nome: "Maria Madalena Lima Nascimento", equipe: "Equipe de Pesquisa", vinculo: "bolsista", arquivado: false },
+        { nome: "Claudiane Ribeiro Pinto", equipe: "Equipe de Pesquisa", vinculo: "bolsista", arquivado: false },
+        { nome: "André Felipe Leis Campos", equipe: "Equipe de Pesquisa", vinculo: "bolsista", arquivado: false },
+        { nome: "Cristian", equipe: "Equipe de Pesquisa", vinculo: "bolsista", arquivado: false },
+        { nome: "Katheryne", equipe: "Equipe de Pesquisa", vinculo: "bolsista", arquivado: false },
+        { nome: "Visitante", equipe: "Visitantes e Outros", vinculo: "voluntario", arquivado: false }
     ];
 
     dbConfig.on('value', (snapshot) => {
@@ -2405,6 +2874,7 @@
                 id: id,
                 nome: normalizarNome(data[id].nome),
                 equipe: eqPadronizada,
+                vinculo: normalizarVinculo(data[id].vinculo, eqPadronizada),
                 arquivado: !!data[id].arquivado
             });
         }
@@ -2416,7 +2886,10 @@
         aplicarParametroNomeURL();
         atualizarListaCategoriasAdmin();
         atualizarTabelaPrincipal();
-        atualizarPlacaresDeHoras(); 
+        atualizarPlacaresDeHoras();
+        if (document.getElementById('painelAdmin').style.display === 'block') {
+            atualizarRendimentoIndividual();
+        }
     });
 
     dbRegistros.on('value', (snapshot) => {
@@ -2445,21 +2918,26 @@
         atualizarPlacaresDeHoras();
         atualizarDropdowns();
         verificarPendenciaSaidaAnterior();
-        if (document.getElementById('painelAdmin').style.display === 'block') { atualizarTabelaAdmin(); }
+        if (document.getElementById('painelAdmin').style.display === 'block') {
+            atualizarTabelaAdmin();
+            atualizarRendimentoIndividual();
+        }
     });
 
     // ==========================================
-    // CONTROLE DO SELETOR LADO A LADO
+    // CONTROLE DO SELETOR LADO A LADO + MOVIMENTO DAS LISTAS LATERAIS
     // ==========================================
     function toggleDropdownNome() {
         const painel = document.getElementById('painelDropdownNome');
         const trigger = document.getElementById('triggerNomeFuncionario');
+        const layout = document.getElementById('layoutPrincipal');
         if (!painel || !trigger) return;
 
         const vaiAbrir = !painel.classList.contains('aberto');
         if (vaiAbrir) {
             painel.classList.add('aberto');
             trigger.classList.add('aberto');
+            if (layout) layout.classList.add('seletor-aberto');
             trigger.setAttribute('aria-expanded', 'true');
             const inputFiltro = document.getElementById('filtroDropdownNome');
             if (inputFiltro) {
@@ -2474,7 +2952,9 @@
     function fecharDropdownNome() {
         const painel = document.getElementById('painelDropdownNome');
         const trigger = document.getElementById('triggerNomeFuncionario');
+        const layout = document.getElementById('layoutPrincipal');
         if (painel) painel.classList.remove('aberto');
+        if (layout) layout.classList.remove('seletor-aberto');
         if (trigger) {
             trigger.classList.remove('aberto');
             trigger.setAttribute('aria-expanded', 'false');
@@ -2554,6 +3034,46 @@
 
         fecharDropdownNome();
         verificarPendenciaSaidaAnterior();
+    }
+
+    // ==========================================
+    // CONTROLE DO BOTÃO EXPANSÍVEL E FILTROS DO HISTÓRICO
+    // ==========================================
+    function toggleHistoricoPublico() {
+        const btn = document.getElementById('btnToggleHistorico');
+        const box = document.getElementById('containerHistoricoPublico');
+        if (!btn || !box) return;
+
+        const vaiAbrir = !box.classList.contains('aberto');
+        box.classList.toggle('aberto', vaiAbrir);
+        btn.classList.toggle('aberto', vaiAbrir);
+        btn.setAttribute('aria-expanded', vaiAbrir ? 'true' : 'false');
+    }
+
+    function aoMudarDiaEspecificoHistorico() {
+        const diaEsp = document.getElementById('filtroDataHistorico').value;
+        if (diaEsp !== 'todos') {
+            document.getElementById('filtroDataInicio').value = '';
+            document.getElementById('filtroDataFim').value = '';
+        }
+        atualizarTabelaPrincipal();
+    }
+
+    function aoMudarIntervaloHistorico() {
+        const ini = document.getElementById('filtroDataInicio').value;
+        const fim = document.getElementById('filtroDataFim').value;
+        if (ini || fim) {
+            document.getElementById('filtroDataHistorico').value = 'todos';
+        }
+        atualizarTabelaPrincipal();
+    }
+
+    function limparFiltrosHistorico() {
+        document.getElementById('buscaNome').value = '';
+        document.getElementById('filtroDataHistorico').value = 'todos';
+        document.getElementById('filtroDataInicio').value = '';
+        document.getElementById('filtroDataFim').value = '';
+        atualizarTabelaPrincipal();
     }
 
     // ==========================================
@@ -2655,11 +3175,24 @@
 
     function atualizarSelectCategorias() {
         const selectNovaPessoa = document.getElementById('novaEquipaPessoa');
-        if (!selectNovaPessoa) return;
+        const selectFiltroRend = document.getElementById('filtroEquipeRendimento');
         const cats = obterTodasCategorias();
-        const valorAtual = selectNovaPessoa.value;
-        selectNovaPessoa.innerHTML = cats.map(c => `<option value="${escaparHTML(c)}">${escaparHTML(c)}</option>`).join('');
-        if (cats.includes(valorAtual)) selectNovaPessoa.value = valorAtual;
+
+        if (selectNovaPessoa) {
+            const valorAtual = selectNovaPessoa.value;
+            selectNovaPessoa.innerHTML = cats.map(c => `<option value="${escaparHTML(c)}">${escaparHTML(c)}</option>`).join('');
+            if (cats.includes(valorAtual)) selectNovaPessoa.value = valorAtual;
+        }
+
+        if (selectFiltroRend) {
+            const valorRend = selectFiltroRend.value;
+            const catsValidas = cats.filter(c => c !== 'Visitantes e Outros');
+            selectFiltroRend.innerHTML = `<option value="todas">Todas as Equipes</option>` +
+                catsValidas.map(c => `<option value="${escaparHTML(c)}">${escaparHTML(c)}</option>`).join('');
+            if (valorRend === 'todas' || catsValidas.includes(valorRend)) {
+                selectFiltroRend.value = valorRend;
+            }
+        }
     }
 
     function atualizarListaCategoriasAdmin() {
@@ -2762,6 +3295,12 @@
         });
     }
 
+    function alterarVinculoPessoa(idPessoa, novoVinculo) {
+        const vincLimpo = (novoVinculo === 'voluntario') ? 'voluntario' : 'bolsista';
+        dbFuncionarios.child(idPessoa).update({ vinculo: vincLimpo })
+            .catch(err => alert('❌ Erro ao atualizar vínculo: ' + err.message));
+    }
+
     function alternarArquivoPessoa(idPessoa, nomePessoa, estadoAtualArquivado) {
         const novoEstado = !estadoAtualArquivado;
         const acaoTxt = novoEstado ? 'arquivar' : 'reativar';
@@ -2854,8 +3393,10 @@
         const mapasMinutos = {};
         listaFuncionarios.forEach(f => {
             const nomeNorm = normalizarNome(f.nome);
+            const eq = padronizarEquipe(f.equipe);
             mapasMinutos[nomeNorm] = {
-                equipe: padronizarEquipe(f.equipe),
+                equipe: eq,
+                vinculo: normalizarVinculo(f.vinculo, eq),
                 minutos: 0,
                 arquivado: !!f.arquivado
             };
@@ -2864,9 +3405,12 @@
         regsPeriodo.forEach(r => {
             const nomeNorm = normalizarNome(r.nome);
             if (!nomeNorm) return;
-            let eq = descobrirEquipe(nomeNorm) || padronizarEquipe(r.equipe) || 'Visitantes e Outros';
-            if (!mapasMinutos[nomeNorm]) mapasMinutos[nomeNorm] = { equipe: eq, minutos: 0, arquivado: false };
+            const pessoaCad = listaFuncionarios.find(f => normalizarNome(f.nome) === nomeNorm);
+            let eq = (pessoaCad ? padronizarEquipe(pessoaCad.equipe) : null) || padronizarEquipe(r.equipe) || 'Visitantes e Outros';
+            let vinc = pessoaCad ? normalizarVinculo(pessoaCad.vinculo, eq) : normalizarVinculo(null, eq);
+            if (!mapasMinutos[nomeNorm]) mapasMinutos[nomeNorm] = { equipe: eq, vinculo: vinc, minutos: 0, arquivado: false };
             mapasMinutos[nomeNorm].equipe = eq;
+            mapasMinutos[nomeNorm].vinculo = vinc;
             mapasMinutos[nomeNorm].minutos += calcularMinutos(r.entrada, r.saida);
         });
 
@@ -2880,11 +3424,13 @@
         function criarItemPlacar(p, i) {
             const li = document.createElement('li');
             const online = presentesSet.has(p.nome);
+            const ehBolsista = (p.vinculo === 'bolsista');
             if (online) li.classList.add('ativo-agora');
-            li.title = online ? `${p.nome} (Presente no HOLOC agora)` : p.nome;
+            li.title = `${p.nome} • ${ehBolsista ? 'Bolsista' : 'Voluntário'}${online ? ' (Presente no HOLOC agora)' : ''}`;
             li.style.animationDelay = `${i * 0.04}s`;
             const dotHtml = online ? `<span class="dot-online"></span>` : '';
-            li.innerHTML = `<span class="nome-wrap">${dotHtml}<span class="nome">${escaparHTML(abreviarNome(p.nome))}</span></span> <span class="horas">${formatarMinutosParaHoras(p.minutos)}</span>`;
+            const bolsistaHtml = ehBolsista ? `<span class="selo-bolsista-ico" title="Bolsista">★</span>` : '';
+            li.innerHTML = `<span class="nome-wrap">${dotHtml}<span class="nome">${escaparHTML(abreviarNome(p.nome))}</span>${bolsistaHtml}</span> <span class="horas">${formatarMinutosParaHoras(p.minutos)}</span>`;
             return li;
         }
 
@@ -3106,6 +3652,18 @@
             tdCat.appendChild(selectCat);
             tr.appendChild(tdCat);
 
+            const tdVinc = document.createElement('td');
+            const selectVinc = document.createElement('select');
+            selectVinc.className = 'select-equipe-inline';
+            const vincAtual = normalizarVinculo(pessoa.vinculo, pessoa.equipe);
+            selectVinc.innerHTML = `
+                <option value="bolsista" ${vincAtual === 'bolsista' ? 'selected' : ''}>★ Bolsista</option>
+                <option value="voluntario" ${vincAtual === 'voluntario' ? 'selected' : ''}>Voluntário</option>
+            `;
+            selectVinc.onchange = () => alterarVinculoPessoa(pessoa.id, selectVinc.value);
+            tdVinc.appendChild(selectVinc);
+            tr.appendChild(tdVinc);
+
             const tdAcoes = document.createElement('td');
             tdAcoes.style.whiteSpace = 'nowrap';
 
@@ -3138,9 +3696,10 @@
     function adicionarNovaPessoa() {
         const nome = normalizarNome(document.getElementById('novoNomePessoa').value);
         const equipe = padronizarEquipe(document.getElementById('novaEquipaPessoa').value);
+        const vinculo = normalizarVinculo(document.getElementById('novoVinculoPessoa').value, equipe);
         if (!nome) return alert('Por favor, escreva o nome da pessoa.');
         if (listaFuncionarios.some(p => normalizarNome(p.nome).toLowerCase() === nome.toLowerCase())) return alert('Esta pessoa já está na lista!');
-        dbFuncionarios.push({ nome: nome, equipe: equipe, arquivado: false })
+        dbFuncionarios.push({ nome: nome, equipe: equipe, vinculo: vinculo, arquivado: false })
             .then(() => {
                 document.getElementById('novoNomePessoa').value = '';
                 alert(`✅ ${nome} adicionado(a) com sucesso!`);
@@ -3162,19 +3721,53 @@
 
     function atualizarTabelaPrincipal() {
         const tbody = document.getElementById('tabelaPrincipal');
-        const termoBusca = document.getElementById('buscaNome').value.toLowerCase();
+        const termoBusca = normalizarNome(document.getElementById('buscaNome').value).toLowerCase();
         const filtroDataSelecionada = document.getElementById('filtroDataHistorico').value;
+        const dataInicioISO = document.getElementById('filtroDataInicio').value;
+        const dataFimISO = document.getElementById('filtroDataFim').value;
+        const badgeQtdPub = document.getElementById('badgeQtdHistoricoPublico');
+        const resumoBox = document.getElementById('resumoFiltroHistorico');
+
         tbody.innerHTML = '';
 
         const regsPeriodo = filtrarRegistrosPorPeriodo(registros, periodoSelecionadoPublico);
+        if (badgeQtdPub) badgeQtdPub.textContent = regsPeriodo.length;
+
         let registrosFiltrados = regsPeriodo.filter(r => r.nome && r.nome.toLowerCase().includes(termoBusca));
         
-        if(filtroDataSelecionada !== 'todos') {
+        if (filtroDataSelecionada !== 'todos') {
             registrosFiltrados = registrosFiltrados.filter(r => r.data === filtroDataSelecionada);
         }
 
+        if (dataInicioISO || dataFimISO) {
+            registrosFiltrados = registrosFiltrados.filter(r => {
+                const iso = parseDataRegistroParaISO(r.data);
+                if (!iso) return false;
+                if (dataInicioISO && iso < dataInicioISO) return false;
+                if (dataFimISO && iso > dataFimISO) return false;
+                return true;
+            });
+        }
+
+        // Resumo quando houver busca por nome ou filtro de data/intervalo
+        const temFiltroAtivo = termoBusca.length > 0 || filtroDataSelecionada !== 'todos' || Boolean(dataInicioISO) || Boolean(dataFimISO);
+        if (resumoBox) {
+            if (temFiltroAtivo && registrosFiltrados.length > 0) {
+                const diasUnicos = new Set(registrosFiltrados.map(r => r.data).filter(Boolean)).size;
+                const totalMin = registrosFiltrados.reduce((acc, r) => acc + calcularMinutos(r.entrada, r.saida), 0);
+                const tituloFiltro = termoBusca ? `Busca: "${escaparHTML(document.getElementById('buscaNome').value.trim())}"` : 'Filtro aplicado';
+                resumoBox.style.display = 'flex';
+                resumoBox.innerHTML = `
+                    <span>${tituloFiltro} • <strong>${diasUnicos}</strong> ${diasUnicos === 1 ? 'dia encontrado' : 'dias encontrados'} (${registrosFiltrados.length} ${registrosFiltrados.length === 1 ? 'registro' : 'registros'})</span>
+                    <span style="font-family: 'JetBrains Mono', monospace;">Total: ${formatarMinutosParaHoras(totalMin)}</span>
+                `;
+            } else {
+                resumoBox.style.display = 'none';
+            }
+        }
+
         if (registrosFiltrados.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="3" class="vazio">Nenhum registro encontrado neste período.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="3" class="vazio">Nenhum registro encontrado para os filtros selecionados.</td></tr>`;
             return;
         }
 
@@ -3185,19 +3778,26 @@
             gruposPorData[diaKey].push(r);
         });
 
-        const datasOrdenadas = Object.keys(gruposPorData).reverse();
+        const datasOrdenadas = Object.keys(gruposPorData).sort((a, b) => {
+            const isoA = parseDataRegistroParaISO(a) || '';
+            const isoB = parseDataRegistroParaISO(b) || '';
+            return isoB.localeCompare(isoA);
+        });
+
         const hojeFormatado = obterHojeFormatado();
+        const expandirTodosFiltrados = temFiltroAtivo;
 
         datasOrdenadas.forEach((data, indexDia) => {
-            const eHoje = (data === hojeFormatado);
+            const eAberto = expandirTodosFiltrados || (data === hojeFormatado);
             
             const trDia = document.createElement('tr');
             trDia.className = 'tr-dia-header';
-            trDia.innerHTML = `<td colspan="3"><span class="toggle-icon ${eHoje ? '' : 'fechado'}">▼</span> ${escaparHTML(data)}</td>`;
+            trDia.innerHTML = `<td colspan="3"><span class="toggle-icon ${eAberto ? '' : 'fechado'}">▼</span> ${escaparHTML(data)}</td>`;
             
             trDia.onclick = function() {
                 const icon = this.querySelector('.toggle-icon');
                 const linhasDesteDia = document.querySelectorAll(`.grupo-dia-${indexDia}`);
+                if (!linhasDesteDia.length) return;
                 let estaEscondido = linhasDesteDia[0].style.display === 'none';
                 
                 linhasDesteDia.forEach(linha => { linha.style.display = estaEscondido ? '' : 'none'; });
@@ -3224,7 +3824,7 @@
             equipesPresentes.forEach(eq => {
                 const trEq = document.createElement('tr');
                 trEq.className = `tr-equipe-header grupo-dia-${indexDia}`;
-                if (!eHoje) trEq.style.display = 'none';
+                if (!eAberto) trEq.style.display = 'none';
                 trEq.innerHTML = `<td colspan="3" style="text-align: left;">${escaparHTML(eq)}</td>`;
                 tbody.appendChild(trEq);
                 
@@ -3235,7 +3835,7 @@
                 gruposPorEquipe[eq].forEach(registro => {
                     const tr = document.createElement('tr');
                     tr.className = `grupo-dia-${indexDia}`;
-                    if (!eHoje) tr.style.display = 'none';
+                    if (!eAberto) tr.style.display = 'none';
 
                     const tagAuto = registro.entradaAuto ? `<span class="badge-auto" title="Entrada lançada automaticamente por esquecimento">auto</span>` : '';
 
@@ -3248,6 +3848,299 @@
                 });
             });
         });
+    }
+
+    // ==========================================
+    // RENDIMENTO INDIVIDUAL (VISÃO DA ORGANIZAÇÃO)
+    // ==========================================
+    function gerarSemanasDoMes(mesYYYYMM) {
+        if (!mesYYYYMM || !mesYYYYMM.includes('-')) return [];
+        const [anoStr, mesStr] = mesYYYYMM.split('-');
+        const ano = Number(anoStr);
+        const mes = Number(mesStr);
+        const ultimoDia = new Date(ano, mes, 0).getDate();
+
+        const semanas = [];
+        let semanaAtual = null;
+
+        for (let dia = 1; dia <= ultimoDia; dia++) {
+            const dt = new Date(ano, mes - 1, dia);
+            const dow = dt.getDay(); // 0=Dom, 1=Seg, ..., 6=Sab
+            const iso = `${anoStr}-${mesStr}-${String(dia).padStart(2, '0')}`;
+            const br = `${String(dia).padStart(2, '0')}/${mesStr}`;
+
+            if (!semanaAtual || dow === 1) {
+                if (semanaAtual) semanas.push(semanaAtual);
+                semanaAtual = {
+                    numero: semanas.length + 1,
+                    inicioISO: iso,
+                    fimISO: iso,
+                    inicioBR: br,
+                    fimBR: br,
+                    diasISO: [],
+                    diasUteisCount: 0
+                };
+            }
+            semanaAtual.fimISO = iso;
+            semanaAtual.fimBR = br;
+            semanaAtual.diasISO.push(iso);
+            if (dow >= 1 && dow <= 5) {
+                semanaAtual.diasUteisCount++;
+            }
+        }
+        if (semanaAtual) semanas.push(semanaAtual);
+
+        // Calcula a meta semanal proporcional caso a primeira/última semana do mês tenha apenas 1 ou 2 dias úteis
+        semanas.forEach(s => {
+            const fator = s.diasUteisCount >= 3 ? 1 : (s.diasUteisCount / 4);
+            s.metaDiasBolsista = s.diasUteisCount >= 3 ? 4 : Math.max(1, Math.min(4, s.diasUteisCount));
+            s.metaDiasVoluntario = s.diasUteisCount >= 3 ? 2 : Math.max(1, Math.min(2, s.diasUteisCount));
+            s.semanaCompleta = fator === 1;
+        });
+
+        return semanas;
+    }
+
+    function toggleDetalheSemanasPessoa(nomeChave) {
+        if (detalhesRendimentoAbertos.has(nomeChave)) {
+            detalhesRendimentoAbertos.delete(nomeChave);
+        } else {
+            detalhesRendimentoAbertos.add(nomeChave);
+        }
+        atualizarRendimentoIndividual();
+    }
+
+    function atualizarRendimentoIndividual() {
+        const tbody = document.getElementById('corpoTabelaRendimento');
+        const resumoGeral = document.getElementById('resumoGeralRendimento');
+        const badgeHeader = document.getElementById('badgeRendimentoAdmin');
+        if (!tbody) return;
+
+        const mesSel = document.getElementById('mesRendimentoAdmin')?.value || obterHojeISO().slice(0, 7);
+        const filtroEq = document.getElementById('filtroEquipeRendimento')?.value || 'todas';
+        const filtroVinc = document.getElementById('filtroVinculoRendimento')?.value || 'todos';
+        const termoBusca = normalizarNome(document.getElementById('buscaRendimentoAdmin')?.value || '').toLowerCase();
+
+        const semanasMes = gerarSemanasDoMes(mesSel);
+        const hojeISO = obterHojeISO();
+
+        // Identifica a semana de destaque (semana atual se o mês for o atual, senão a última semana do mês)
+        let idxSemanaDestaque = semanasMes.findIndex(s => hojeISO >= s.inicioISO && hojeISO <= s.fimISO);
+        if (idxSemanaDestaque === -1) idxSemanaDestaque = Math.max(0, semanasMes.length - 1);
+
+        // Agrupa registros do mês por pessoa e por dataISO
+        const mapaMinutosDia = {}; // mapaMinutosDia[nomeNorm][dataISO] = totalMinutos
+        registros.forEach(r => {
+            const iso = parseDataRegistroParaISO(r.data);
+            if (!iso || !iso.startsWith(mesSel)) return;
+            const nomeNorm = normalizarNome(r.nome);
+            if (!nomeNorm) return;
+            if (!mapaMinutosDia[nomeNorm]) mapaMinutosDia[nomeNorm] = {};
+            mapaMinutosDia[nomeNorm][iso] = (mapaMinutosDia[nomeNorm][iso] || 0) + calcularMinutos(r.entrada, r.saida);
+        });
+
+        // Monta lista de integrantes (exclui Visitantes e Outros a menos que tenham vínculo explícito)
+        const integrantes = listaFuncionarios
+            .filter(f => !f.arquivado && padronizarEquipe(f.equipe) !== 'Visitantes e Outros')
+            .map(f => {
+                const nomeNorm = normalizarNome(f.nome);
+                const eq = padronizarEquipe(f.equipe);
+                const vinc = normalizarVinculo(f.vinculo, eq);
+                return { nome: nomeNorm, equipe: eq, vinculo: vinc };
+            })
+            .filter(p => {
+                if (filtroEq !== 'todas' && p.equipe !== filtroEq) return false;
+                if (filtroVinc !== 'todos' && p.vinculo !== filtroVinc) return false;
+                if (termoBusca && !p.nome.toLowerCase().includes(termoBusca)) return false;
+                return true;
+            })
+            .sort((a, b) => a.nome.localeCompare(b.nome, 'pt', { sensitivity: 'base' }));
+
+        if (badgeHeader) {
+            const [anoM, mesM] = mesSel.split('-');
+            badgeHeader.textContent = `${mesM}/${anoM} • ${integrantes.length} integrantes`;
+        }
+
+        let totalAtingiramMes = 0;
+        let totalEmAndamento = 0;
+        let totalAbaixo = 0;
+
+        tbody.innerHTML = '';
+
+        if (integrantes.length === 0) {
+            if (resumoGeral) resumoGeral.innerHTML = '';
+            tbody.innerHTML = `<tr><td colspan="5" class="vazio">Nenhum integrante encontrado para os filtros selecionados.</td></tr>`;
+            return;
+        }
+
+        integrantes.forEach(pessoa => {
+            const ehBolsista = pessoa.vinculo === 'bolsista';
+            const diasPessoa = mapaMinutosDia[pessoa.nome] || {};
+
+            let metaDiasMes = 0;
+            let diasValidosMes = 0;
+            let diasPresentesMes = 0;
+            let minutosMes = 0;
+
+            const detalhesSemanas = semanasMes.map(sem => {
+                const metaDiasSem = ehBolsista ? sem.metaDiasBolsista : sem.metaDiasVoluntario;
+                const metaMinSem = metaDiasSem * 240; // 4h (240 min) por dia
+
+                let diasPresSem = 0;
+                let diasValSem = 0;
+                let minSem = 0;
+
+                sem.diasISO.forEach(dISO => {
+                    const mDia = diasPessoa[dISO] || 0;
+                    if (mDia > 0) {
+                        diasPresSem++;
+                        minSem += mDia;
+                        if (mDia >= 240) {
+                            diasValSem++;
+                        }
+                    }
+                });
+
+                metaDiasMes += metaDiasSem;
+                diasPresentesMes += diasPresSem;
+                diasValidosMes += diasValSem;
+                minutosMes += minSem;
+
+                const semCumprida = diasValSem >= metaDiasSem && minSem >= metaMinSem;
+                const semFuturaOuAtual = hojeISO <= sem.fimISO;
+
+                return {
+                    ...sem,
+                    metaDiasSem,
+                    metaMinSem,
+                    diasPresSem,
+                    diasValSem,
+                    minSem,
+                    semCumprida,
+                    semFuturaOuAtual
+                };
+            });
+
+            const metaMinMes = metaDiasMes * 240;
+            const semDest = detalhesSemanas[idxSemanaDestaque] || detalhesSemanas[0];
+            const pctMes = metaMinMes > 0 ? Math.min(100, Math.round((minutosMes / metaMinMes) * 100)) : 100;
+
+            const mesEmCurso = mesSel >= hojeISO.slice(0, 7);
+            const atingiuMes = diasValidosMes >= metaDiasMes && minutosMes >= metaMinMes;
+
+            let statusClasse = 'abaixo';
+            let statusTexto = '⚠️ Abaixo da Meta';
+            let corBarra = '#ef4444';
+
+            if (atingiuMes) {
+                statusClasse = 'ok';
+                statusTexto = '✅ Meta Atingida';
+                corBarra = '#10b981';
+                totalAtingiramMes++;
+            } else if (mesEmCurso) {
+                statusClasse = 'andamento';
+                statusTexto = '⏳ Em Andamento';
+                corBarra = '#f59e0b';
+                totalEmAndamento++;
+            } else {
+                totalAbaixo++;
+            }
+
+            const aberto = detalhesRendimentoAbertos.has(pessoa.nome);
+            const corNome = pessoa.equipe === 'Equipe de Extensão' ? 'var(--cor-extensao)' : (pessoa.equipe === 'Equipe de Pesquisa' ? 'var(--cor-pesquisa)' : '#7dd3fc');
+
+            const tr = document.createElement('tr');
+            tr.style.cursor = 'pointer';
+            tr.title = 'Clique para ver o detalhamento semana a semana neste mês';
+            tr.onclick = () => toggleDetalheSemanasPessoa(pessoa.nome);
+
+            const semBadgeCor = semDest.semCumprida ? '#6ee7b7' : (semDest.semFuturaOuAtual ? '#fcd34d' : '#fca5a5');
+
+            tr.innerHTML = `
+                <td style="text-align: left; padding-left: 14px;">
+                    <span class="toggle-icon ${aberto ? '' : 'fechado'}" style="color: var(--text-secondary);">▼</span>
+                    <strong style="color: ${corNome};">${escaparHTML(pessoa.nome)}</strong><br>
+                    <span style="font-size: 11px; color: var(--text-secondary); padding-left: 18px;">${escaparHTML(pessoa.equipe)}</span>
+                </td>
+                <td>
+                    <span class="badge-vinculo ${ehBolsista ? 'bolsista' : 'voluntario'}">${ehBolsista ? '★ Bolsista' : 'Voluntário'}</span>
+                </td>
+                <td>
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: ${semBadgeCor};">
+                        ${formatarMinutosParaHoras(semDest.minSem)} / ${formatarMinutosParaHoras(semDest.metaMinSem)}
+                    </span><br>
+                    <span style="font-size: 11px; color: var(--text-secondary);">
+                        ${semDest.diasValSem}/${semDest.metaDiasSem} dias ≥4h (${semDest.inicioBR}–${semDest.fimBR})
+                    </span>
+                </td>
+                <td style="min-width: 155px;">
+                    <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: #fff;">
+                        ${formatarMinutosParaHoras(minutosMes)} / ${formatarMinutosParaHoras(metaMinMes)}
+                    </div>
+                    <div style="font-size: 11px; color: var(--text-secondary);">
+                        ${diasValidosMes}/${metaDiasMes} dias ≥4h (${diasPresentesMes} presenças)
+                    </div>
+                    <div class="barra-progresso-mini">
+                        <div class="barra-progresso-mini-fill" style="width: ${pctMes}%; background-color: ${corBarra};"></div>
+                    </div>
+                </td>
+                <td>
+                    <span class="badge-meta-status ${statusClasse}">${statusTexto}</span>
+                </td>
+            `;
+            tbody.appendChild(tr);
+
+            if (aberto) {
+                const trDet = document.createElement('tr');
+                trDet.className = 'tr-rendimento-semanas';
+                const cardsHtml = detalhesSemanas.map(s => {
+                    const corSem = s.semCumprida ? '#6ee7b7' : (s.semFuturaOuAtual ? '#fcd34d' : '#fca5a5');
+                    const iconeSem = s.semCumprida ? '✅' : (s.semFuturaOuAtual ? '⏳' : '⚠️');
+                    const diasMenores = s.diasPresSem - s.diasValSem;
+                    const obsDiaMenor = diasMenores > 0 ? `<div style="color:#fca5a5; font-size:10.5px; margin-top:2px;">• ${diasMenores} dia(s) com menos de 4h</div>` : '';
+                    return `
+                        <div class="card-semana-mini ${s.semCumprida ? 'cumprida' : ''}">
+                            <div style="display:flex; justify-content:space-between; font-weight:700; color:#fff; margin-bottom:4px;">
+                                <span>Sem. ${s.numero} (${s.inicioBR}–${s.fimBR})</span>
+                                <span>${iconeSem}</span>
+                            </div>
+                            <div style="font-family:'JetBrains Mono', monospace; color:${corSem}; font-weight:700;">
+                                ${formatarMinutosParaHoras(s.minSem)} / ${formatarMinutosParaHoras(s.metaMinSem)}
+                            </div>
+                            <div style="color:var(--text-secondary); margin-top:2px;">
+                                Dias ≥4h: <strong>${s.diasValSem}/${s.metaDiasSem}</strong> (total pres.: ${s.diasPresSem})
+                            </div>
+                            ${obsDiaMenor}
+                        </div>
+                    `;
+                }).join('');
+
+                trDet.innerHTML = `<td colspan="5"><div class="grid-semanas-detalhe">${cardsHtml}</div></td>`;
+                tbody.appendChild(trDet);
+            }
+        });
+
+        if (resumoGeral) {
+            const totalSemanas = semanasMes.length;
+            resumoGeral.innerHTML = `
+                <div class="card-kpi-rendimento">
+                    <div class="kpi-titulo">Semanas no Mês</div>
+                    <div class="kpi-valor">${totalSemanas} semanas</div>
+                </div>
+                <div class="card-kpi-rendimento">
+                    <div class="kpi-titulo" style="color:#6ee7b7;">Meta Atingida</div>
+                    <div class="kpi-valor" style="color:#6ee7b7;">${totalAtingiramMes}</div>
+                </div>
+                <div class="card-kpi-rendimento">
+                    <div class="kpi-titulo" style="color:#fcd34d;">Em Andamento</div>
+                    <div class="kpi-valor" style="color:#fcd34d;">${totalEmAndamento}</div>
+                </div>
+                <div class="card-kpi-rendimento">
+                    <div class="kpi-titulo" style="color:#fca5a5;">Abaixo da Meta</div>
+                    <div class="kpi-valor" style="color:#fca5a5;">${totalAbaixo}</div>
+                </div>
+            `;
+        }
     }
 
     function exibirMensagem(texto, tipo = 'sucesso') {
@@ -3544,6 +4437,7 @@
         alternarTodasSecoesAdmin(true);
         atualizarListaPeriodosAdmin();
         atualizarTabelaAdmin();
+        atualizarRendimentoIndividual();
         reiniciarTimerInatividadeAdmin();
     }
 
