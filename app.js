@@ -231,7 +231,6 @@ async function atualizarMonitorArmazenamentoFirebase() {
     let bytesIA = 0;
 
     try {
-        // Lê a raiz do banco para separar nós do Sistema de Ponto vs nós da IA do HOLOC
         const snapRaiz = await db.ref('/').once('value');
         const dadosRaiz = snapRaiz.val() || {};
 
@@ -244,7 +243,6 @@ async function atualizarMonitorArmazenamentoFirebase() {
             }
         });
     } catch (erroRaiz) {
-        // Fallback caso a leitura na raiz seja restrita pelas regras: soma os nós locais conhecidos
         bytesPonto = calcularBytesObjetoJSON({
             funcionarios: listaFuncionarios,
             categorias: listaCategorias,
@@ -276,7 +274,6 @@ async function atualizarMonitorArmazenamentoFirebase() {
     const pctIA = (bytesIA / COTA_FIREBASE_SPARK_BYTES) * 100;
     const pctLivre = Math.max(0, 100 - pctPonto - pctIA);
 
-    // Largura mínima visual de 1.5% quando há dados para que o segmento apareça claramente
     const larguraPonto = bytesPonto > 0 ? Math.max(1.5, Math.min(97, pctPonto)) : 0;
     const larguraIA = bytesIA > 0 ? Math.max(1.5, Math.min(97 - larguraPonto, pctIA)) : 0;
     const larguraLivre = Math.max(0, 100 - larguraPonto - larguraIA);
@@ -742,7 +739,6 @@ function selecionarNomeDropdown(nome) {
     verificarPendenciasSaidaAnteriores(nome);
 }
 
-// Delegação de clique nas opções do dropdown e fechamento ao clicar fora
 document.addEventListener('click', e => {
     const btnOpcao = e.target.closest('.opcao-nome-btn');
     if (btnOpcao && btnOpcao.dataset.nome) {
@@ -913,7 +909,6 @@ async function processarRegistroPonto(nome, tipo) {
         return;
     }
 
-    // Não há entrada aberta hoje -> Abre modal de saída sem entrada
     const minCredito = Number(configuracoes.minutosEsquecimento) || 30;
     saidaSemEntradaPendente = { nome, hojeISO, dataBR, hora, minCredito };
 
@@ -1521,7 +1516,7 @@ function alternarTodasSecoesAdmin(fechar) {
 }
 
 /* ==========================================
-   ADMIN: RENDIMENTO INDIVIDUAL E PAINEL FOCO
+   ADMIN: RENDIMENTO INDIVIDUAL (BLOCOS) E PAINEL FOCO
    ========================================== */
 function calcularMetasPorVinculo(vinculo) {
     const isBolsista = vinculo === 'bolsista';
@@ -1607,8 +1602,8 @@ function avaliarDesempenhoMensal(pessoa, mesAno) {
     const semanasAtingidas = detalhesSemanas.filter(s => s.atingiu).length;
     const metaMensalEstimadaMin = metas.minutosSemanais * semanas.length;
 
-    let statusClasse = 'abaixo';
-    let statusTexto = 'Abaixo da meta';
+    let statusClasse = 'neutro';
+    let statusTexto = 'Sem registros';
     if (totalMinutosMes >= metaMensalEstimadaMin || semanasAtingidas >= semanas.length) {
         statusClasse = 'ok';
         statusTexto = 'Meta atingida';
@@ -1690,7 +1685,7 @@ function atualizarRendimentoIndividual() {
                 <div class="kpi-valor" style="color: var(--cor-pesquisa);">${formatarMinutosHoras(totalMinGeral)}</div>
             </div>
             <div class="card-kpi-rendimento">
-                <div class="kpi-titulo">Turnos ≥ 3h (Válidos)</div>
+                <div class="kpi-titulo">Turnos Completos (≥ 3h)</div>
                 <div class="kpi-valor" style="color: var(--cor-extensao);">${totalDiasValidos}</div>
             </div>
             <div class="card-kpi-rendimento">
@@ -1705,26 +1700,76 @@ function atualizarRendimentoIndividual() {
         return;
     }
 
+    const gruposPorEquipe = {};
+    avaliacoes.forEach(item => {
+        const eq = item.pessoa.equipe || 'Outros';
+        if (!gruposPorEquipe[eq]) gruposPorEquipe[eq] = [];
+        gruposPorEquipe[eq].push(item);
+    });
+
+    const equipesOrdenadas = [
+        ...listaCategorias.filter(cat => gruposPorEquipe[cat]),
+        ...Object.keys(gruposPorEquipe).filter(eq => !listaCategorias.includes(eq))
+    ];
+
     container.innerHTML = `
-        <div class="lista-integrantes-rendimento">
-            ${avaliacoes.map(({ pessoa, dados }) => {
-                const isBolsista = pessoa.vinculo === 'bolsista';
-                return `
-                    <div class="item-integrante-rendimento" data-nome="${escaparHTML(pessoa.nome)}">
-                        <div class="item-integrante-esq">
-                            <span class="item-integrante-nome">${escaparHTML(pessoa.nome)}</span>
-                            <span class="tag-vinculo-limpa ${isBolsista ? 'bolsista' : 'voluntario'}">
-                                ${isBolsista ? `${SVG_ESTRELA} <span>Bolsista</span>` : '<span>Voluntário</span>'}
-                            </span>
-                            <span class="seletor-nome-tag-equipe tag-${obterClasseEquipe(pessoa.equipe)}">${escaparHTML(pessoa.equipe)}</span>
+        <div class="grupos-rendimento-container">
+            ${equipesOrdenadas.map(nomeEquipe => {
+                const itens = gruposPorEquipe[nomeEquipe];
+                const classeEq = obterClasseEquipe(nomeEquipe);
+
+                const cardsHtml = itens.map(({ pessoa, dados }) => {
+                    const isBolsista = pessoa.vinculo === 'bolsista';
+                    const pctProgresso = dados.metaMensalEstimadaMin > 0
+                        ? Math.min(100, Math.round((dados.totalMinutosMes / dados.metaMensalEstimadaMin) * 100))
+                        : 0;
+                    const textoTurnos = dados.diasValidosMes === 0
+                        ? 'Nenhum turno completo'
+                        : dados.diasValidosMes === 1
+                            ? '1 turno completo'
+                            : `${dados.diasValidosMes} turnos completos`;
+
+                    return `
+                        <div class="item-integrante-rendimento ${classeEq}" data-nome="${escaparHTML(pessoa.nome)}">
+                            <div class="bloco-integrante-topo">
+                                <span class="item-integrante-nome">${escaparHTML(pessoa.nome)}</span>
+                                <span class="tag-vinculo-limpa ${isBolsista ? 'bolsista' : 'voluntario'}">
+                                    ${isBolsista ? `${SVG_ESTRELA} <span>Bolsista</span>` : '<span>Voluntário</span>'}
+                                </span>
+                            </div>
+
+                            <div class="bloco-integrante-metrica">
+                                <div class="bloco-horas-linha">
+                                    <span class="bloco-horas-valor">${formatarMinutosHoras(dados.totalMinutosMes)}</span>
+                                    <span class="bloco-horas-meta">de ${formatarMinutosHoras(dados.metaMensalEstimadaMin)}</span>
+                                </div>
+                                <div class="bloco-barra-trilho">
+                                    <div class="bloco-barra-fill ${dados.statusClasse}" style="width: ${pctProgresso}%;"></div>
+                                </div>
+                            </div>
+
+                            <div class="bloco-integrante-rodape">
+                                <span class="bloco-turnos-texto">${textoTurnos}</span>
+                                <div style="display: inline-flex; align-items: center; gap: 6px;">
+                                    <span class="status-limpo ${dados.statusClasse}">
+                                        <span class="ponto-status"></span>
+                                        ${dados.statusTexto}
+                                    </span>
+                                    <span class="seta-abrir-foco" aria-hidden="true">${SVG_SETA_DIREITA}</span>
+                                </div>
+                            </div>
                         </div>
-                        <div class="item-integrante-dir">
-                            <span class="item-integrante-horas">${formatarMinutosHoras(dados.totalMinutosMes)} • ${dados.diasValidosMes} dia(s) ≥3h</span>
-                            <span class="status-limpo ${dados.statusClasse}">
-                                <span class="ponto-status"></span>
-                                ${dados.statusTexto}
-                            </span>
-                            <span class="seta-abrir-foco" aria-hidden="true">${SVG_SETA_DIREITA}</span>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="grupo-equipe-rendimento">
+                        <div class="grupo-equipe-header ${classeEq}">
+                            <span>${escaparHTML(nomeEquipe)}</span>
+                            <span class="grupo-equipe-qtd">${itens.length}</span>
+                        </div>
+                        <div class="grid-blocos-rendimento">
+                            ${cardsHtml}
                         </div>
                     </div>
                 `;
@@ -2283,7 +2328,6 @@ async function exportarExcelFormatado() {
     const workbook = new ExcelJS.Workbook();
     workbook.creator = 'HOLOC UFMA';
 
-    // Aba 1: Resumo de Horas por Integrante
     const wsResumo = workbook.addWorksheet('Resumo de Horas');
     wsResumo.columns = [
         { header: 'Integrante', key: 'nome', width: 34 },
@@ -2308,7 +2352,6 @@ async function exportarExcelFormatado() {
         });
     });
 
-    // Aba 2: Registros Detalhados
     const wsDetalhe = workbook.addWorksheet('Registros Detalhados');
     wsDetalhe.columns = [
         { header: 'Data', key: 'data', width: 14 },
