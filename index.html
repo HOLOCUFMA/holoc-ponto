@@ -122,6 +122,13 @@
                     <div class="campo-grupo">
                         <label for="senhaPonto">🔒 Senha de Segurança</label>
                         <input type="password" id="senhaPonto" placeholder="A MESMA SENHA DOS COMPUTADORES" autocomplete="off">
+                        <div id="avisoCapsLock" class="aviso-caps-lock" style="display: none;" role="alert">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 4l-7 7h4v5h6v-5h4l-7-7z"></path>
+                                <rect x="9" y="19" width="6" height="2" rx="0.5"></rect>
+                            </svg>
+                            <span>Caps Lock (Tecla Fixa) está ativado</span>
+                        </div>
                     </div>
 
                     <!-- Botões de Entrada e Saída -->
@@ -274,6 +281,13 @@
                     <div class="evento-senha-row">
                         <label for="senhaEventoInput">🔑 Senha da Recepção (mesma do Ponto):</label>
                         <input type="password" id="senhaEventoInput" placeholder="A MESMA SENHA DOS COMPUTADORES" oninput="aoDigitarSenhaEvento()">
+                    </div>
+                    <div id="avisoCapsLockEvento" class="aviso-caps-lock" style="display: none; margin-bottom: 12px;" role="alert">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 4l-7 7h4v5h6v-5h4l-7-7z"></path>
+                            <rect x="9" y="19" width="6" height="2" rx="0.5"></rect>
+                        </svg>
+                        <span>Caps Lock (Tecla Fixa) está ativado</span>
                     </div>
 
                     <div class="evento-form-titulo">➕ Cadastro Presencial (Na Hora)</div>
@@ -594,21 +608,43 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
     <script src="app.js"></script>
 
-    <!-- Sincroniza automaticamente a animação de recolher/estender as bandejas laterais -->
+    <!-- Sincroniza o recolhimento das bandejas laterais e o aviso de Caps Lock -->
     <script>
         (function () {
             const painel = document.getElementById('painelDropdownNome');
             const layout = document.getElementById('layoutPrincipal');
-            if (!painel || !layout) return;
+            if (painel && layout) {
+                const sincronizarBandejas = () => {
+                    const aberto = painel.classList.contains('aberto');
+                    layout.classList.toggle('seletor-aberto', aberto);
+                };
+                const observer = new MutationObserver(sincronizarBandejas);
+                observer.observe(painel, { attributes: true, attributeFilter: ['class', 'style'] });
+                sincronizarBandejas();
+            }
 
-            const sincronizarBandejas = () => {
-                const aberto = painel.classList.contains('aberto');
-                layout.classList.toggle('seletor-aberto', aberto);
-            };
+            function vincularCapsLock(inputId, avisoId) {
+                const input = document.getElementById(inputId);
+                const aviso = document.getElementById(avisoId);
+                if (!input || !aviso) return;
 
-            const observer = new MutationObserver(sincronizarBandejas);
-            observer.observe(painel, { attributes: true, attributeFilter: ['class', 'style'] });
-            sincronizarBandejas();
+                const verificar = (e) => {
+                    if (e && typeof e.getModifierState === 'function') {
+                        const ativo = e.getModifierState('CapsLock');
+                        aviso.style.display = ativo ? 'inline-flex' : 'none';
+                    }
+                };
+
+                input.addEventListener('keydown', verificar);
+                input.addEventListener('keyup', verificar);
+                input.addEventListener('click', verificar);
+                input.addEventListener('blur', () => {
+                    aviso.style.display = 'none';
+                });
+            }
+
+            vincularCapsLock('senhaPonto', 'avisoCapsLock');
+            vincularCapsLock('senhaEventoInput', 'avisoCapsLockEvento');
         })();
     </script>
 </body>
