@@ -19,10 +19,18 @@
         <!-- BARRA DE ABAS PRINCIPAIS -->
         <nav class="abas-sistema-holoc" aria-label="Navegação Principal">
             <button type="button" id="tabBtnPonto" class="aba-holoc-btn ativa" onclick="alternarAbaPrincipal('ponto')">
-                🕒 Registro de Ponto
+                <svg class="ico-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span>Registro de Ponto</span>
             </button>
             <button type="button" id="tabBtnEventos" class="aba-holoc-btn" onclick="alternarAbaPrincipal('eventos')">
-                🎟️ Credenciamento de Eventos
+                <svg class="ico-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+                    <path d="m9 12 2 2 4-4"></path>
+                </svg>
+                <span>Credenciamento de Eventos</span>
             </button>
         </nav>
 
@@ -38,7 +46,12 @@
                         <span class="badge-equipe-pill extensao">EQUIPE DE EXTENSÃO</span>
                         <div id="dataRangeExtensao" class="data-range">Carregando...</div>
                         <div class="legenda-bolsista-box">
-                            <span class="selo-bolsista-ico">★</span> Bolsista
+                            <span class="selo-bolsista-ico" aria-hidden="true">
+                                <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                                </svg>
+                            </span>
+                            <span>Bolsista</span>
                         </div>
                     </div>
                     <ul id="listaHorasExtensao" class="lista-horas"></ul>
@@ -64,7 +77,12 @@
                     <!-- Barra de Período -->
                     <div class="barra-periodo-publico">
                         <div class="periodo-label-wrap">
-                            <span aria-hidden="true">📅</span>
+                            <svg class="ico-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
                             <span id="labelPeriodoAtivoPublico">Período: Geral (Todos os registros)</span>
                         </div>
                         <select id="seletorPeriodoPublico" onchange="aoMudarPeriodoPublico()" aria-label="Selecionar período">
@@ -74,7 +92,11 @@
 
                     <!-- Lembrete de Saída Pendente de Dia Anterior -->
                     <div id="avisoSaidaPendente" class="aviso-saida-pendente" style="display: none;">
-                        <span aria-hidden="true">⚠️</span>
+                        <svg class="ico-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
                         <div id="textoSaidaPendente"></div>
                     </div>
 
@@ -93,12 +115,20 @@
                             <button type="button" id="triggerNomeFuncionario" class="seletor-nome-trigger" aria-expanded="false" onclick="toggleDropdownNome()">
                                 <span id="textoNomeSelecionado" class="seletor-nome-texto placeholder">-- Selecione o seu nome na lista --</span>
                                 <span id="tagEquipeSelecionada" class="seletor-nome-tag-equipe" style="display: none;"></span>
-                                <span class="seta-dropdown" aria-hidden="true">⌄</span>
+                                <svg class="seta-dropdown" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
                             </button>
 
                             <div id="painelDropdownNome" class="painel-dropdown-nome">
                                 <div class="dropdown-busca-box">
-                                    <input type="text" id="filtroDropdownNome" placeholder="🔍 Filtrar nome..." aria-label="Filtrar nome na lista" oninput="filtrarOpcoesDropdownNome()">
+                                    <div class="input-com-icone">
+                                        <svg class="ico-input" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <circle cx="11" cy="11" r="8"></circle>
+                                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                        </svg>
+                                        <input type="text" id="filtroDropdownNome" placeholder="Filtrar nome..." aria-label="Filtrar nome na lista" oninput="filtrarOpcoesDropdownNome()">
+                                    </div>
                                 </div>
                                 <div class="dropdown-colunas-grid">
                                     <div class="dropdown-coluna">
@@ -120,10 +150,16 @@
 
                     <!-- Campo de Senha -->
                     <div class="campo-grupo">
-                        <label for="senhaPonto">🔒 Senha de Segurança</label>
+                        <label for="senhaPonto" class="label-com-ico">
+                            <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                            <span>Senha de Segurança</span>
+                        </label>
                         <input type="password" id="senhaPonto" placeholder="A MESMA SENHA DOS COMPUTADORES" autocomplete="off">
                         <div id="avisoCapsLock" class="aviso-caps-lock" style="display: none;" role="alert">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M12 4l-7 7h4v5h6v-5h4l-7-7z"></path>
                                 <rect x="9" y="19" width="6" height="2" rx="0.5"></rect>
                             </svg>
@@ -134,10 +170,20 @@
                     <!-- Botões de Entrada e Saída -->
                     <div class="botoes-ponto-grid">
                         <button type="button" class="btn-entrada" onclick="registrarPonto('Entrada')">
-                            ⇥ Registrar Entrada
+                            <svg class="ico-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                                <polyline points="10 17 15 12 10 7"></polyline>
+                                <line x1="15" y1="12" x2="3" y2="12"></line>
+                            </svg>
+                            <span>Registrar Entrada</span>
                         </button>
                         <button type="button" class="btn-saida" onclick="registrarPonto('Saída')">
-                            ⇤ Registrar Saída
+                            <svg class="ico-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                                <polyline points="16 17 21 12 16 7"></polyline>
+                                <line x1="21" y1="12" x2="9" y2="12"></line>
+                            </svg>
+                            <span>Registrar Saída</span>
                         </button>
                     </div>
 
@@ -147,13 +193,22 @@
                     <!-- Histórico Público Expansível -->
                     <div class="secao-historico-interna">
                         <button type="button" id="btnToggleHistorico" class="btn-toggle-historico" aria-expanded="false" onclick="toggleHistoricoPublico()">
-                            <span>📋 Ver Histórico de Registros <span id="badgeQtdHistoricoPublico" class="badge-contador">0</span></span>
-                            <span class="seta-historico" aria-hidden="true">⌄</span>
+                            <span class="btn-texto-ico">
+                                <svg class="ico-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                                    <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                                </svg>
+                                <span>Ver Histórico de Registros</span>
+                                <span id="badgeQtdHistoricoPublico" class="badge-contador">0</span>
+                            </span>
+                            <svg class="seta-historico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
                         </button>
 
                         <div id="containerHistoricoPublico" class="container-historico-publico">
                             <div class="filtros-historico-grid">
-                                <input type="text" id="buscaNome" placeholder="🔍 Buscar por nome..." aria-label="Buscar por nome no histórico" oninput="atualizarTabelaPrincipal()">
+                                <input type="text" id="buscaNome" placeholder="Buscar por nome..." aria-label="Buscar por nome no histórico" oninput="atualizarTabelaPrincipal()">
                                 <select id="filtroDataHistorico" aria-label="Filtrar dia específico" onchange="aoMudarDiaEspecificoHistorico()">
                                     <option value="todos">Todos os Dias</option>
                                 </select>
@@ -181,7 +236,11 @@
 
                     <!-- Botão Painel de Administração -->
                     <button type="button" class="btn-painel-admin-card" onclick="abrirModalAdmin()">
-                        ⚙️ Painel de Administração
+                        <svg class="ico-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                        <span>Painel de Administração</span>
                     </button>
                 </main>
 
@@ -191,7 +250,12 @@
                         <span class="badge-equipe-pill pesquisa">EQUIPE DE PESQUISA</span>
                         <div id="dataRangePesquisa" class="data-range">Carregando...</div>
                         <div class="legenda-bolsista-box">
-                            <span class="selo-bolsista-ico">★</span> Bolsista
+                            <span class="selo-bolsista-ico" aria-hidden="true">
+                                <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                                </svg>
+                            </span>
+                            <span>Bolsista</span>
                         </div>
                     </div>
                     <ul id="listaHorasPesquisa" class="lista-horas"></ul>
@@ -218,7 +282,18 @@
                         <p id="subtituloEventoExibido" class="evento-subtitulo">Recepção e Controle de Presença (Sem restrição de GPS)</p>
                     </div>
                     <button type="button" class="btn-engrenagem-evento" onclick="togglePainelEngrenagemEvento()" title="Configurar arte, importar CSV ou resetar evento">
-                        ⚙️ Gerenciar
+                        <svg class="ico-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="4" y1="21" x2="4" y2="14"></line>
+                            <line x1="4" y1="10" x2="4" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="12"></line>
+                            <line x1="12" y1="8" x2="12" y2="3"></line>
+                            <line x1="20" y1="21" x2="20" y2="16"></line>
+                            <line x1="20" y1="12" x2="20" y2="3"></line>
+                            <line x1="1" y1="14" x2="7" y2="14"></line>
+                            <line x1="9" y1="8" x2="15" y2="8"></line>
+                            <line x1="17" y1="16" x2="23" y2="16"></line>
+                        </svg>
+                        <span>Gerenciar</span>
                     </button>
                 </div>
 
@@ -239,72 +314,161 @@
 
                 <div id="painelEngrenagemEvento" class="painel-engrenagem-evento" style="display: none;">
                     <div class="engrenagem-header">
-                        <strong>⚙️ Configurações e Gestão do Evento</strong>
-                        <button type="button" class="btn-fechar-engrenagem" aria-label="Fechar configurações do evento" onclick="togglePainelEngrenagemEvento()">✕</button>
+                        <strong class="btn-texto-ico">
+                            <svg class="ico-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="3"></circle>
+                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                            </svg>
+                            <span>Configurações e Gestão do Evento</span>
+                        </strong>
+                        <button type="button" class="btn-fechar-engrenagem" aria-label="Fechar configurações do evento" onclick="togglePainelEngrenagemEvento()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
                     </div>
 
                     <div class="engrenagem-bloco">
-                        <label class="engrenagem-label">🖼️ Identidade e Arte do Evento</label>
+                        <label class="engrenagem-label label-com-ico">
+                            <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                <polyline points="21 15 16 10 5 21"></polyline>
+                            </svg>
+                            <span>Identidade e Arte do Evento</span>
+                        </label>
                         <div class="engrenagem-grid-2">
                             <input type="text" id="inputTituloEventoAdmin" placeholder="Nome do Evento (ex: Oficina de Hospitalidade)">
                             <input type="text" id="inputSubtituloEventoAdmin" placeholder="Data / Local (ex: Auditório Fábrica Santa Amélia)">
                         </div>
                         <div class="engrenagem-grid-arte">
-                            <input type="url" id="inputArteUrlEventoAdmin" placeholder="Cole o link (URL) da arte do evento ou envie uma imagem ao lado →">
+                            <input type="url" id="inputArteUrlEventoAdmin" placeholder="Cole o link (URL) da arte do evento ou envie uma imagem ao lado">
                             <label class="btn-upload-arte" title="Selecionar imagem do computador/celular">
-                                📁 Enviar Imagem
+                                <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                                </svg>
+                                <span>Enviar Imagem</span>
                                 <input type="file" id="inputArquivoArteEvento" accept="image/*" style="display: none;" onchange="carregarArquivoArteEvento(event)">
                             </label>
                         </div>
-                        <button type="button" class="btn-evento-primario" onclick="salvarConfiguracaoEvento()">💾 Salvar Arte e Informações</button>
+                        <button type="button" class="btn-evento-primario" onclick="salvarConfiguracaoEvento()">
+                            <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                <polyline points="7 3 7 8 15 8"></polyline>
+                            </svg>
+                            <span>Salvar Arte e Informações</span>
+                        </button>
                     </div>
 
                     <div class="engrenagem-bloco">
-                        <label class="engrenagem-label">📥 Importar Lista de Inscritos (CSV ou Texto)</label>
+                        <label class="engrenagem-label label-com-ico">
+                            <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <line x1="12" y1="18" x2="12" y2="12"></line>
+                                <line x1="9" y1="15" x2="15" y2="15"></line>
+                            </svg>
+                            <span>Importar Lista de Inscritos (CSV ou Texto)</span>
+                        </label>
                         <p class="engrenagem-ajuda">Envie um arquivo <code>.csv</code> com colunas <strong>Nome, E-mail</strong> (separados por vírgula ou ponto e vírgula) ou cole abaixo:</p>
                         <div class="engrenagem-grid-arte">
                             <input type="file" id="inputCsvEvento" accept=".csv,.txt" onchange="lerArquivoCsvEvento(event)">
-                            <button type="button" class="btn-evento-secundario" onclick="exportarCsvCredenciados()">📤 Baixar Presenças (.csv)</button>
+                            <button type="button" class="btn-evento-secundario" onclick="exportarCsvCredenciados()">
+                                <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                                <span>Baixar Presenças (.csv)</span>
+                            </button>
                         </div>
                         <textarea id="textareaCsvEvento" rows="3" placeholder="Exemplo:&#10;Maria Silva, maria@email.com&#10;João Souza; joao@email.com"></textarea>
-                        <button type="button" class="btn-evento-primario" onclick="importarInscritosEvento()">➕ Importar Participantes</button>
+                        <button type="button" class="btn-evento-primario" onclick="importarInscritosEvento()">
+                            <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                            <span>Importar Participantes</span>
+                        </button>
                     </div>
 
                     <div class="engrenagem-bloco zona-perigo-evento">
-                        <label class="engrenagem-label" style="color: #fca5a5;">🚨 Encerrar / Resetar Evento</label>
+                        <label class="engrenagem-label label-com-ico" style="color: #fca5a5;">
+                            <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon>
+                                <line x1="12" y1="8" x2="12" y2="12"></line>
+                                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                            </svg>
+                            <span>Encerrar / Resetar Evento</span>
+                        </label>
                         <p class="engrenagem-ajuda">Baixa um backup automático em JSON e apaga toda a lista atual para iniciar um novo evento.</p>
-                        <button type="button" class="btn-reset-evento" onclick="resetarEventoCompleto()">🗑️ Resetar Todos os Dados do Evento</button>
+                        <button type="button" class="btn-reset-evento" onclick="resetarEventoCompleto()">
+                            <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                            </svg>
+                            <span>Resetar Todos os Dados do Evento</span>
+                        </button>
                     </div>
                 </div>
 
                 <div class="evento-box-operacao">
                     <div class="evento-senha-row">
-                        <label for="senhaEventoInput">🔑 Senha da Recepção (mesma do Ponto):</label>
+                        <label for="senhaEventoInput" class="label-com-ico">
+                            <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+                            </svg>
+                            <span>Senha da Recepção (mesma do Ponto):</span>
+                        </label>
                         <input type="password" id="senhaEventoInput" placeholder="A MESMA SENHA DOS COMPUTADORES" oninput="aoDigitarSenhaEvento()">
                     </div>
                     <div id="avisoCapsLockEvento" class="aviso-caps-lock" style="display: none; margin-bottom: 12px;" role="alert">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M12 4l-7 7h4v5h6v-5h4l-7-7z"></path>
                             <rect x="9" y="19" width="6" height="2" rx="0.5"></rect>
                         </svg>
                         <span>Caps Lock (Tecla Fixa) está ativado</span>
                     </div>
 
-                    <div class="evento-form-titulo">➕ Cadastro Presencial (Na Hora)</div>
+                    <div class="evento-form-titulo label-com-ico">
+                        <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="8.5" cy="7" r="4"></circle>
+                            <line x1="20" y1="8" x2="20" y2="14"></line>
+                            <line x1="23" y1="11" x2="17" y2="11"></line>
+                        </svg>
+                        <span>Cadastro Presencial (Na Hora)</span>
+                    </div>
                     <div class="evento-inputs-presencial">
                         <input type="text" id="eventoNovoNome" placeholder="Nome completo do participante" aria-label="Nome completo do participante">
                         <input type="email" id="eventoNovoEmail" placeholder="E-mail do participante" aria-label="E-mail do participante">
                         <button type="button" class="btn-credenciar-presencial" onclick="cadastrarPresencialEvento()">
-                            ✅ Cadastrar e Credenciar
+                            <svg class="ico-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                            </svg>
+                            <span>Cadastrar e Credenciar</span>
                         </button>
                     </div>
                 </div>
 
                 <div class="evento-barra-busca">
                     <div class="campo-lupa-wrapper">
-                        <span class="icone-lupa" aria-hidden="true">🔍</span>
+                        <svg class="icone-lupa" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
                         <input type="text" id="buscaParticipanteEvento" placeholder="Buscar participante por nome ou e-mail..." aria-label="Buscar participante" oninput="renderizarListaEvento()">
-                        <button type="button" id="btnLimparBuscaEvento" class="btn-limpar-lupa" style="display: none;" aria-label="Limpar busca" onclick="limparBuscaEvento()">✕</button>
+                        <button type="button" id="btnLimparBuscaEvento" class="btn-limpar-lupa" style="display: none;" aria-label="Limpar busca" onclick="limparBuscaEvento()">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
                     </div>
                     <div class="filtros-status-evento">
                         <button type="button" class="pill-filtro-evento ativo" data-filtro="todos" onclick="mudarFiltroStatusEvento('todos', this)">Todos</button>
@@ -319,19 +483,79 @@
     </div>
 
     <!-- ==========================================
-         PAINEL ADMINISTRATIVO (ORGANIZAÇÃO BENTO 2 COLUNAS)
+         PAINEL ADMINISTRATIVO (GRADE BENTO 2 COLUNAS)
          ========================================== -->
     <div id="painelAdmin" style="display: none;">
         <header class="admin-topbar">
-            <div class="admin-topbar-identidade">
-                <h2>⚙️ Painel Administrativo • HOLOC</h2>
-                <span class="admin-email-tag">Conectado: <strong id="emailAdminLogado">Administrador</strong></span>
+            <div class="admin-topbar-linha-principal">
+                <div class="admin-topbar-identidade">
+                    <h2 class="titulo-com-ico">
+                        <svg class="ico-svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                        <span>Painel Administrativo • HOLOC</span>
+                    </h2>
+                    <span class="admin-email-tag">Conectado: <strong id="emailAdminLogado">Administrador</strong></span>
+                </div>
+                <div class="admin-topbar-botoes">
+                    <button type="button" class="btn-sec-admin" onclick="alternarTodasSecoesAdmin(false)">Expandir Tudo</button>
+                    <button type="button" class="btn-sec-admin" onclick="alternarTodasSecoesAdmin(true)">Recolher Tudo</button>
+                    <button type="button" class="btn-voltar-publico" onclick="fecharAdmin()">
+                        <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="19" y1="12" x2="5" y2="12"></line>
+                            <polyline points="12 19 5 12 12 5"></polyline>
+                        </svg>
+                        <span>Voltar ao Ponto</span>
+                    </button>
+                    <button type="button" class="btn-sair-conta" onclick="sairContaAdmin()">Sair</button>
+                </div>
             </div>
-            <div class="admin-topbar-botoes">
-                <button type="button" class="btn-sec-admin" onclick="alternarTodasSecoesAdmin(false)">Expandir Tudo</button>
-                <button type="button" class="btn-sec-admin" onclick="alternarTodasSecoesAdmin(true)">Recolher Tudo</button>
-                <button type="button" class="btn-voltar-publico" onclick="fecharAdmin()">← Voltar ao Ponto</button>
-                <button type="button" class="btn-sair-conta" onclick="sairContaAdmin()">Sair</button>
+
+            <!-- MONITOR DE ARMAZENAMENTO FIREBASE REALTIME DATABASE (COTA 1 GB) -->
+            <div id="storageMonitorAdmin" class="storage-monitor-admin" aria-label="Monitor de armazenamento do banco de dados Firebase">
+                <div class="storage-monitor-topo">
+                    <span class="storage-titulo-wrap">
+                        <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                        </svg>
+                        <span>Armazenamento Firebase Realtime Database (Plano Spark • 1 GB)</span>
+                    </span>
+                    <div class="storage-acoes-topo">
+                        <span id="resumoStorageTotal" class="storage-resumo-total">Calculando...</span>
+                        <button type="button" id="btnAtualizarStorage" class="btn-refresh-storage" onclick="atualizarMonitorArmazenamentoFirebase()" title="Recalcular uso do banco de dados">
+                            <svg class="ico-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="23 4 23 10 17 10"></polyline>
+                                <polyline points="1 20 1 14 7 14"></polyline>
+                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                            </svg>
+                            <span>Atualizar</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="storage-barra-trilho" role="img" aria-label="Distribuição de armazenamento entre Sistema de Ponto, IA do HOLOC e espaço livre">
+                    <div id="segStoragePonto" class="storage-segmento ponto" style="width: 1%;"></div>
+                    <div id="segStorageIA" class="storage-segmento ia" style="width: 0%;"></div>
+                    <div id="segStorageLivre" class="storage-segmento livre" style="width: 99%;"></div>
+                </div>
+
+                <div class="storage-legendas-grid">
+                    <div class="storage-legenda-item">
+                        <span class="storage-dot ponto"></span>
+                        <span id="legendaStoragePonto">Sistema de Ponto: 0 KB (0,00%)</span>
+                    </div>
+                    <div class="storage-legenda-item">
+                        <span class="storage-dot ia"></span>
+                        <span id="legendaStorageIA">IA do HOLOC: 0 KB (0,00%)</span>
+                    </div>
+                    <div class="storage-legenda-item">
+                        <span class="storage-dot livre"></span>
+                        <span id="legendaStorageLivre">Disponível: 1,00 GB (100,00%)</span>
+                    </div>
+                </div>
             </div>
         </header>
 
@@ -340,11 +564,20 @@
             <!-- COLUNA 1 / LINHA 1 -->
             <section id="secAdminRendimento" class="admin-secao fechada">
                 <div class="admin-secao-header" role="button" tabindex="0" onclick="toggleSecaoAdmin('secAdminRendimento')">
-                    <h3>📊 Rendimento Individual e Metas</h3>
+                    <h3 class="titulo-com-ico">
+                        <svg class="ico-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="18" y1="20" x2="18" y2="10"></line>
+                            <line x1="12" y1="20" x2="12" y2="4"></line>
+                            <line x1="6" y1="20" x2="6" y2="14"></line>
+                        </svg>
+                        <span>Rendimento Individual e Metas</span>
+                    </h3>
                     <div class="admin-secao-meta">
                         <span id="badgeRendimentoAdmin" class="badge-admin-info">Mês atual</span>
                         <span id="badgeRendimentoAtivosAdmin" class="badge-admin-info">0 ativos</span>
-                        <span class="seta-secao" aria-hidden="true">▼</span>
+                        <svg class="seta-secao" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
                     </div>
                 </div>
                 <div class="admin-secao-corpo">
@@ -355,10 +588,10 @@
                         </select>
                         <select id="filtroVinculoRendimento" aria-label="Filtrar por vínculo" onchange="atualizarRendimentoIndividual()">
                             <option value="todos">Todos os Vínculos</option>
-                            <option value="bolsista">★ Bolsistas (12h/sem)</option>
+                            <option value="bolsista">Bolsistas (12h/sem)</option>
                             <option value="voluntario">Voluntários (6h/sem)</option>
                         </select>
-                        <input type="text" id="buscaRendimentoAdmin" placeholder="🔍 Filtrar integrante..." aria-label="Filtrar integrante" oninput="atualizarRendimentoIndividual()">
+                        <input type="text" id="buscaRendimentoAdmin" placeholder="Filtrar integrante..." aria-label="Filtrar integrante" oninput="atualizarRendimentoIndividual()">
                     </div>
                     <div id="resumoGeralRendimento" class="resumo-geral-rendimento"></div>
                     <div id="containerRendimentoIndividual"></div>
@@ -368,10 +601,20 @@
             <!-- COLUNA 2 / LINHA 1 -->
             <section id="secAdminPeriodos" class="admin-secao fechada">
                 <div class="admin-secao-header" role="button" tabindex="0" onclick="toggleSecaoAdmin('secAdminPeriodos')">
-                    <h3>🗓️ Períodos Acadêmicos (Semestres / Férias)</h3>
+                    <h3 class="titulo-com-ico">
+                        <svg class="ico-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        <span>Períodos Acadêmicos (Semestres / Férias)</span>
+                    </h3>
                     <div class="admin-secao-meta">
                         <span id="badgePeriodoAtivoAdmin" class="badge-admin-info">Geral</span>
-                        <span class="seta-secao" aria-hidden="true">▼</span>
+                        <svg class="seta-secao" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
                     </div>
                 </div>
                 <div class="admin-secao-corpo">
@@ -387,10 +630,18 @@
             <!-- COLUNA 1 / LINHA 2 -->
             <section id="secAdminCategorias" class="admin-secao fechada">
                 <div class="admin-secao-header" role="button" tabindex="0" onclick="toggleSecaoAdmin('secAdminCategorias')">
-                    <h3>🏷️ Equipes e Categorias</h3>
+                    <h3 class="titulo-com-ico">
+                        <svg class="ico-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                            <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                        </svg>
+                        <span>Equipes e Categorias</span>
+                    </h3>
                     <div class="admin-secao-meta">
                         <span id="badgeQtdCategorias" class="badge-admin-info">3 categorias</span>
-                        <span class="seta-secao" aria-hidden="true">▼</span>
+                        <svg class="seta-secao" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
                     </div>
                 </div>
                 <div class="admin-secao-corpo">
@@ -405,10 +656,20 @@
             <!-- COLUNA 2 / LINHA 2 -->
             <section id="secAdminPessoas" class="admin-secao fechada">
                 <div class="admin-secao-header" role="button" tabindex="0" onclick="toggleSecaoAdmin('secAdminPessoas')">
-                    <h3>👥 Integrantes Ativos</h3>
+                    <h3 class="titulo-com-ico">
+                        <svg class="ico-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                        <span>Integrantes Ativos</span>
+                    </h3>
                     <div class="admin-secao-meta">
                         <span id="badgeQtdPessoas" class="badge-admin-info">0 ativos</span>
-                        <span class="seta-secao" aria-hidden="true">▼</span>
+                        <svg class="seta-secao" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
                     </div>
                 </div>
                 <div class="admin-secao-corpo">
@@ -416,12 +677,12 @@
                         <input type="text" id="novoNomePessoa" placeholder="Nome completo do integrante" aria-label="Nome completo do integrante">
                         <select id="novaEquipaPessoa" aria-label="Equipe do integrante"></select>
                         <select id="novoVinculoPessoa" aria-label="Vínculo do integrante">
-                            <option value="bolsista">★ Bolsista</option>
+                            <option value="bolsista">Bolsista</option>
                             <option value="voluntario">Voluntário</option>
                         </select>
                         <button type="button" class="btn-salvar-admin" onclick="adicionarNovaPessoa()">+ Adicionar</button>
                     </div>
-                    <div class="tabela-wrapper">
+                    <div class="tabela-wrapper" style="margin-top: 12px;">
                         <table>
                             <thead>
                                 <tr>
@@ -440,10 +701,19 @@
             <!-- COLUNA 1 / LINHA 3 -->
             <section id="secAdminArquivados" class="admin-secao fechada">
                 <div class="admin-secao-header" role="button" tabindex="0" onclick="toggleSecaoAdmin('secAdminArquivados')">
-                    <h3>📦 Integrantes Arquivados</h3>
+                    <h3 class="titulo-com-ico">
+                        <svg class="ico-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="21 8 21 21 3 21 3 8"></polyline>
+                            <rect x="1" y="3" width="22" height="5"></rect>
+                            <line x1="10" y1="12" x2="14" y2="12"></line>
+                        </svg>
+                        <span>Integrantes Arquivados</span>
+                    </h3>
                     <div class="admin-secao-meta">
                         <span id="badgeQtdArquivados" class="badge-admin-info">0 arquivados</span>
-                        <span class="seta-secao" aria-hidden="true">▼</span>
+                        <svg class="seta-secao" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
                     </div>
                 </div>
                 <div class="admin-secao-corpo">
@@ -466,15 +736,30 @@
             <!-- COLUNA 2 / LINHA 3 -->
             <section id="secAdminHistorico" class="admin-secao fechada">
                 <div class="admin-secao-header" role="button" tabindex="0" onclick="toggleSecaoAdmin('secAdminHistorico')">
-                    <h3>🕒 Registros de Ponto e Exportação Excel</h3>
+                    <h3 class="titulo-com-ico">
+                        <svg class="ico-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        <span>Registros de Ponto e Exportação Excel</span>
+                    </h3>
                     <div class="admin-secao-meta">
                         <span id="badgeQtdRegistros" class="badge-admin-info">0 registros</span>
-                        <span class="seta-secao" aria-hidden="true">▼</span>
+                        <svg class="seta-secao" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
                     </div>
                 </div>
                 <div class="admin-secao-corpo">
                     <div class="box-sub-admin">
-                        <strong>➕ Lançamento Manual de Ponto</strong>
+                        <strong class="label-com-ico">
+                            <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="8" x2="12" y2="16"></line>
+                                <line x1="8" y1="12" x2="16" y2="12"></line>
+                            </svg>
+                            <span>Lançamento Manual de Ponto</span>
+                        </strong>
                         <div class="form-linha-admin" style="margin-top: 8px;">
                             <select id="adminNomeFuncionario" aria-label="Integrante para lançamento manual"></select>
                             <input type="date" id="adminData" aria-label="Data do lançamento manual">
@@ -485,18 +770,39 @@
                     </div>
 
                     <div class="box-sub-admin">
-                        <strong>📊 Exportar Planilha Excel (.xlsx) / Backup</strong>
+                        <strong class="label-com-ico">
+                            <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <line x1="8" y1="13" x2="16" y2="13"></line>
+                                <line x1="8" y1="17" x2="16" y2="17"></line>
+                            </svg>
+                            <span>Exportar Planilha Excel (.xlsx) / Backup</span>
+                        </strong>
                         <div class="form-linha-admin" style="margin-top: 8px;">
                             <select id="selectPeriodoExcel" aria-label="Período para exportar Excel">
                                 <option value="atual">Período Atual</option>
                             </select>
-                            <button type="button" class="btn-excel-admin" onclick="exportarExcelFormatado()">📥 Baixar Excel Formatado</button>
-                            <button type="button" class="btn-perigo-admin" onclick="limparHistorico()">🗑️ Limpar Histórico (com Backup)</button>
+                            <button type="button" class="btn-excel-admin" onclick="exportarExcelFormatado()">
+                                <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                                <span>Baixar Excel Formatado</span>
+                            </button>
+                            <button type="button" class="btn-perigo-admin" onclick="limparHistorico()">
+                                <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                                <span>Limpar Histórico (com Backup)</span>
+                            </button>
                         </div>
                     </div>
 
                     <div style="margin: 12px 0;">
-                        <input type="text" id="buscaNomeAdmin" placeholder="🔍 Filtrar registros por nome..." aria-label="Filtrar registros por nome" oninput="atualizarTabelaAdmin()">
+                        <input type="text" id="buscaNomeAdmin" placeholder="Filtrar registros por nome..." aria-label="Filtrar registros por nome" oninput="atualizarTabelaAdmin()">
                     </div>
 
                     <div class="tabela-wrapper">
@@ -519,11 +825,18 @@
             <!-- COLUNA 1 / LINHA 4 -->
             <section id="secAdminConfig" class="admin-secao fechada">
                 <div class="admin-secao-header" role="button" tabindex="0" onclick="toggleSecaoAdmin('secAdminConfig')">
-                    <h3>🔐 Senha, Regras e Geolocalização (GPS)</h3>
+                    <h3 class="titulo-com-ico">
+                        <svg class="ico-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                        <span>Senha, Regras e Geolocalização (GPS)</span>
+                    </h3>
                     <div class="admin-secao-meta">
                         <span id="badgeRaioAdmin" class="badge-admin-info">Raio: 800m</span>
-                        <span id="badgeTempoEsquecimentoAdmin" class="badge-admin-info">Esquecimento: 30 minutos</span>
-                        <span class="seta-secao" aria-hidden="true">▼</span>
+                        <span id="badgeTempoEsquecimentoAdmin" class="badge-admin-info">Esquecimento: 30 min</span>
+                        <svg class="seta-secao" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
                     </div>
                 </div>
                 <div class="admin-secao-corpo">
@@ -557,8 +870,20 @@
                     </div>
 
                     <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px;">
-                        <button type="button" class="btn-salvar-admin" onclick="salvarNovasSenhas()">💾 Salvar Todas as Regras</button>
-                        <button type="button" class="btn-sec-admin" onclick="testarLocalizacaoAdmin()">📡 Testar GPS deste Aparelho</button>
+                        <button type="button" class="btn-salvar-admin" onclick="salvarNovasSenhas()">
+                            <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                <polyline points="7 3 7 8 15 8"></polyline>
+                            </svg>
+                            <span>Salvar Todas as Regras</span>
+                        </button>
+                        <button type="button" class="btn-sec-admin" onclick="testarLocalizacaoAdmin()">
+                            <svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
+                            </svg>
+                            <span>Testar GPS deste Aparelho</span>
+                        </button>
                     </div>
 
                     <div id="resultadoTesteGPS" class="resultado-teste-gps" style="display: none;"></div>
@@ -573,7 +898,13 @@
          ========================================== -->
     <div id="modalSenha" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="tituloModalAdmin">
         <div class="modal-box">
-            <h3 id="tituloModalAdmin">🔒 Acesso Administrativo</h3>
+            <h3 id="tituloModalAdmin" class="titulo-com-ico">
+                <svg class="ico-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                <span>Acesso Administrativo</span>
+            </h3>
             <p>Informe suas credenciais de administrador do HOLOC.</p>
             <input type="email" id="inputEmailModal" placeholder="E-mail de administrador" autocomplete="email" aria-label="E-mail de administrador">
             <input type="password" id="inputSenhaModal" placeholder="Senha" autocomplete="current-password" aria-label="Senha de administrador">
@@ -590,7 +921,14 @@
          ========================================== -->
     <div id="modalConfirmacaoSaida" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="tituloModalSaida">
         <div class="modal-box">
-            <h3 id="tituloModalSaida">⚠️ Saída sem Entrada Registrada</h3>
+            <h3 id="tituloModalSaida" class="titulo-com-ico">
+                <svg class="ico-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                <span>Saída sem Entrada Registrada</span>
+            </h3>
             <p id="textoModalConfirmacaoSaida"></p>
             <div class="modal-botoes">
                 <button type="button" class="btn-cancelar-modal" onclick="fecharModalConfirmacaoSaida()">Cancelar</button>
@@ -608,7 +946,9 @@
        id="btnFlutuanteIaHoloc"
        class="btn-flutuante-ia-holoc"
        title="Abrir Assistente Virtual do HOLOC">
-        <span class="ia-fab-icone" aria-hidden="true">✦</span>
+        <svg class="ia-fab-icone" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path>
+        </svg>
         <span class="ia-fab-texto">IA do HOLOC</span>
     </a>
 
@@ -658,7 +998,6 @@
             vincularCapsLock('senhaPonto', 'avisoCapsLock');
             vincularCapsLock('senhaEventoInput', 'avisoCapsLockEvento');
 
-            // Submissão via Enter no modal de login administrativo
             ['inputEmailModal', 'inputSenhaModal'].forEach((id) => {
                 const campo = document.getElementById(id);
                 if (campo) {
@@ -671,7 +1010,6 @@
                 }
             });
 
-            // Abertura via Enter/Espaço nos cabeçalhos das seções administrativas
             document.querySelectorAll('.admin-secao-header').forEach((header) => {
                 header.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
