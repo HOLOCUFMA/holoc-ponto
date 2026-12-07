@@ -325,41 +325,14 @@ button, input, select, textarea {
     display: flex;
     justify-content: center;
     align-items: center;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
 }
 
 .logo-holoc-wrapper img {
-    max-height: 54px;
+    max-height: 68px;
     width: auto;
+    max-width: 100%;
     object-fit: contain;
-}
-
-.logo-holoc-svg-box {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.logo-holoc-textos {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    text-align: left;
-}
-
-.logo-holoc-marca {
-    font-size: 32px;
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: -0.03em;
-    color: #ffffff;
-}
-
-.logo-holoc-sub {
-    font-size: 8.5px;
-    line-height: 1.2;
-    color: var(--text-secondary);
-    margin-top: 2px;
 }
 
 .card-identidade-topo h2 {
