@@ -1067,6 +1067,31 @@ function calcularMinutos(entrada, saida) {
     return diff;
 }
 
+function calcularMinutosManhaTarde(entrada, saida) {
+    if (!entrada || !saida || entrada === '--' || saida === '--') {
+        return { manha: 0, tarde: 0 };
+    }
+    const [h1, m1] = entrada.split(':').map(Number);
+    const [h2, m2] = saida.split(':').map(Number);
+    const minEnt = (h1 * 60) + (m1 || 0);
+    const minSai = (h2 * 60) + (m2 || 0);
+    const MEIO_DIA = 12 * 60; // 720 min
+    const FIM_DIA = 24 * 60;  // 1440 min
+
+    if (minSai >= minEnt) {
+        const manha = Math.max(0, Math.min(minSai, MEIO_DIA) - Math.max(minEnt, 0));
+        const tarde = Math.max(0, Math.min(minSai, FIM_DIA) - Math.max(minEnt, MEIO_DIA));
+        return { manha, tarde };
+    }
+
+    // Caso atravesse meia-noite
+    const manha1 = Math.max(0, MEIO_DIA - minEnt);
+    const tarde1 = FIM_DIA - Math.max(minEnt, MEIO_DIA);
+    const manha2 = Math.min(minSai, MEIO_DIA);
+    const tarde2 = Math.max(0, minSai - MEIO_DIA);
+    return { manha: manha1 + manha2, tarde: tarde1 + tarde2 };
+}
+
 function formatarMinutosParaHoras(totalMinutos) {
     if (totalMinutos === 0) return "0H00M";
     const h = Math.floor(totalMinutos / 60);
@@ -2068,9 +2093,11 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
     const projecaoMin = Math.round((minutosMes / semanasDecorridas) * semanasMes.length);
     const mediaMinPorDia = diasPresentesMes > 0 ? Math.round(minutosMes / diasPresentesMes) : 0;
 
-    // 4. Turnos Manhã vs Tarde, Maior/Menor turno, Último ponto, Origem
-    let qtdManha = 0;
-    let qtdTarde = 0;
+    // 4. Turnos Manhã vs Tarde (proporcional aos minutos trabalhados antes/depois de 12h), Maior/Menor turno, Último ponto, Origem
+    let minManhaTotal = 0;
+    let minTardeTotal = 0;
+    let qtdManhaEntrada = 0;
+    let qtdTardeEntrada = 0;
     let maiorTurno = null;
     let menorTurno = null;
     let qtdGPS = 0;
@@ -2081,9 +2108,16 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
     regsMes.forEach(r => {
         const minEnt = horaParaMinutosDoDia(r.entrada);
         if (minEnt !== null) {
-            if (minEnt < 12 * 60) qtdManha++;
-            else qtdTarde++;
+            if (minEnt < 12 * 60) qtdManhaEntrada++;
+            else qtdTardeEntrada++;
         }
+
+        if (r.minutos > 0) {
+            const { manha, tarde } = calcularMinutosManhaTarde(r.entrada, r.saida);
+            minManhaTotal += manha;
+            minTardeTotal += tarde;
+        }
+
         if (r.entradaAuto) qtdAuto++;
         else if (r.manualAdmin) qtdManual++;
         else qtdGPS++;
@@ -2101,9 +2135,21 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
         }
     });
 
-    const totalTurnos = qtdManha + qtdTarde;
-    const pctManha = totalTurnos > 0 ? Math.round((qtdManha / totalTurnos) * 100) : 0;
-    const pctTarde = totalTurnos > 0 ? 100 - pctManha : 0;
+    const totalMinTurnos = minManhaTotal + minTardeTotal;
+    const totalEntradasTurnos = qtdManhaEntrada + qtdTardeEntrada;
+    let pctManha = 0;
+    let pctTarde = 0;
+    let textoTurnos = 'Sem registros';
+
+    if (totalMinTurnos > 0) {
+        pctManha = Math.round((minManhaTotal / totalMinTurnos) * 100);
+        pctTarde = 100 - pctManha;
+        textoTurnos = `${pctManha}% Manhã (${formatarHorasLimpo(minManhaTotal)}) • ${pctTarde}% Tarde (${formatarHorasLimpo(minTardeTotal)})`;
+    } else if (totalEntradasTurnos > 0) {
+        pctManha = Math.round((qtdManhaEntrada / totalEntradasTurnos) * 100);
+        pctTarde = 100 - pctManha;
+        textoTurnos = `${pctManha}% Manhã • ${pctTarde}% Tarde (em aberto)`;
+    }
 
     const ultimoReg = regsMes[regsMes.length - 1] || null;
     let textoUltimoPonto = 'Nenhum neste mês';
@@ -2347,9 +2393,9 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
                     </div>
                     <div class="lista-detalhes-resumo">
                         <div>
-                            <div style="display:flex; justify-content:space-between; font-size:12px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px;">
                                 <span style="color:var(--text-secondary);">Turnos (Manhã vs. Tarde)</span>
-                                <strong style="color:#f8fafc;">${totalTurnos > 0 ? `${pctManha}% Manhã • ${pctTarde}% Tarde` : 'Sem registros'}</strong>
+                                <strong style="color:#f8fafc; text-align:right;">${textoTurnos}</strong>
                             </div>
                             <div class="barra-turno-split">
                                 <div class="turno-manha-fill" style="width: ${pctManha}%;"></div>
