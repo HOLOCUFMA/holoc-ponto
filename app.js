@@ -31,7 +31,7 @@ const dbEventosConfig = db.ref('eventos/config');
 const dbEventosParticipantes = db.ref('eventos/participantes');
 
 /* ==========================================
-   CONSTANTES E ESTADO GLOBAL
+   CONSTANTES, ÍCONES SVG E ESTADO GLOBAL
    ========================================== */
 const FUSO_HORARIO = 'America/Fortaleza';
 const COORDENADAS_PADRAO_HOLOC = {
@@ -39,6 +39,18 @@ const COORDENADAS_PADRAO_HOLOC = {
     lng: -44.2965
 };
 const TEMPO_INATIVIDADE_ADMIN_MS = 15 * 60 * 1000; // 15 minutos
+const COTA_FIREBASE_SPARK_BYTES = 1024 * 1024 * 1024; // 1 GB
+const NOS_SISTEMA_PONTO = ['funcionarios', 'categorias', 'periodos', 'configuracoes', 'registros', 'eventos'];
+
+const SVG_ESTRELA = '<svg class="ico-svg" width="10" height="10" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>';
+const SVG_SETA_DIREITA = '<svg class="ico-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+const SVG_SETA_ESQUERDA = '<svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>';
+const SVG_FECHAR = '<svg class="ico-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+const SVG_SALVAR = '<svg class="ico-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>';
+const SVG_ARQUIVAR = '<svg class="ico-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>';
+const SVG_LIXEIRA = '<svg class="ico-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
+const SVG_LISTA = '<svg class="ico-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>';
+const SVG_CHECK = '<svg class="ico-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
 
 let listaFuncionarios = [];
 let listaCategorias = ['Extensão', 'Pesquisa', 'Visitantes'];
@@ -57,10 +69,10 @@ let configuracoes = {
 let periodoPublicoSelecionado = 'todos';
 let periodoAtivoSistemaId = 'todos';
 let diasFechadosPublico = {};
-let diasFechadosAdmin = {};
 let saidaSemEntradaPendente = null;
 let timerAvisoEsquecimento = null;
 let timerInatividadeAdmin = null;
+let timerDebounceStorage = null;
 
 // Estado do Painel de Foco (Rendimento Individual)
 let integranteFocoAtual = null;
@@ -163,6 +175,131 @@ function obterClasseEquipe(equipe) {
 }
 
 /* ==========================================
+   MONITOR DE ARMAZENAMENTO FIREBASE (1 GB)
+   ========================================== */
+function calcularBytesObjetoJSON(obj) {
+    if (obj === null || obj === undefined) return 0;
+    try {
+        const str = JSON.stringify(obj);
+        if (typeof TextEncoder !== 'undefined') {
+            return new TextEncoder().encode(str).length;
+        }
+        return unescape(encodeURIComponent(str)).length;
+    } catch (e) {
+        return 0;
+    }
+}
+
+function formatarBytesStorage(bytes) {
+    const b = Math.max(0, Number(bytes) || 0);
+    if (b < 1024) return `${b} B`;
+    if (b < 1024 * 1024) return `${(b / 1024).toFixed(2).replace('.', ',')} KB`;
+    if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(2).replace('.', ',')} MB`;
+    return `${(b / (1024 * 1024 * 1024)).toFixed(2).replace('.', ',')} GB`;
+}
+
+function formatarPercentualStorage(pct) {
+    return `${pct.toFixed(2).replace('.', ',')}%`;
+}
+
+function agendarAtualizacaoStorageAdmin() {
+    const painelAdm = document.getElementById('painelAdmin');
+    if (!painelAdm || painelAdm.style.display === 'none') return;
+
+    clearTimeout(timerDebounceStorage);
+    timerDebounceStorage = setTimeout(() => {
+        atualizarMonitorArmazenamentoFirebase();
+    }, 600);
+}
+
+async function atualizarMonitorArmazenamentoFirebase() {
+    const resumoEl = document.getElementById('resumoStorageTotal');
+    const segPonto = document.getElementById('segStoragePonto');
+    const segIA = document.getElementById('segStorageIA');
+    const segLivre = document.getElementById('segStorageLivre');
+    const legPonto = document.getElementById('legendaStoragePonto');
+    const legIA = document.getElementById('legendaStorageIA');
+    const legLivre = document.getElementById('legendaStorageLivre');
+    const btnRefresh = document.getElementById('btnAtualizarStorage');
+
+    if (!resumoEl) return;
+
+    if (btnRefresh) btnRefresh.disabled = true;
+    resumoEl.textContent = 'Calculando...';
+
+    let bytesPonto = 0;
+    let bytesIA = 0;
+
+    try {
+        // Lê a raiz do banco para separar nós do Sistema de Ponto vs nós da IA do HOLOC
+        const snapRaiz = await db.ref('/').once('value');
+        const dadosRaiz = snapRaiz.val() || {};
+
+        Object.entries(dadosRaiz).forEach(([chave, valor]) => {
+            const tamanhoNo = calcularBytesObjetoJSON({ [chave]: valor });
+            if (NOS_SISTEMA_PONTO.includes(chave)) {
+                bytesPonto += tamanhoNo;
+            } else {
+                bytesIA += tamanhoNo;
+            }
+        });
+    } catch (erroRaiz) {
+        // Fallback caso a leitura na raiz seja restrita pelas regras: soma os nós locais conhecidos
+        bytesPonto = calcularBytesObjetoJSON({
+            funcionarios: listaFuncionarios,
+            categorias: listaCategorias,
+            periodos: listaPeriodos,
+            configuracoes,
+            registros: listaRegistros,
+            eventos: { config: configEventoAtual, participantes: listaParticipantesEvento }
+        });
+
+        const nosIaConhecidos = ['groq_stats', 'ia_holoc', 'assistente', 'conversas', 'instagram_posts', 'knowledge_base'];
+        for (const noIa of nosIaConhecidos) {
+            try {
+                const snap = await db.ref(noIa).once('value');
+                if (snap.exists()) {
+                    bytesIA += calcularBytesObjetoJSON({ [noIa]: snap.val() });
+                }
+            } catch (_) {
+                // Ignora nó inacessível
+            }
+        }
+    } finally {
+        if (btnRefresh) btnRefresh.disabled = false;
+    }
+
+    const totalUsado = bytesPonto + bytesIA;
+    const bytesLivres = Math.max(0, COTA_FIREBASE_SPARK_BYTES - totalUsado);
+
+    const pctPonto = (bytesPonto / COTA_FIREBASE_SPARK_BYTES) * 100;
+    const pctIA = (bytesIA / COTA_FIREBASE_SPARK_BYTES) * 100;
+    const pctLivre = Math.max(0, 100 - pctPonto - pctIA);
+
+    // Largura mínima visual de 1.5% quando há dados para que o segmento apareça claramente
+    const larguraPonto = bytesPonto > 0 ? Math.max(1.5, Math.min(97, pctPonto)) : 0;
+    const larguraIA = bytesIA > 0 ? Math.max(1.5, Math.min(97 - larguraPonto, pctIA)) : 0;
+    const larguraLivre = Math.max(0, 100 - larguraPonto - larguraIA);
+
+    if (segPonto) segPonto.style.width = `${larguraPonto}%`;
+    if (segIA) segIA.style.width = `${larguraIA}%`;
+    if (segLivre) segLivre.style.width = `${larguraLivre}%`;
+
+    if (resumoEl) {
+        resumoEl.textContent = `${formatarBytesStorage(totalUsado)} / 1,00 GB (${formatarPercentualStorage(pctPonto + pctIA)})`;
+    }
+    if (legPonto) {
+        legPonto.textContent = `Sistema de Ponto: ${formatarBytesStorage(bytesPonto)} (${formatarPercentualStorage(pctPonto)})`;
+    }
+    if (legIA) {
+        legIA.textContent = `IA do HOLOC: ${formatarBytesStorage(bytesIA)} (${formatarPercentualStorage(pctIA)})`;
+    }
+    if (legLivre) {
+        legLivre.textContent = `Disponível: ${formatarBytesStorage(bytesLivres)} (${formatarPercentualStorage(pctLivre)})`;
+    }
+}
+
+/* ==========================================
    NAVEGAÇÃO ENTRE ABAS PRINCIPAIS
    ========================================== */
 function alternarAbaPrincipal(aba) {
@@ -203,6 +340,7 @@ function iniciarListenersFirebase() {
         }
 
         atualizarCamposConfigAdmin();
+        agendarAtualizacaoStorageAdmin();
     });
 
     dbCategorias.on('value', snapshot => {
@@ -218,6 +356,7 @@ function iniciarListenersFirebase() {
         atualizarSelectsCategorias();
         renderizarCategoriasAdmin();
         atualizarTudoInterface();
+        agendarAtualizacaoStorageAdmin();
     });
 
     dbPeriodos.on('value', snapshot => {
@@ -237,6 +376,7 @@ function iniciarListenersFirebase() {
         atualizarSelectsPeriodos();
         renderizarPeriodosAdmin();
         atualizarTudoInterface();
+        agendarAtualizacaoStorageAdmin();
     });
 
     dbFuncionarios.on('value', snapshot => {
@@ -253,6 +393,7 @@ function iniciarListenersFirebase() {
         atualizarSelectsFuncionariosAdmin();
         renderizarTabelasPessoasAdmin();
         atualizarTudoInterface();
+        agendarAtualizacaoStorageAdmin();
     });
 
     dbRegistros.on('value', snapshot => {
@@ -274,6 +415,7 @@ function iniciarListenersFirebase() {
 
         atualizarSelectDatasHistorico();
         atualizarTudoInterface();
+        agendarAtualizacaoStorageAdmin();
     });
 
     dbEventosConfig.on('value', snapshot => {
@@ -284,6 +426,7 @@ function iniciarListenersFirebase() {
             arteUrl: val.arteUrl || ''
         };
         aplicarConfigEventoNaInterface();
+        agendarAtualizacaoStorageAdmin();
     });
 
     dbEventosParticipantes.on('value', snapshot => {
@@ -298,6 +441,7 @@ function iniciarListenersFirebase() {
         })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 
         renderizarListaEvento();
+        agendarAtualizacaoStorageAdmin();
     });
 }
 
@@ -322,7 +466,6 @@ function obterRegistrosFiltradosPorPeriodo(periodoId) {
 
     const periodoAlvo = listaPeriodos[idx];
     const dataInicio = periodoAlvo.inicio || '0000-00-00';
-    // Como listaPeriodos está ordenada do mais recente para o mais antigo, idx - 1 é o período seguinte
     const periodoSeguinte = idx > 0 ? listaPeriodos[idx - 1] : null;
     const dataFimExclusiva = periodoSeguinte ? periodoSeguinte.inicio : '9999-12-31';
 
@@ -491,7 +634,7 @@ function montarItemLateralHTML(membro, mapaMinutos, presentesAgoraSet) {
         <li class="${online ? 'ativo-agora' : ''}">
             <div class="nome-wrap">
                 ${online ? '<span class="dot-online" title="Presente no HOLOC agora"></span>' : ''}
-                ${isBolsista ? '<span class="selo-bolsista-ico" title="Bolsista">★</span>' : ''}
+                ${isBolsista ? `<span class="selo-bolsista-ico" title="Bolsista">${SVG_ESTRELA}</span>` : ''}
                 <span class="nome" title="${escaparHTML(membro.nome)}">${escaparHTML(membro.nome)}</span>
             </div>
             <span class="horas">${formatarMinutosHoras(totalMin)}</span>
@@ -521,10 +664,13 @@ function atualizarDropdownNomes() {
         }
         return lista.map(p => {
             const sel = p.nome === selecionadoAtual ? 'selecionado' : '';
-            const estrela = p.vinculo === 'bolsista' ? '★ ' : '';
+            const seloBolsista = p.vinculo === 'bolsista'
+                ? `<span class="selo-bolsista-ico" title="Bolsista">${SVG_ESTRELA}</span>`
+                : '';
             return `
                 <button type="button" class="opcao-nome-btn ${classe} ${sel}" data-nome="${escaparHTML(p.nome)}">
-                    <span class="nome-opt-texto">${estrela}${escaparHTML(p.nome)}</span>
+                    ${seloBolsista}
+                    <span class="nome-opt-texto">${escaparHTML(p.nome)}</span>
                 </button>
             `;
         }).join('');
@@ -578,13 +724,15 @@ function selecionarNomeDropdown(nome) {
 
     if (textoEl && pessoa) {
         const classe = obterClasseEquipe(pessoa.equipe);
-        textoEl.textContent = `${pessoa.vinculo === 'bolsista' ? '★ ' : ''}${pessoa.nome}`;
+        textoEl.textContent = pessoa.nome;
         textoEl.className = `seletor-nome-texto cor-${classe}`;
     }
 
     if (tagEl && pessoa) {
         const classe = obterClasseEquipe(pessoa.equipe);
-        tagEl.textContent = pessoa.equipe;
+        tagEl.textContent = pessoa.vinculo === 'bolsista'
+            ? `${pessoa.equipe} • Bolsista`
+            : pessoa.equipe;
         tagEl.className = `seletor-nome-tag-equipe tag-${classe}`;
         tagEl.style.display = 'inline-block';
     }
@@ -694,7 +842,7 @@ async function registrarPonto(tipo) {
         return;
     }
 
-    exibirFeedbackPonto('📡 Verificando localização GPS no HOLOC...', 'radar-gps');
+    exibirFeedbackPonto('Verificando localização GPS no HOLOC...', 'radar-gps');
 
     try {
         const coords = await obterPosicaoGPS();
@@ -746,11 +894,10 @@ async function processarRegistroPonto(nome, tipo) {
         });
 
         document.getElementById('senhaPonto').value = '';
-        exibirFeedbackPonto(`✅ Entrada registrada para ${nome} às ${hora}.`, 'sucesso');
+        exibirFeedbackPonto(`Entrada registrada para ${nome} às ${hora}.`, 'sucesso');
         return;
     }
 
-    // Tipo === 'Saída'
     if (registroAbertoHoje) {
         const minutos = calcularMinutos(registroAbertoHoje.entrada, hora);
         await dbRegistros.child(registroAbertoHoje.id).update({
@@ -760,7 +907,7 @@ async function processarRegistroPonto(nome, tipo) {
 
         document.getElementById('senhaPonto').value = '';
         exibirFeedbackPonto(
-            `✅ Saída registrada para ${nome} às ${hora} (Duração: ${formatarMinutosHoras(minutos)}).`,
+            `Saída registrada para ${nome} às ${hora} (Duração: ${formatarMinutosHoras(minutos)}).`,
             'sucesso'
         );
         return;
@@ -805,9 +952,9 @@ async function confirmarSaidaSemEntrada() {
     });
 
     document.getElementById('senhaPonto').value = '';
-    exibirFeedbackPonto(`✅ Saída registrada para ${nome} às ${hora}.`, 'sucesso');
+    exibirFeedbackPonto(`Saída registrada para ${nome} às ${hora}.`, 'sucesso');
     exibirAvisoEsquecimento(
-        `⚠️ <strong>Saída sem entrada registrada:</strong> foram creditados <strong>${minCredito} minutos</strong> para ${escaparHTML(nome)}. Lembre-se de registrar a entrada ao chegar ao HOLOC.`
+        `<strong>Saída sem entrada registrada:</strong> foram creditados <strong>${minCredito} minutos</strong> para ${escaparHTML(nome)}. Lembre-se de registrar a entrada ao chegar ao HOLOC.`
     );
 }
 
@@ -1211,7 +1358,7 @@ function renderizarListaEvento() {
             <div>
                 ${p.presente
                     ? `<div class="status-credenciado-wrap">
-                           <span class="tag-credenciado-ok">✔ Credenciado às ${escaparHTML(p.horaCheckin)}</span>
+                           <span class="tag-credenciado-ok btn-texto-ico">${SVG_CHECK} <span>Credenciado às ${escaparHTML(p.horaCheckin)}</span></span>
                            <button type="button" class="btn-desfazer-checkin" onclick="desfazerCheckinEvento('${p.id}')">Desfazer</button>
                        </div>`
                     : `<button type="button" class="btn-acao-checkin" onclick="credenciarParticipanteEvento('${p.id}')">Credenciar</button>`
@@ -1326,6 +1473,7 @@ function exibirPainelAdmin(user) {
     }
 
     atualizarTudoInterface();
+    atualizarMonitorArmazenamentoFirebase();
     iniciarMonitorInatividadeAdmin();
 }
 
@@ -1388,7 +1536,7 @@ function calcularMetasPorVinculo(vinculo) {
 function obterSemanasDoMes(mesAno) {
     const [anoStr, mesStr] = (mesAno || obterDataHoraFortaleza().mesAno).split('-');
     const ano = Number(anoStr);
-    const mes = Number(mesStr); // 1..12
+    const mes = Number(mesStr);
     const ultimoDia = new Date(ano, mes, 0).getDate();
 
     const semanas = [];
@@ -1396,7 +1544,7 @@ function obterSemanasDoMes(mesAno) {
 
     for (let dia = 1; dia <= ultimoDia; dia++) {
         const dataObj = new Date(ano, mes - 1, dia);
-        const diaSemana = dataObj.getDay(); // 0=Dom..6=Sab
+        const diaSemana = dataObj.getDay();
         const iso = `${anoStr}-${mesStr}-${String(dia).padStart(2, '0')}`;
 
         if (dia > 1 && diaSemana === 1) {
@@ -1566,7 +1714,7 @@ function atualizarRendimentoIndividual() {
                         <div class="item-integrante-esq">
                             <span class="item-integrante-nome">${escaparHTML(pessoa.nome)}</span>
                             <span class="tag-vinculo-limpa ${isBolsista ? 'bolsista' : 'voluntario'}">
-                                ${isBolsista ? '★ Bolsista' : 'Voluntário'}
+                                ${isBolsista ? `${SVG_ESTRELA} <span>Bolsista</span>` : '<span>Voluntário</span>'}
                             </span>
                             <span class="seletor-nome-tag-equipe tag-${obterClasseEquipe(pessoa.equipe)}">${escaparHTML(pessoa.equipe)}</span>
                         </div>
@@ -1576,7 +1724,7 @@ function atualizarRendimentoIndividual() {
                                 <span class="ponto-status"></span>
                                 ${dados.statusTexto}
                             </span>
-                            <span class="seta-abrir-foco" aria-hidden="true">→</span>
+                            <span class="seta-abrir-foco" aria-hidden="true">${SVG_SETA_DIREITA}</span>
                         </div>
                     </div>
                 `;
@@ -1585,7 +1733,6 @@ function atualizarRendimentoIndividual() {
     `;
 }
 
-// Delegação de clique seguro para abrir painel de foco (suporta nomes com apóstrofo)
 document.addEventListener('click', e => {
     const cardIntegrante = e.target.closest('.item-integrante-rendimento');
     if (cardIntegrante && cardIntegrante.dataset.nome) {
@@ -1637,7 +1784,6 @@ function renderizarPainelFocoIntegrante(nome, mesAno) {
     const [anoStr, mesStr] = mesAno.split('-');
     const hojeISO = obterDataHoraFortaleza().iso;
 
-    // Gráfico de barras por semana
     const maxMinutosBarra = Math.max(
         dados.metas.minutosSemanais * 1.2,
         ...dados.semanas.map(s => s.minutos),
@@ -1662,7 +1808,6 @@ function renderizarPainelFocoIntegrante(nome, mesAno) {
         <span class="grafico-eixo-label ${s.atingiu ? 'destaque' : ''}">Sem ${s.numero}</span>
     `).join('');
 
-    // Calendário mensal
     const primeiroDiaSemana = new Date(Number(anoStr), Number(mesStr) - 1, 1).getDay();
     const totalDiasMes = new Date(Number(anoStr), Number(mesStr), 0).getDate();
     const celulasCal = [];
@@ -1687,15 +1832,18 @@ function renderizarPainelFocoIntegrante(nome, mesAno) {
 
     container.innerHTML = `
         <div class="foco-header-bar">
-            <button type="button" class="btn-voltar-lista-rendimento" onclick="fecharFocoIntegrante()">← Voltar à lista geral</button>
+            <button type="button" class="btn-voltar-lista-rendimento" onclick="fecharFocoIntegrante()">
+                ${SVG_SETA_ESQUERDA}
+                <span>Voltar à lista geral</span>
+            </button>
             <div class="foco-pessoa-info">
                 <span class="foco-pessoa-nome">${escaparHTML(pessoa.nome)}</span>
                 <span class="foco-pill-meta">${escaparHTML(pessoa.equipe)}</span>
                 <span class="foco-pill-meta">${escaparHTML(dados.metas.rotulo)}</span>
                 <div class="foco-seletor-mes">
-                    <button type="button" class="btn-nav-mes" onclick="navegarMesFoco(-1)" title="Mês anterior">◀</button>
+                    <button type="button" class="btn-nav-mes" onclick="navegarMesFoco(-1)" title="Mês anterior">${SVG_SETA_ESQUERDA}</button>
                     <span class="foco-pill-meta">${mesStr}/${anoStr}</span>
-                    <button type="button" class="btn-nav-mes" onclick="navegarMesFoco(1)" title="Próximo mês">▶</button>
+                    <button type="button" class="btn-nav-mes" onclick="navegarMesFoco(1)" title="Próximo mês">${SVG_SETA_DIREITA}</button>
                 </div>
             </div>
         </div>
@@ -1784,7 +1932,8 @@ function renderizarPainelFocoIntegrante(nome, mesAno) {
 
         <div class="foco-acoes-extras">
             <button type="button" class="btn-foco-secundario" onclick="toggleDetalheFoco('boxRegistrosFoco', this)">
-                📋 Ver Registros do Mês (${dados.regsMes.length})
+                ${SVG_LISTA}
+                <span>Ver Registros do Mês (${dados.regsMes.length})</span>
             </button>
         </div>
 
@@ -1933,7 +2082,7 @@ function renderizarCategoriasAdmin() {
             <span class="tag-cat">
                 <strong>${escaparHTML(cat)}</strong>
                 <span class="badge-qtd">${qtd}</span>
-                ${!protegido ? `<button type="button" onclick="excluirCategoria('${escaparHTML(cat).replace(/'/g, "\\'")}')">✕</button>` : ''}
+                ${!protegido ? `<button type="button" aria-label="Remover categoria ${escaparHTML(cat)}" onclick="excluirCategoria('${escaparHTML(cat).replace(/'/g, "\\'")}')">${SVG_FECHAR}</button>` : ''}
             </span>
         `;
     }).join('');
@@ -2018,14 +2167,14 @@ function renderizarTabelasPessoasAdmin() {
                         </td>
                         <td>
                             <select id="editVinculo_${p.id}">
-                                <option value="bolsista" ${p.vinculo === 'bolsista' ? 'selected' : ''}>★ Bolsista</option>
+                                <option value="bolsista" ${p.vinculo === 'bolsista' ? 'selected' : ''}>Bolsista</option>
                                 <option value="voluntario" ${p.vinculo !== 'bolsista' ? 'selected' : ''}>Voluntário</option>
                             </select>
                         </td>
                         <td>
-                            <button type="button" class="btn-edit" onclick="salvarEdicaoPessoa('${p.id}')" title="Salvar alterações">💾</button>
-                            <button type="button" class="btn-archive" onclick="arquivarPessoa('${p.id}', true)" title="Arquivar integrante">📦</button>
-                            <button type="button" class="btn-del" onclick="excluirPessoa('${p.id}')" title="Excluir">🗑️</button>
+                            <button type="button" class="btn-edit" onclick="salvarEdicaoPessoa('${p.id}')" title="Salvar alterações" aria-label="Salvar alterações">${SVG_SALVAR}</button>
+                            <button type="button" class="btn-archive" onclick="arquivarPessoa('${p.id}', true)" title="Arquivar integrante" aria-label="Arquivar integrante">${SVG_ARQUIVAR}</button>
+                            <button type="button" class="btn-del" onclick="excluirPessoa('${p.id}')" title="Excluir integrante" aria-label="Excluir integrante">${SVG_LIXEIRA}</button>
                         </td>
                     </tr>
                 `;
@@ -2043,7 +2192,7 @@ function renderizarTabelasPessoasAdmin() {
                         ${escaparHTML(p.nome)} <span class="badge-arquivado">Arquivado</span>
                     </td>
                     <td>${escaparHTML(p.equipe)}</td>
-                    <td>${p.vinculo === 'bolsista' ? '★ Bolsista' : 'Voluntário'}</td>
+                    <td>${p.vinculo === 'bolsista' ? 'Bolsista' : 'Voluntário'}</td>
                     <td>
                         <button type="button" class="btn-reativar" onclick="arquivarPessoa('${p.id}', false)">Reativar</button>
                         <button type="button" class="btn-del" onclick="excluirPessoa('${p.id}')">Excluir</button>
@@ -2116,7 +2265,7 @@ function atualizarTabelaAdmin() {
             <td class="hora">${escaparHTML(r.entrada || '--:--')}</td>
             <td class="hora">${r.saida ? escaparHTML(r.saida) : '<span style="color:#f59e0b;">Em aberto</span>'}</td>
             <td>
-                <button type="button" class="btn-del" onclick="excluirRegistro('${r.id}')">✕</button>
+                <button type="button" class="btn-del" aria-label="Excluir registro" title="Excluir registro" onclick="excluirRegistro('${r.id}')">${SVG_FECHAR}</button>
             </td>
         </tr>
     `).join('');
@@ -2258,7 +2407,7 @@ async function testarLocalizacaoAdmin() {
 
     box.style.display = 'block';
     box.className = 'resultado-teste-gps carregando';
-    box.textContent = '📡 Obtendo coordenadas GPS deste aparelho...';
+    box.textContent = 'Obtendo coordenadas GPS deste aparelho...';
 
     try {
         const coords = await obterPosicaoGPS();
@@ -2272,13 +2421,13 @@ async function testarLocalizacaoAdmin() {
 
         box.className = `resultado-teste-gps ${dentro ? 'dentro' : 'fora'}`;
         box.innerHTML = `
-            <strong>${dentro ? '✅ Dentro da área permitida' : '❌ Fora do raio configurado'}</strong><br>
+            <strong>${dentro ? 'Dentro da área permitida' : 'Fora do raio configurado'}</strong><br>
             Coordenadas atuais: <code>${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}</code> (precisão: ±${Math.round(coords.accuracy)}m)<br>
             Distância até a base HOLOC: <strong>${Math.round(distancia)}m</strong> (limite: ${configuracoes.raioMetros}m)
         `;
     } catch (err) {
         box.className = 'resultado-teste-gps fora';
-        box.textContent = '❌ Não foi possível acessar o GPS deste dispositivo.';
+        box.textContent = 'Não foi possível acessar o GPS deste dispositivo.';
     }
 }
 
