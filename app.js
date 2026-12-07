@@ -21,6 +21,8 @@ const dbRegistros = db.ref('registros');
 const dbConfig = db.ref('configuracoes');
 const dbCategorias = db.ref('categorias');
 const dbPeriodos = db.ref('periodos');
+const dbEventosConfig = db.ref('eventos/config');
+const dbEventosParticipantes = db.ref('eventos/participantes');
 
 const ADMIN_UID_AUTORIZADO = 'HpXAqgOMXUeXoGl5005DO2Tmzbv2';
 const FUSO_HORARIO_OFICIAL = 'America/Fortaleza';
@@ -38,6 +40,15 @@ let integranteFocadoRendimento = null;
 let mostrarSemanasFoco = false;
 let mostrarBatidasFoco = false;
 let urlNomeAplicado = false;
+
+// Estado do Módulo de Credenciamento de Eventos
+let configEventoAtual = {
+    titulo: 'Credenciamento de Eventos HOLOC',
+    subtitulo: 'Recepção e Controle de Presença (Sem restrição de GPS)',
+    arteUrl: ''
+};
+let listaParticipantesEvento = [];
+let filtroStatusEvento = 'todos';
 
 const categoriasPadrao = [
     "Equipe de Pesquisa",
@@ -516,6 +527,9 @@ dbConfig.on('value', (snapshot) => {
         document.getElementById('inputRaioMetrosAdmin').value = RAIO_PERMITIDO_ATUAL;
         document.getElementById('senhaPonto').placeholder = DICA_SENHA_ATUAL;
 
+        const inputSenhaEv = document.getElementById('senhaEventoInput');
+        if (inputSenhaEv) inputSenhaEv.placeholder = DICA_SENHA_ATUAL;
+
         const badgeRaio = document.getElementById('badgeRaioAdmin');
         if (badgeRaio) badgeRaio.textContent = `Raio: ${RAIO_PERMITIDO_ATUAL}m`;
         const badgeTempo = document.getElementById('badgeTempoEsquecimentoAdmin');
@@ -528,6 +542,7 @@ dbConfig.on('value', (snapshot) => {
             raioMetros: RAIO_PERMITIDO_ATUAL
         });
     }
+    restaurarSessaoEvento();
 });
 
 dbPeriodos.on('value', (snapshot) => {
@@ -645,6 +660,57 @@ dbRegistros.on('value', (snapshot) => {
         atualizarRendimentoIndividual();
     }
 });
+
+dbEventosConfig.on('value', (snapshot) => {
+    const data = snapshot.val();
+    if (data) {
+        configEventoAtual = {
+            titulo: data.titulo || 'Credenciamento de Eventos HOLOC',
+            subtitulo: data.subtitulo || 'Recepção e Controle de Presença (Sem restrição de GPS)',
+            arteUrl: data.arteUrl || ''
+        };
+    }
+    aplicarVisualConfigEvento();
+});
+
+dbEventosParticipantes.on('value', (snapshot) => {
+    const data = snapshot.val();
+    listaParticipantesEvento = [];
+    if (data) {
+        for (const id in data) {
+            if (data[id] && data[id].nome) {
+                listaParticipantesEvento.push({ id, ...data[id] });
+            }
+        }
+    }
+    renderizarListaEvento();
+});
+
+// ==========================================
+// NAVEGAÇÃO ENTRE ABAS PRINCIPAIS (PONTO / EVENTOS)
+// ==========================================
+function alternarAbaPrincipal(aba) {
+    const abaPonto = document.getElementById('conteudoAbaPonto');
+    const abaEventos = document.getElementById('conteudoAbaEventos');
+    const btnPonto = document.getElementById('tabBtnPonto');
+    const btnEventos = document.getElementById('tabBtnEventos');
+
+    if (!abaPonto || !abaEventos) return;
+
+    if (aba === 'eventos') {
+        abaPonto.style.display = 'none';
+        abaEventos.style.display = 'block';
+        if (btnPonto) btnPonto.classList.remove('ativa');
+        if (btnEventos) btnEventos.classList.add('ativa');
+        restaurarSessaoEvento();
+        renderizarListaEvento();
+    } else {
+        abaEventos.style.display = 'none';
+        abaPonto.style.display = 'block';
+        if (btnEventos) btnEventos.classList.remove('ativa');
+        if (btnPonto) btnPonto.classList.add('ativa');
+    }
+}
 
 // ==========================================
 // CONTROLE DO SELETOR LADO A LADO + MOVIMENTO DAS LISTAS LATERAIS
@@ -799,7 +865,7 @@ function limparFiltrosHistorico() {
 }
 
 // ==========================================
-// AUTO-SELEÇÃO VIA URL (?nome=...) DA IA DO HOLOC
+// AUTO-SELEÇÃO VIA URL (?nome=... / ?aba=eventos) DA IA DO HOLOC
 // ==========================================
 function aplicarParametroNomeURL() {
     if (urlNomeAplicado || listaFuncionarios.length === 0) return;
@@ -818,6 +884,13 @@ function aplicarParametroNomeURL() {
     }
     urlNomeAplicado = true;
 }
+
+(function verificarParametroAbaURL() {
+    const params = new URLSearchParams(window.location.search);
+    if ((params.get('aba') || '').toLowerCase() === 'eventos') {
+        alternarAbaPrincipal('eventos');
+    }
+})();
 
 // ==========================================
 // PRESENÇA AO VIVO & LEMBRETE DE SAÍDA PENDENTE
@@ -1075,8 +1148,8 @@ function calcularMinutosManhaTarde(entrada, saida) {
     const [h2, m2] = saida.split(':').map(Number);
     const minEnt = (h1 * 60) + (m1 || 0);
     const minSai = (h2 * 60) + (m2 || 0);
-    const MEIO_DIA = 12 * 60; // 720 min
-    const FIM_DIA = 24 * 60;  // 1440 min
+    const MEIO_DIA = 12 * 60;
+    const FIM_DIA = 24 * 60;
 
     if (minSai >= minEnt) {
         const manha = Math.max(0, Math.min(minSai, MEIO_DIA) - Math.max(minEnt, 0));
@@ -1084,7 +1157,6 @@ function calcularMinutosManhaTarde(entrada, saida) {
         return { manha, tarde };
     }
 
-    // Caso atravesse meia-noite
     const manha1 = Math.max(0, MEIO_DIA - minEnt);
     const tarde1 = FIM_DIA - Math.max(minEnt, MEIO_DIA);
     const manha2 = Math.min(minSai, MEIO_DIA);
@@ -1806,7 +1878,6 @@ function atualizarRendimentoIndividual() {
         })
         .sort((a, b) => a.nome.localeCompare(b.nome, 'pt', { sensitivity: 'base' }));
 
-    // MODO FOCO: apenas o integrante clicado aparece
     if (integranteFocadoRendimento) {
         const pessoa = todosAtivos.find(p => p.nome === integranteFocadoRendimento);
         if (!pessoa) {
@@ -1821,7 +1892,6 @@ function atualizarRendimentoIndividual() {
         }
     }
 
-    // MODO LISTA LIMPA: apenas nomes + status
     if (barraFiltros) barraFiltros.style.display = 'grid';
     if (resumoGeral) resumoGeral.style.display = 'grid';
 
@@ -1942,7 +2012,6 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
     const [anoStr, mesStr] = mesSel.split('-');
     const mesEmCurso = mesSel >= hojeISO.slice(0, 7);
 
-    // Registros da pessoa no mês selecionado
     const regsMes = registros
         .filter(r => normalizarNome(r.nome) === pessoa.nome && (parseDataRegistroParaISO(r.data) || '').startsWith(mesSel))
         .map(r => ({
@@ -1952,7 +2021,6 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
         }))
         .sort((a, b) => (a.iso || '').localeCompare(b.iso || ''));
 
-    // Mapa por dia ISO
     const mapaDia = {};
     regsMes.forEach(r => {
         if (!r.iso) return;
@@ -1961,7 +2029,6 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
         mapaDia[r.iso].regs.push(r);
     });
 
-    // Cálculos semanais e mensais (turno padrão = 3h / 180 min)
     let metaDiasMes = 0;
     let diasValidosMes = 0;
     let diasPresentesMes = 0;
@@ -2022,7 +2089,6 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
         statusTexto = 'Em andamento';
     }
 
-    // 1. Média de chegada e saída (baseada na última semana vs mês)
     const seteDiasAtrasDate = new Date(hojeISO + 'T12:00:00-03:00');
     seteDiasAtrasDate.setDate(seteDiasAtrasDate.getDate() - 6);
     const seteDiasAtrasISO = obterDataHoraFortaleza(seteDiasAtrasDate).dataISO;
@@ -2055,7 +2121,6 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
         ? minutosDoDiaParaHora(entradasMes.reduce((a, b) => a + b, 0) / entradasMes.length)
         : '--:--';
 
-    // 2. Frequência por dia da semana (Seg a Sáb + Dom se houver)
     const nomesDiasCurtos = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
     const nomesDiasCompletos = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
     const statsDiaSemana = [0, 1, 2, 3, 4, 5, 6].map(dow => ({
@@ -2077,13 +2142,12 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
 
     const diasExibirGrafico = statsDiaSemana[0].minutos > 0
         ? statsDiaSemana
-        : statsDiaSemana.slice(1); // Seg a Sáb
+        : statsDiaSemana.slice(1);
 
     const diaMaisFrequenteObj = [...statsDiaSemana]
         .filter(d => d.idas > 0)
         .sort((a, b) => (b.idas - a.idas) || (b.minutos - a.minutos))[0] || null;
 
-    // 3. Saldo proporcional e Projeção de fechamento
     const saldoMinutos = minutosMes - metaMinEsperadaAteHoje;
     const saldoTexto = saldoMinutos >= 0
         ? `+${formatarHorasLimpo(saldoMinutos)} acima do esperado`
@@ -2093,7 +2157,6 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
     const projecaoMin = Math.round((minutosMes / semanasDecorridas) * semanasMes.length);
     const mediaMinPorDia = diasPresentesMes > 0 ? Math.round(minutosMes / diasPresentesMes) : 0;
 
-    // 4. Turnos Manhã vs Tarde (proporcional aos minutos trabalhados antes/depois de 12h), Maior/Menor turno, Último ponto, Origem
     let minManhaTotal = 0;
     let minTardeTotal = 0;
     let qtdManhaEntrada = 0;
@@ -2163,7 +2226,6 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
         }
     }
 
-    // Render dos Gráficos
     const maxMinDiaSemana = Math.max(...diasExibirGrafico.map(d => d.minutos), 60);
     const barrasDiasHtml = diasExibirGrafico.map(d => {
         const alturaPx = d.minutos > 0 ? Math.max(8, Math.round((d.minutos / maxMinDiaSemana) * 96)) : 2;
@@ -2206,7 +2268,6 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
         return `<span class="grafico-eixo-label ${ehAtual ? 'destaque' : ''}">S${s.numero}</span>`;
     }).join('');
 
-    // Render do Mini-Calendário Heatmap do Mês
     const anoNum = Number(anoStr);
     const mesNum = Number(mesStr);
     const primeiroDiaSemana = new Date(anoNum, mesNum - 1, 1).getDay();
@@ -2230,7 +2291,6 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
         celulasCalHtml += `<div class="celula-dia-cal ${classeCor}${classeHoje}" title="${escaparHTML(tooltip)}">${dia}</div>`;
     }
 
-    // Cards detalhados das semanas (dentro do botão "Ver semanas")
     const cardsSemanasHtml = detalhesSemanas.map(s => {
         const corSem = s.semCumprida ? '#6ee7b7' : (s.semFuturaOuAtual ? '#fcd34d' : '#fca5a5');
         const dotCor = s.semCumprida ? '#10b981' : (s.semFuturaOuAtual ? '#f59e0b' : '#ef4444');
@@ -2253,7 +2313,6 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
         `;
     }).join('');
 
-    // Extrato individual das batidas do mês (dentro do botão "Ver batidas do mês")
     let extratoBatidasHtml = '';
     if (regsMes.length === 0) {
         extratoBatidasHtml = `<div class="vazio" style="padding: 12px;">Nenhum ponto registrado em ${mesStr}/${anoStr}.</div>`;
@@ -3133,4 +3192,375 @@ async function exportarExcelFormatado() {
     const hojeArq = obterDataHoraFortaleza().dataBR.replace(/\//g, '-');
     const buffer = await workbook.xlsx.writeBuffer();
     saveAs(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Frequencia_HOLOC_${hojeArq}.xlsx`);
+}
+
+// ==========================================
+// MÓDULO DE CREDENCIAMENTO DE EVENTOS (SEM GPS)
+// ==========================================
+function aoDigitarSenhaEvento() {
+    const input = document.getElementById('senhaEventoInput');
+    if (!input) return;
+    if (input.value === SENHA_PONTO_ATUAL) {
+        sessionStorage.setItem('holoc_evento_senha_ok', SENHA_PONTO_ATUAL);
+    }
+}
+
+function restaurarSessaoEvento() {
+    const input = document.getElementById('senhaEventoInput');
+    const salva = sessionStorage.getItem('holoc_evento_senha_ok');
+    if (input && salva === SENHA_PONTO_ATUAL && !input.value) {
+        input.value = SENHA_PONTO_ATUAL;
+    }
+}
+
+function verificarAcessoEvento() {
+    if (ehAdminAutenticado()) return true;
+    const input = document.getElementById('senhaEventoInput');
+    const digitada = input ? input.value : '';
+    if (digitada === SENHA_PONTO_ATUAL) {
+        sessionStorage.setItem('holoc_evento_senha_ok', SENHA_PONTO_ATUAL);
+        return true;
+    }
+    alert(`🔒 Digite a senha da recepção (mesma senha do Ponto: "${DICA_SENHA_ATUAL}") para realizar esta ação.`);
+    if (input) input.focus();
+    return false;
+}
+
+function aplicarVisualConfigEvento() {
+    const tituloEl = document.getElementById('tituloEventoExibido');
+    const subtituloEl = document.getElementById('subtituloEventoExibido');
+    const wrapperBanner = document.getElementById('wrapperBannerEvento');
+    const imgBanner = document.getElementById('bannerEventoImg');
+
+    if (tituloEl) tituloEl.textContent = configEventoAtual.titulo;
+    if (subtituloEl) subtituloEl.textContent = configEventoAtual.subtitulo;
+
+    if (wrapperBanner && imgBanner) {
+        if (configEventoAtual.arteUrl) {
+            imgBanner.src = configEventoAtual.arteUrl;
+            wrapperBanner.style.display = 'block';
+        } else {
+            imgBanner.src = '';
+            wrapperBanner.style.display = 'none';
+        }
+    }
+
+    const inTit = document.getElementById('inputTituloEventoAdmin');
+    const inSub = document.getElementById('inputSubtituloEventoAdmin');
+    const inUrl = document.getElementById('inputArteUrlEventoAdmin');
+    if (inTit) inTit.value = configEventoAtual.titulo;
+    if (inSub) inSub.value = configEventoAtual.subtitulo;
+    if (inUrl) inUrl.value = configEventoAtual.arteUrl;
+}
+
+function togglePainelEngrenagemEvento() {
+    const painel = document.getElementById('painelEngrenagemEvento');
+    if (!painel) return;
+    const vaiAbrir = painel.style.display === 'none';
+    if (vaiAbrir && !verificarAcessoEvento()) return;
+    painel.style.display = vaiAbrir ? 'block' : 'none';
+}
+
+function carregarArquivoArteEvento(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+            const canvas = document.createElement('canvas');
+            const maxLargura = 1100;
+            const escala = img.width > maxLargura ? (maxLargura / img.width) : 1;
+            canvas.width = Math.round(img.width * escala);
+            canvas.height = Math.round(img.height * escala);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            const dataUrlComprimida = canvas.toDataURL('image/jpeg', 0.8);
+            const inUrl = document.getElementById('inputArteUrlEventoAdmin');
+            if (inUrl) inUrl.value = dataUrlComprimida;
+            alert('✅ Imagem carregada! Clique em "Salvar Arte e Informações" para aplicar.');
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function salvarConfiguracaoEvento() {
+    if (!verificarAcessoEvento()) return;
+
+    const titulo = normalizarNome(document.getElementById('inputTituloEventoAdmin').value) || 'Credenciamento de Eventos HOLOC';
+    const subtitulo = normalizarNome(document.getElementById('inputSubtituloEventoAdmin').value) || 'Recepção e Controle de Presença (Sem restrição de GPS)';
+    const arteUrl = (document.getElementById('inputArteUrlEventoAdmin').value || '').trim();
+
+    dbEventosConfig.set({
+        titulo,
+        subtitulo,
+        arteUrl,
+        atualizadoEm: Date.now()
+    }).then(() => {
+        alert('✅ Arte e dados do evento atualizados com sucesso!');
+    }).catch(err => alert('❌ Erro ao salvar configuração do evento: ' + err.message));
+}
+
+function normalizarTextoBusca(str) {
+    return normalizarNome(str)
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+}
+
+function mudarFiltroStatusEvento(novoFiltro, btnEl) {
+    filtroStatusEvento = novoFiltro;
+    document.querySelectorAll('.pill-filtro-evento').forEach(b => b.classList.remove('ativo'));
+    if (btnEl) btnEl.classList.add('ativo');
+    renderizarListaEvento();
+}
+
+function limparBuscaEvento() {
+    const input = document.getElementById('buscaParticipanteEvento');
+    if (input) input.value = '';
+    renderizarListaEvento();
+}
+
+function renderizarListaEvento() {
+    const container = document.getElementById('listaParticipantesEvento');
+    const kpiTotal = document.getElementById('kpiEventoTotal');
+    const kpiPres = document.getElementById('kpiEventoPresentes');
+    const kpiPend = document.getElementById('kpiEventoPendentes');
+    const inputBusca = document.getElementById('buscaParticipanteEvento');
+    const btnLimpar = document.getElementById('btnLimparBuscaEvento');
+
+    const total = listaParticipantesEvento.length;
+    const presentes = listaParticipantesEvento.filter(p => !!p.presente).length;
+    const pendentes = total - presentes;
+
+    if (kpiTotal) kpiTotal.textContent = total;
+    if (kpiPres) kpiPres.textContent = presentes;
+    if (kpiPend) kpiPend.textContent = pendentes;
+
+    if (!container) return;
+
+    const termo = normalizarTextoBusca(inputBusca ? inputBusca.value : '');
+    if (btnLimpar) btnLimpar.style.display = termo ? 'block' : 'none';
+
+    const filtrados = listaParticipantesEvento
+        .filter(p => {
+            if (filtroStatusEvento === 'presentes' && !p.presente) return false;
+            if (filtroStatusEvento === 'pendentes' && p.presente) return false;
+            if (!termo) return true;
+            const nomeNorm = normalizarTextoBusca(p.nome);
+            const emailNorm = normalizarTextoBusca(p.email);
+            return nomeNorm.includes(termo) || emailNorm.includes(termo);
+        })
+        .sort((a, b) => normalizarNome(a.nome).localeCompare(normalizarNome(b.nome), 'pt', { sensitivity: 'base' }));
+
+    if (filtrados.length === 0) {
+        container.innerHTML = `<div class="vazio">Nenhum participante encontrado.</div>`;
+        return;
+    }
+
+    container.innerHTML = filtrados.map(p => {
+        const origem = p.origem || 'Pré-inscrito';
+        const acaoHtml = p.presente
+            ? `<div class="status-credenciado-wrap">
+                   <span class="tag-credenciado-ok">✅ Credenciado (${escaparHTML(p.horaCredenciamento || '')})</span>
+                   <button type="button" class="btn-desfazer-checkin" onclick="alternarPresencaEvento('${escaparHTML(p.id)}', false)">Desfazer</button>
+               </div>`
+            : `<button type="button" class="btn-acao-checkin" onclick="alternarPresencaEvento('${escaparHTML(p.id)}', true)">🎟️ Credenciar</button>`;
+
+        return `
+            <div class="item-participante-evento ${p.presente ? 'presente' : ''}">
+                <div>
+                    <div class="participante-nome">
+                        ${escaparHTML(p.nome)}
+                        <span class="badge-origem-evento">${escaparHTML(origem)}</span>
+                    </div>
+                    <div class="participante-meta">${escaparHTML(p.email || 'Sem e-mail informado')}</div>
+                </div>
+                <div>${acaoHtml}</div>
+            </div>
+        `;
+    }).join('');
+}
+
+function alternarPresencaEvento(id, marcarPresente) {
+    if (!verificarAcessoEvento()) return;
+
+    const { dataBR, horaStr } = obterDataHoraFortaleza();
+    const dados = marcarPresente
+        ? { presente: true, horaCredenciamento: `${dataBR} às ${horaStr}`, timestampCredenciamento: Date.now() }
+        : { presente: false, horaCredenciamento: '', timestampCredenciamento: null };
+
+    dbEventosParticipantes.child(id).update(dados)
+        .catch(err => alert('❌ Erro ao atualizar credenciamento: ' + err.message));
+}
+
+function cadastrarPresencialEvento() {
+    if (!verificarAcessoEvento()) return;
+
+    const inputNome = document.getElementById('eventoNovoNome');
+    const inputEmail = document.getElementById('eventoNovoEmail');
+    const nome = normalizarNome(inputNome ? inputNome.value : '');
+    const email = (inputEmail ? inputEmail.value : '').trim().toLowerCase();
+
+    if (!nome) return alert('⚠️ Digite o nome completo do participante.');
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return alert('⚠️ Digite um e-mail válido.');
+    }
+
+    const existente = listaParticipantesEvento.find(p =>
+        (p.email && p.email.toLowerCase() === email) ||
+        normalizarTextoBusca(p.nome) === normalizarTextoBusca(nome)
+    );
+
+    const { dataBR, horaStr } = obterDataHoraFortaleza();
+
+    if (existente) {
+        if (existente.presente) {
+            return alert(`ℹ️ ${existente.nome} já está credenciado(a) (${existente.horaCredenciamento}).`);
+        }
+        dbEventosParticipantes.child(existente.id).update({
+            presente: true,
+            email: existente.email || email,
+            horaCredenciamento: `${dataBR} às ${horaStr}`,
+            timestampCredenciamento: Date.now()
+        }).then(() => {
+            inputNome.value = '';
+            inputEmail.value = '';
+            alert(`✅ ${existente.nome} já estava na lista e foi credenciado(a)!`);
+        });
+        return;
+    }
+
+    dbEventosParticipantes.push({
+        nome,
+        email,
+        origem: 'Presencial',
+        presente: true,
+        horaCredenciamento: `${dataBR} às ${horaStr}`,
+        timestampCredenciamento: Date.now(),
+        criadoEm: Date.now()
+    }).then(() => {
+        inputNome.value = '';
+        inputEmail.value = '';
+    }).catch(err => alert('❌ Erro ao cadastrar participante: ' + err.message));
+}
+
+function lerArquivoCsvEvento(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function (e) {
+        const textarea = document.getElementById('textareaCsvEvento');
+        if (textarea) textarea.value = e.target.result || '';
+    };
+    reader.readAsText(file, 'UTF-8');
+}
+
+function importarInscritosEvento() {
+    if (!verificarAcessoEvento()) return;
+
+    const textarea = document.getElementById('textareaCsvEvento');
+    const conteudo = (textarea ? textarea.value : '').trim();
+    if (!conteudo) return alert('⚠️ Selecione um arquivo CSV ou cole a lista de nomes e e-mails.');
+
+    const linhas = conteudo.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const emailsExistentes = new Set(listaParticipantesEvento.map(p => (p.email || '').toLowerCase()).filter(Boolean));
+    const nomesExistentes = new Set(listaParticipantesEvento.map(p => normalizarTextoBusca(p.nome)));
+
+    let adicionados = 0;
+    let ignorados = 0;
+
+    linhas.forEach((linha, index) => {
+        const separador = linha.includes(';') ? ';' : ',';
+        const colunas = linha.split(separador).map(c => c.replace(/^"|"$/g, '').trim());
+        const nome = normalizarNome(colunas[0] || '');
+        const email = (colunas[1] || '').toLowerCase();
+
+        if (!nome) return;
+        if (index === 0 && (normalizarTextoBusca(nome) === 'nome' || normalizarTextoBusca(nome) === 'nome completo')) {
+            return;
+        }
+
+        const chaveNome = normalizarTextoBusca(nome);
+        if ((email && emailsExistentes.has(email)) || nomesExistentes.has(chaveNome)) {
+            ignorados++;
+            return;
+        }
+
+        if (email) emailsExistentes.add(email);
+        nomesExistentes.add(chaveNome);
+        adicionados++;
+
+        dbEventosParticipantes.push({
+            nome,
+            email,
+            origem: 'Pré-inscrito',
+            presente: false,
+            horaCredenciamento: '',
+            criadoEm: Date.now()
+        });
+    });
+
+    if (textarea) textarea.value = '';
+    const fileInput = document.getElementById('inputCsvEvento');
+    if (fileInput) fileInput.value = '';
+
+    alert(`✅ Importação concluída!\n• Novos inscritos adicionados: ${adicionados}\n• Duplicados ignorados: ${ignorados}`);
+}
+
+function exportarCsvCredenciados() {
+    if (listaParticipantesEvento.length === 0) {
+        return alert('Não há participantes na lista do evento para exportar.');
+    }
+
+    const linhas = ['Nome;E-mail;Origem;Status;Horario Credenciamento'];
+    [...listaParticipantesEvento]
+        .sort((a, b) => normalizarNome(a.nome).localeCompare(normalizarNome(b.nome), 'pt', { sensitivity: 'base' }))
+        .forEach(p => {
+            const status = p.presente ? 'Presente' : 'Ausente';
+            linhas.push(`"${sanitizarCelulaExcel(p.nome)}";"${sanitizarCelulaExcel(p.email || '')}";"${p.origem || 'Pré-inscrito'}";"${status}";"${p.horaCredenciamento || ''}"`);
+        });
+
+    const blob = new Blob(['\uFEFF' + linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const hojeArq = obterDataHoraFortaleza().dataBR.replace(/\//g, '-');
+    saveAs(blob, `Credenciamento_HOLOC_${hojeArq}.csv`);
+}
+
+function resetarEventoCompleto() {
+    if (!verificarAcessoEvento()) return;
+
+    const confirmacao = prompt(
+        `🚨 ATENÇÃO: Você vai apagar todos os ${listaParticipantesEvento.length} participantes e resetar a arte do evento.\n\n` +
+        `Um backup (.json) será baixado automaticamente antes de limpar.\n\n` +
+        `Digite RESETAR para confirmar:`
+    );
+
+    if (confirmacao !== 'RESETAR') {
+        return alert('Operação cancelada.');
+    }
+
+    const { dataISO, horaStr } = obterDataHoraFortaleza();
+    const backup = {
+        evento: configEventoAtual,
+        exportadoEm: `${dataISO} ${horaStr} (America/Fortaleza)`,
+        participantes: listaParticipantesEvento
+    };
+
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8' });
+    saveAs(blob, `Backup_Evento_HOLOC_${dataISO}_${horaStr.replace(/:/g, '-')}.json`);
+
+    Promise.all([
+        dbEventosParticipantes.remove(),
+        dbEventosConfig.set({
+            titulo: 'Credenciamento de Eventos HOLOC',
+            subtitulo: 'Recepção e Controle de Presença (Sem restrição de GPS)',
+            arteUrl: ''
+        })
+    ]).then(() => {
+        alert('✅ Evento resetado com sucesso e backup salvo!');
+    }).catch(err => alert('❌ Erro ao resetar evento: ' + err.message));
 }
