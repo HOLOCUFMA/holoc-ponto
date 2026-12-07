@@ -1718,6 +1718,23 @@ function voltarListaRendimento() {
     atualizarRendimentoIndividual();
 }
 
+function alterarMesFoco(novoMes) {
+    if (!novoMes) return;
+    const inputPrincipal = document.getElementById('mesRendimentoAdmin');
+    if (inputPrincipal) inputPrincipal.value = novoMes;
+    atualizarRendimentoIndividual();
+}
+
+function navegarMesFoco(delta) {
+    const inputPrincipal = document.getElementById('mesRendimentoAdmin');
+    const atual = (inputPrincipal && inputPrincipal.value) ? inputPrincipal.value : obterHojeISO().slice(0, 7);
+    const [anoStr, mesStr] = atual.split('-');
+    const dt = new Date(Number(anoStr), Number(mesStr) - 1 + delta, 1);
+    const novoAno = dt.getFullYear();
+    const novoMes = String(dt.getMonth() + 1).padStart(2, '0');
+    alterarMesFoco(`${novoAno}-${novoMes}`);
+}
+
 function toggleSemanasFoco() {
     mostrarSemanasFoco = !mostrarSemanasFoco;
     const box = document.getElementById('boxSemanasFoco');
@@ -2238,7 +2255,11 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
                     <span class="foco-pessoa-nome" style="color: ${corNome};">${escaparHTML(pessoa.nome)}</span>
                     <span class="tag-vinculo-limpa ${ehBolsista ? 'bolsista' : 'voluntario'}">${ehBolsista ? '★ Bolsista' : 'Voluntário'}</span>
                     <span class="foco-pill-meta">${escaparHTML(equipeCurta)}</span>
-                    <span class="foco-pill-meta">${mesStr}/${anoStr}</span>
+                    <div class="foco-seletor-mes" title="Trocar mês deste integrante">
+                        <button type="button" class="btn-nav-mes" onclick="navegarMesFoco(-1)" title="Mês anterior">◀</button>
+                        <input type="month" value="${escaparHTML(mesSel)}" onchange="alterarMesFoco(this.value)" aria-label="Selecionar mês">
+                        <button type="button" class="btn-nav-mes" onclick="navegarMesFoco(1)" title="Próximo mês">▶</button>
+                    </div>
                     <span class="status-limpo ${statusClasse}"><span class="ponto-status"></span>${statusTexto}</span>
                 </div>
             </div>
