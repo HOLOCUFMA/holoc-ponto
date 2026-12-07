@@ -1235,6 +1235,50 @@ button:active {
     border-radius: 999px;
 }
 
+.foco-seletor-mes {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    padding: 2px 4px;
+}
+
+.btn-nav-mes {
+    background-color: transparent;
+    color: var(--text-secondary);
+    border: none;
+    padding: 5px 8px;
+    font-size: 11px;
+    border-radius: 6px;
+    line-height: 1;
+}
+
+.btn-nav-mes:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: var(--accent-amber);
+    transform: none;
+    box-shadow: none;
+}
+
+.foco-seletor-mes input[type="month"] {
+    width: auto;
+    margin-bottom: 0;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    background-color: transparent;
+    border: none;
+    color: #ffffff;
+    color-scheme: dark;
+    cursor: pointer;
+}
+
+.foco-seletor-mes input[type="month"]:focus {
+    box-shadow: none;
+}
+
 /* 4 Cards Principais do Integrante */
 .foco-kpis-grid {
     display: grid;
