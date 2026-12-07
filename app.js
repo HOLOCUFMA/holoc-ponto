@@ -77,6 +77,7 @@ let timerDebounceStorage = null;
 // Estado do Painel de Foco (Rendimento Individual)
 let integranteFocoAtual = null;
 let mesFocoAtual = '';
+let mesRendimentoDefinidoManualmente = false;
 
 // Estado do Módulo de Eventos
 let configEventoAtual = {
@@ -105,6 +106,7 @@ function normalizarTexto(texto) {
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
+        .replace(/\s+/g, ' ')
         .trim();
 }
 
@@ -134,6 +136,50 @@ function obterDataHoraFortaleza(dataBase = new Date()) {
     return { iso, dataBR, hora, mesAno };
 }
 
+function extrairISODoRegistro(raw, grupoFallback = '') {
+    const candidatos = [raw?.iso, raw?.dataISO, raw?.data, grupoFallback];
+    for (const c of candidatos) {
+        if (!c) continue;
+        const limpo = String(c).trim();
+        const mISO = limpo.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (mISO) return `${mISO[1]}-${mISO[2]}-${mISO[3]}`;
+
+        const mBR = limpo.match(/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})/);
+        if (mBR) return `${mBR[3]}-${mBR[2]}-${mBR[1]}`;
+    }
+    return '';
+}
+
+function normalizarSnapshotRegistros(val) {
+    if (!val || typeof val !== 'object') return [];
+    const resultados = [];
+
+    Object.entries(val).forEach(([chave, item]) => {
+        if (!item || typeof item !== 'object') return;
+
+        if ('nome' in item || 'entrada' in item || 'funcionario' in item || 'integrante' in item) {
+            resultados.push({ id: chave, grupoData: '', raw: item });
+            return;
+        }
+
+        Object.entries(item).forEach(([subChave, subItem]) => {
+            if (
+                subItem &&
+                typeof subItem === 'object' &&
+                ('nome' in subItem || 'entrada' in subItem || 'funcionario' in subItem || 'integrante' in subItem)
+            ) {
+                resultados.push({
+                    id: `${chave}/${subChave}`,
+                    grupoData: chave,
+                    raw: subItem
+                });
+            }
+        });
+    });
+
+    return resultados;
+}
+
 function formatarDataBR(iso) {
     if (!iso || !iso.includes('-')) return iso || '';
     const [ano, mes, dia] = iso.split('-');
@@ -142,7 +188,9 @@ function formatarDataBR(iso) {
 
 function converterHorarioParaSegundos(horario) {
     if (!horario || typeof horario !== 'string') return null;
-    const partes = horario.trim().split(':').map(Number);
+    const limpo = horario.trim();
+    if (!limpo || limpo === '-' || normalizarTexto(limpo) === 'em aberto') return null;
+    const partes = limpo.split(':').map(Number);
     if (partes.length < 2 || partes.some(isNaN)) return null;
     const h = partes[0] || 0;
     const m = partes[1] || 0;
@@ -360,7 +408,8 @@ function iniciarListenersFirebase() {
         const val = snapshot.val() || {};
         listaPeriodos = Object.entries(val).map(([id, p]) => ({
             id,
-            ...p
+            ...p,
+            inicio: extrairISODoRegistro({ iso: p.inicio, data: p.inicio }) || p.inicio || ''
         })).sort((a, b) => (b.inicio || '').localeCompare(a.inicio || ''));
 
         const ativo = listaPeriodos.find(p => p.ativo);
@@ -380,8 +429,8 @@ function iniciarListenersFirebase() {
         const val = snapshot.val() || {};
         listaFuncionarios = Object.entries(val).map(([id, f]) => ({
             id,
-            nome: f.nome || '',
-            equipe: f.equipe || 'Extensão',
+            nome: String(f.nome || '').trim(),
+            equipe: String(f.equipe || 'Extensão').trim(),
             vinculo: f.vinculo || 'voluntario',
             arquivado: Boolean(f.arquivado)
         })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
@@ -395,14 +444,31 @@ function iniciarListenersFirebase() {
 
     dbRegistros.on('value', snapshot => {
         const val = snapshot.val() || {};
-        listaRegistros = Object.entries(val).map(([id, r]) => {
-            const minutosCalculados = r.saida
-                ? (r.minutos !== undefined ? Number(r.minutos) : calcularMinutos(r.entrada, r.saida))
+        const itensNormalizados = normalizarSnapshotRegistros(val);
+
+        listaRegistros = itensNormalizados.map(({ id, grupoData, raw }) => {
+            const nome = String(raw.nome || raw.funcionario || raw.integrante || '').trim();
+            const iso = extrairISODoRegistro(raw, grupoData);
+            const entrada = String(raw.entrada || raw.horaEntrada || '').trim();
+            const saidaBruta = String(raw.saida || raw.horaSaida || '').trim();
+            const saida = (!saidaBruta || saidaBruta === '-' || normalizarTexto(saidaBruta) === 'em aberto')
+                ? ''
+                : saidaBruta;
+
+            const minutosSalvos = Number(raw.minutos ?? raw.duracaoMinutos ?? 0);
+            const minutosCalculados = saida
+                ? (minutosSalvos > 0 ? minutosSalvos : calcularMinutos(entrada, saida))
                 : 0;
+
             return {
                 id,
-                ...r,
-                minutos: minutosCalculados
+                nome,
+                iso,
+                data: raw.data || formatarDataBR(iso),
+                entrada,
+                saida,
+                minutos: minutosCalculados,
+                autoGerado: Boolean(raw.autoGerado)
             };
         }).sort((a, b) => {
             const cmpData = (b.iso || '').localeCompare(a.iso || '');
@@ -553,12 +619,13 @@ function atualizarQuadrosHorasLaterais() {
     const presentesAgoraSet = new Set();
 
     registrosPeriodo.forEach(r => {
-        if (!r.nome) return;
-        if (!mapaMinutos[r.nome]) mapaMinutos[r.nome] = 0;
+        const chaveNome = normalizarTexto(r.nome);
+        if (!chaveNome) return;
+        if (!mapaMinutos[chaveNome]) mapaMinutos[chaveNome] = 0;
         if (r.saida) {
-            mapaMinutos[r.nome] += r.minutos || 0;
+            mapaMinutos[chaveNome] += r.minutos || 0;
         } else if (r.iso === hojeISO) {
-            presentesAgoraSet.add(r.nome);
+            presentesAgoraSet.add(chaveNome);
         }
     });
 
@@ -623,8 +690,9 @@ function renderizarListaLateral(ulId, membros, mapaMinutos, presentesAgoraSet) {
 }
 
 function montarItemLateralHTML(membro, mapaMinutos, presentesAgoraSet) {
-    const totalMin = mapaMinutos[membro.nome] || 0;
-    const online = presentesAgoraSet.has(membro.nome);
+    const chaveNome = normalizarTexto(membro.nome);
+    const totalMin = mapaMinutos[chaveNome] || 0;
+    const online = presentesAgoraSet.has(chaveNome);
     const isBolsista = membro.vinculo === 'bolsista';
 
     return `
@@ -759,7 +827,8 @@ function verificarPendenciasSaidaAnteriores(nome) {
     if (!aviso || !texto) return;
 
     const { iso: hojeISO } = obterDataHoraFortaleza();
-    const pendentes = listaRegistros.filter(r => r.nome === nome && !r.saida && r.iso < hojeISO);
+    const chaveNome = normalizarTexto(nome);
+    const pendentes = listaRegistros.filter(r => normalizarTexto(r.nome) === chaveNome && !r.saida && r.iso < hojeISO);
 
     if (pendentes.length > 0) {
         const maisRecente = pendentes[0];
@@ -868,7 +937,8 @@ async function registrarPonto(tipo) {
 
 async function processarRegistroPonto(nome, tipo) {
     const { iso: hojeISO, dataBR, hora } = obterDataHoraFortaleza();
-    const registrosHoje = listaRegistros.filter(r => r.nome === nome && r.iso === hojeISO);
+    const chaveNome = normalizarTexto(nome);
+    const registrosHoje = listaRegistros.filter(r => normalizarTexto(r.nome) === chaveNome && r.iso === hojeISO);
     const registroAbertoHoje = registrosHoje.find(r => !r.saida);
 
     if (tipo === 'Entrada') {
@@ -1067,7 +1137,7 @@ function atualizarTabelaPrincipal() {
 
     const diasOrdenados = Object.keys(gruposPorDia).sort((a, b) => b.localeCompare(a));
     const mapaEquipes = {};
-    listaFuncionarios.forEach(f => { mapaEquipes[f.nome] = f.equipe; });
+    listaFuncionarios.forEach(f => { mapaEquipes[normalizarTexto(f.nome)] = f.equipe; });
 
     let html = '';
     diasOrdenados.forEach(iso => {
@@ -1084,7 +1154,7 @@ function atualizarTabelaPrincipal() {
 
         if (!fechado) {
             regsDia.forEach(r => {
-                const eq = mapaEquipes[r.nome] || '';
+                const eq = mapaEquipes[normalizarTexto(r.nome)] || '';
                 const corClasse = eq ? `cor-${obterClasseEquipe(eq)}` : '';
                 const badgeAuto = r.autoGerado ? '<span class="badge-auto" title="Saída sem entrada registrada">Auto</span>' : '';
                 html += `
@@ -1556,7 +1626,13 @@ function obterSemanasDoMes(mesAno) {
 function avaliarDesempenhoMensal(pessoa, mesAno) {
     const metas = calcularMetasPorVinculo(pessoa.vinculo);
     const semanas = obterSemanasDoMes(mesAno);
-    const regsMes = listaRegistros.filter(r => r.nome === pessoa.nome && (r.iso || '').startsWith(mesAno) && r.saida);
+    const chavePessoa = normalizarTexto(pessoa.nome);
+
+    const regsMes = listaRegistros.filter(r =>
+        normalizarTexto(r.nome) === chavePessoa &&
+        (r.iso || '').startsWith(mesAno) &&
+        Boolean(r.saida)
+    );
 
     const mapaDia = {};
     let minutosManha = 0;
@@ -1566,7 +1642,7 @@ function avaliarDesempenhoMensal(pessoa, mesAno) {
         if (!mapaDia[r.iso]) {
             mapaDia[r.iso] = { minutos: 0, turnos: [] };
         }
-        const min = r.minutos || 0;
+        const min = r.minutos > 0 ? r.minutos : calcularMinutos(r.entrada, r.saida);
         mapaDia[r.iso].minutos += min;
         mapaDia[r.iso].turnos.push(r);
 
@@ -1634,8 +1710,33 @@ function atualizarRendimentoIndividual() {
     const resumoEl = document.getElementById('resumoGeralRendimento');
     const badgeMes = document.getElementById('badgeRendimentoAdmin');
     const badgeAtivos = document.getElementById('badgeRendimentoAtivosAdmin');
+    const inputMes = document.getElementById('mesRendimentoAdmin');
 
-    const mesSelecionado = document.getElementById('mesRendimentoAdmin')?.value || obterDataHoraFortaleza().mesAno;
+    if (inputMes && !inputMes.dataset.listenerRegistrado) {
+        inputMes.addEventListener('change', () => {
+            mesRendimentoDefinidoManualmente = true;
+        });
+        inputMes.dataset.listenerRegistrado = '1';
+    }
+
+    let mesSelecionado = inputMes?.value || obterDataHoraFortaleza().mesAno;
+
+    if (!mesRendimentoDefinidoManualmente && listaRegistros.length > 0) {
+        const temNoMesAtual = listaRegistros.some(r => (r.iso || '').startsWith(mesSelecionado) && r.saida);
+        if (!temNoMesAtual) {
+            const mesesComRegistro = [...new Set(
+                listaRegistros
+                    .filter(r => r.iso && r.iso.length >= 7 && r.saida)
+                    .map(r => r.iso.slice(0, 7))
+            )].sort((a, b) => b.localeCompare(a));
+
+            if (mesesComRegistro.length > 0) {
+                mesSelecionado = mesesComRegistro[0];
+                if (inputMes) inputMes.value = mesSelecionado;
+            }
+        }
+    }
+
     const ativos = listaFuncionarios.filter(f => !f.arquivado);
 
     if (badgeMes && mesSelecionado.includes('-')) {
@@ -1822,7 +1923,7 @@ function toggleDetalheFoco(idBox, btn) {
 
 function renderizarPainelFocoIntegrante(nome, mesAno) {
     const container = document.getElementById('containerRendimentoIndividual');
-    const pessoa = listaFuncionarios.find(f => f.nome === nome);
+    const pessoa = listaFuncionarios.find(f => normalizarTexto(f.nome) === normalizarTexto(nome));
     if (!container || !pessoa) return;
 
     const dados = avaliarDesempenhoMensal(pessoa, mesAno);
@@ -2341,7 +2442,8 @@ async function exportarExcelFormatado() {
     wsResumo.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0D9488' } };
 
     listaFuncionarios.filter(f => !f.arquivado).forEach(f => {
-        const regsPessoa = registros.filter(r => r.nome === f.nome && r.saida);
+        const chavePessoa = normalizarTexto(f.nome);
+        const regsPessoa = registros.filter(r => normalizarTexto(r.nome) === chavePessoa && r.saida);
         const totalMin = regsPessoa.reduce((acc, r) => acc + (r.minutos || 0), 0);
         wsResumo.addRow({
             nome: f.nome,
