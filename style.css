@@ -60,7 +60,7 @@ textarea::placeholder {
     color: var(--text-muted);
 }
 
-:is(button, input, select, textarea, a):focus-visible {
+:is(button, input, select, textarea, a, [role="button"]):focus-visible {
     outline: 2px solid var(--cor-pesquisa);
     outline-offset: 2px;
 }
@@ -1171,9 +1171,15 @@ td.hora {
 
 .engrenagem-grid-arte {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 8px;
     align-items: center;
+}
+
+.engrenagem-grid-arte input[type="url"],
+.engrenagem-grid-arte input[type="file"] {
+    flex: 1 1 220px;
 }
 
 .painel-engrenagem-evento input[type="text"],
@@ -1451,7 +1457,7 @@ td.hora {
 }
 
 /* ==========================================
-   PAINEL ADMINISTRATIVO
+   PAINEL ADMINISTRATIVO (GRADE BENTO 2 COLUNAS)
    ========================================== */
 #painelAdmin {
     max-width: 1140px;
@@ -1465,7 +1471,7 @@ td.hora {
     align-items: center;
     flex-wrap: wrap;
     gap: 12px;
-    padding: 16px 20px;
+    padding: 18px 22px;
     background: var(--bg-card);
     border: 1px solid var(--border-subtle);
     border-radius: var(--raio-card);
@@ -1473,12 +1479,15 @@ td.hora {
     box-shadow: var(--sombra-card);
 }
 
-.admin-topbar h2 {
+.admin-topbar-identidade h2 {
     font-size: 18px;
+    font-weight: 800;
 }
 
 .admin-email-tag {
-    font-size: 12px;
+    display: inline-block;
+    margin-top: 2px;
+    font-size: 12.5px;
     color: var(--text-secondary);
 }
 
@@ -1488,53 +1497,79 @@ td.hora {
     flex-wrap: wrap;
 }
 
+.admin-secoes-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+}
+
 .admin-secao {
     background: var(--bg-card);
     border: 1px solid var(--border-subtle);
     border-radius: 16px;
-    margin-bottom: 14px;
     overflow: hidden;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.16s ease;
 }
 
+@media (hover: hover) {
+    .admin-secao.fechada:hover {
+        border-color: var(--border-strong);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+    }
+}
+
+/* Ao expandir qualquer seção, ela ocupa as 2 colunas completas para exibir tabelas e gráficos */
 .admin-secao:not(.fechada) {
+    grid-column: 1 / -1;
     border-color: var(--border-strong);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.34);
 }
 
 .admin-secao-header {
-    padding: 15px 18px;
+    min-height: 62px;
+    padding: 14px 18px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
     cursor: pointer;
     background: var(--bg-row);
+    user-select: none;
 }
 
 .admin-secao-header h3 {
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 700;
+    line-height: 1.35;
 }
 
 .admin-secao-meta {
     display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 7px;
+    flex-shrink: 0;
 }
 
 .badge-admin-info {
     padding: 3px 9px;
     border-radius: 999px;
-    background: rgba(45, 212, 191, 0.16);
+    background: rgba(45, 212, 191, 0.14);
+    border: 1px solid rgba(45, 212, 191, 0.24);
     color: var(--cor-pesquisa);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .seta-secao {
     font-size: 11px;
     color: var(--text-secondary);
     transition: transform 0.2s ease;
+    margin-left: 2px;
 }
 
 .admin-secao.fechada .seta-secao {
@@ -1546,7 +1581,7 @@ td.hora {
 }
 
 .admin-secao-corpo {
-    padding: 16px 18px;
+    padding: 18px;
     border-top: 1px solid var(--border-subtle);
     animation: holocDescer 0.22s ease-out;
 }
@@ -1559,6 +1594,7 @@ td.hora {
 }
 
 .admin-secao input[type="text"],
+.admin-secao input[type="password"],
 .admin-secao input[type="number"],
 .admin-secao input[type="date"],
 .admin-secao input[type="time"],
@@ -1690,6 +1726,8 @@ td.hora {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
     padding: 10px 14px;
     border-radius: var(--raio-controle);
     background: var(--bg-row);
@@ -1829,6 +1867,7 @@ td.hora {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
     gap: 12px;
     padding: 12px 14px;
     border-radius: 12px;
@@ -2391,6 +2430,12 @@ td.hora {
         opacity: 1;
         transform: none;
         pointer-events: auto;
+    }
+}
+
+@media (max-width: 860px) {
+    .admin-secoes-grid {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
