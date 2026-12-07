@@ -1643,6 +1643,7 @@ function atualizarTabelaPrincipal() {
 
 // ==========================================
 // RENDIMENTO INDIVIDUAL • LISTA LIMPA & FOCO NO INTEGRANTE
+// (Turno padrão = 3h / 180 min • Bolsista 12h/sem • Voluntário 6h/sem)
 // ==========================================
 function gerarSemanasDoMes(mesYYYYMM) {
     if (!mesYYYYMM || !mesYYYYMM.includes('-')) return [];
@@ -1846,12 +1847,12 @@ function atualizarRendimentoIndividual() {
                 const mDia = diasPessoa[dISO] || 0;
                 if (mDia > 0) {
                     minutosMes += mDia;
-                    if (mDia >= 240) diasValidosMes++;
+                    if (mDia >= 180) diasValidosMes++;
                 }
             });
         });
 
-        const metaMinMes = metaDiasMes * 240;
+        const metaMinMes = metaDiasMes * 180;
         const atingiuMes = diasValidosMes >= metaDiasMes && minutosMes >= metaMinMes;
 
         let statusClasse = 'abaixo';
@@ -1935,7 +1936,7 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
         mapaDia[r.iso].regs.push(r);
     });
 
-    // Cálculos semanais e mensais
+    // Cálculos semanais e mensais (turno padrão = 3h / 180 min)
     let metaDiasMes = 0;
     let diasValidosMes = 0;
     let diasPresentesMes = 0;
@@ -1944,7 +1945,7 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
 
     const detalhesSemanas = semanasMes.map((sem, idx) => {
         const metaDiasSem = ehBolsista ? sem.metaDiasBolsista : sem.metaDiasVoluntario;
-        const metaMinSem = metaDiasSem * 240;
+        const metaMinSem = metaDiasSem * 180;
 
         let diasPresSem = 0;
         let diasValSem = 0;
@@ -1955,7 +1956,7 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
             if (infoD && infoD.minutos > 0) {
                 diasPresSem++;
                 minSem += infoD.minutos;
-                if (infoD.minutos >= 240) diasValSem++;
+                if (infoD.minutos >= 180) diasValSem++;
             }
         });
 
@@ -1983,7 +1984,7 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
         };
     });
 
-    const metaMinMes = metaDiasMes * 240;
+    const metaMinMes = metaDiasMes * 180;
     const atingiuMes = diasValidosMes >= metaDiasMes && minutosMes >= metaMinMes;
 
     let statusClasse = 'abaixo';
@@ -2137,7 +2138,7 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
         return `<span class="grafico-eixo-label ${ehTop ? 'destaque' : ''}">${d.curto}</span>`;
     }).join('');
 
-    const metaSemRef = (ehBolsista ? 16 : 8) * 60;
+    const metaSemRef = (ehBolsista ? 12 : 6) * 60;
     const maxMinSemana = Math.max(metaSemRef * 1.25, ...detalhesSemanas.map(s => s.minSem), 60);
     const bottomLinhaMeta = Math.min(94, Math.round((metaSemRef / maxMinSemana) * 96));
 
@@ -2145,7 +2146,7 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
         const alturaPx = s.minSem > 0 ? Math.max(8, Math.round((s.minSem / maxMinSemana) * 96)) : 2;
         const corSem = s.semCumprida ? '#10b981' : (s.semFuturaOuAtual ? '#f59e0b' : '#ef4444');
         return `
-            <div class="coluna-barra-item" title="Semana ${s.numero} (${s.inicioBR}–${s.fimBR}): ${formatarHorasLimpo(s.minSem)} • ${s.diasValSem}/${s.metaDiasSem} dias ≥4h">
+            <div class="coluna-barra-item" title="Semana ${s.numero} (${s.inicioBR}–${s.fimBR}): ${formatarHorasLimpo(s.minSem)} • ${s.diasValSem}/${s.metaDiasSem} dias ≥3h">
                 <span class="barra-valor-topo">${s.minSem > 0 ? formatarHorasLimpo(s.minSem) : ''}</span>
                 <div class="barra-trilho">
                     <div class="barra-preenchimento" style="height: ${alturaPx}px; background-color: ${corSem};"></div>
@@ -2175,7 +2176,7 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
         let classeCor = '';
         let tooltip = `${String(dia).padStart(2, '0')}/${mesStr}: Sem registro`;
         if (infoD && infoD.minutos > 0) {
-            classeCor = infoD.minutos >= 240 ? 'valido' : 'curto';
+            classeCor = infoD.minutos >= 180 ? 'valido' : 'curto';
             const horarios = infoD.regs.map(r => `${r.entrada}→${r.saida}`).join(', ');
             tooltip = `${String(dia).padStart(2, '0')}/${mesStr}: ${formatarHorasLimpo(infoD.minutos)} (${horarios})`;
         }
@@ -2188,7 +2189,7 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
         const corSem = s.semCumprida ? '#6ee7b7' : (s.semFuturaOuAtual ? '#fcd34d' : '#fca5a5');
         const dotCor = s.semCumprida ? '#10b981' : (s.semFuturaOuAtual ? '#f59e0b' : '#ef4444');
         const diasMenores = s.diasPresSem - s.diasValSem;
-        const obsDiaMenor = diasMenores > 0 ? `<div style="color:#fca5a5; font-size:10.5px; margin-top:3px;">${diasMenores} dia(s) &lt; 4h</div>` : '';
+        const obsDiaMenor = diasMenores > 0 ? `<div style="color:#fca5a5; font-size:10.5px; margin-top:3px;">${diasMenores} dia(s) &lt; 3h</div>` : '';
         return `
             <div class="card-semana-mini ${s.semCumprida ? 'cumprida' : ''}">
                 <div style="display:flex; justify-content:space-between; align-items:center; font-weight:600; color:var(--text-secondary); margin-bottom:4px;">
@@ -2199,7 +2200,7 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
                     ${formatarHorasLimpo(s.minSem)} <span style="color:var(--text-muted); font-weight:500;">/ ${formatarHorasLimpo(s.metaMinSem)}</span>
                 </div>
                 <div style="color:var(--text-muted); margin-top:2px;">
-                    ${s.diasValSem}/${s.metaDiasSem} dias ≥4h
+                    ${s.diasValSem}/${s.metaDiasSem} dias ≥3h
                 </div>
                 ${obsDiaMenor}
             </div>
@@ -2284,7 +2285,7 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
                 </div>
 
                 <div class="card-foco-kpi">
-                    <div class="foco-kpi-label">Dias Válidos (≥4h)</div>
+                    <div class="foco-kpi-label">Dias Válidos (≥3h)</div>
                     <div class="foco-kpi-principal" style="color: #6ee7b7;">${diasValidosMes} <span style="font-size:13px; color:var(--text-muted); font-weight:500;">/ ${metaDiasMes} dias</span></div>
                     <div class="foco-kpi-sub">${diasPresentesMes} ${diasPresentesMes === 1 ? 'presença total' : 'presenças totais'}<br>Média: <strong>${formatarHorasLimpo(mediaMinPorDia)}/dia</strong></div>
                 </div>
@@ -2307,11 +2308,11 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
                 <div class="card-grafico-foco">
                     <div class="grafico-titulo-row">
                         <span class="grafico-titulo">📈 Evolução Semanal</span>
-                        <span class="grafico-legenda-mini">Meta: ${ehBolsista ? '16h' : '8h'}/sem</span>
+                        <span class="grafico-legenda-mini">Meta: ${ehBolsista ? '12h' : '6h'}/sem</span>
                     </div>
                     <div class="grafico-barras-area">
                         <div class="linha-meta-grafico" style="bottom: ${bottomLinhaMeta}px;">
-                            <span>Meta ${ehBolsista ? '16h' : '8h'}</span>
+                            <span>Meta ${ehBolsista ? '12h' : '6h'}</span>
                         </div>
                         ${barrasSemanasHtml}
                     </div>
@@ -2334,8 +2335,8 @@ function renderizarPainelFocoIntegrante(container, pessoa, mesSel, semanasMes, i
                         ${celulasCalHtml}
                     </div>
                     <div class="legenda-calendario-foco">
-                        <span><i class="quadrado-legenda" style="background: rgba(16, 185, 129, 0.45);"></i> ≥ 4h (Válido)</span>
-                        <span><i class="quadrado-legenda" style="background: rgba(245, 158, 11, 0.45);"></i> &lt; 4h</span>
+                        <span><i class="quadrado-legenda" style="background: rgba(16, 185, 129, 0.45);"></i> ≥ 3h (Válido)</span>
+                        <span><i class="quadrado-legenda" style="background: rgba(245, 158, 11, 0.45);"></i> &lt; 3h</span>
                         <span><i class="quadrado-legenda" style="background: rgba(255, 255, 255, 0.06);"></i> Sem ponto</span>
                     </div>
                 </div>
