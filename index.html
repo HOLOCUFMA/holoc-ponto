@@ -27,13 +27,13 @@
         </nav>
 
         <!-- ==========================================
-             ABA 1: REGISTRO DE PONTO (LAYOUT ORIGINAL)
+             ABA 1: REGISTRO DE PONTO
              ========================================== -->
         <div id="conteudoAbaPonto">
             <div id="layoutPrincipal" class="layout-principal">
 
-                <!-- COLUNA ESQUERDA: EQUIPE DE EXTENSÃO (DOURADO) -->
-                <aside class="quadro-lateral quadro-extensao">
+                <!-- COLUNA ESQUERDA: EQUIPE DE EXTENSÃO -->
+                <aside class="quadro-lateral quadro-extensao" aria-label="Equipe de Extensão">
                     <div class="quadro-header">
                         <span class="badge-equipe-pill extensao">EQUIPE DE EXTENSÃO</span>
                         <div id="dataRangeExtensao" class="data-range">Carregando...</div>
@@ -74,7 +74,7 @@
 
                     <!-- Lembrete de Saída Pendente de Dia Anterior -->
                     <div id="avisoSaidaPendente" class="aviso-saida-pendente" style="display: none;">
-                        <span>⚠️</span>
+                        <span aria-hidden="true">⚠️</span>
                         <div id="textoSaidaPendente"></div>
                     </div>
 
@@ -93,12 +93,12 @@
                             <button type="button" id="triggerNomeFuncionario" class="seletor-nome-trigger" aria-expanded="false" onclick="toggleDropdownNome()">
                                 <span id="textoNomeSelecionado" class="seletor-nome-texto placeholder">-- Selecione o seu nome na lista --</span>
                                 <span id="tagEquipeSelecionada" class="seletor-nome-tag-equipe" style="display: none;"></span>
-                                <span class="seta-dropdown">⌄</span>
+                                <span class="seta-dropdown" aria-hidden="true">⌄</span>
                             </button>
 
                             <div id="painelDropdownNome" class="painel-dropdown-nome">
                                 <div class="dropdown-busca-box">
-                                    <input type="text" id="filtroDropdownNome" placeholder="🔍 Filtrar nome..." oninput="filtrarOpcoesDropdownNome()">
+                                    <input type="text" id="filtroDropdownNome" placeholder="🔍 Filtrar nome..." aria-label="Filtrar nome na lista" oninput="filtrarOpcoesDropdownNome()">
                                 </div>
                                 <div class="dropdown-colunas-grid">
                                     <div class="dropdown-coluna">
@@ -142,23 +142,23 @@
                     </div>
 
                     <!-- Mensagem de Retorno / GPS -->
-                    <div id="mensagemFeedback" class="mensagem-feedback" style="display: none;"></div>
+                    <div id="mensagemFeedback" class="mensagem-feedback" style="display: none;" aria-live="polite"></div>
 
-                    <!-- Histórico Público Expansível (Dentro do Card Central) -->
+                    <!-- Histórico Público Expansível -->
                     <div class="secao-historico-interna">
                         <button type="button" id="btnToggleHistorico" class="btn-toggle-historico" aria-expanded="false" onclick="toggleHistoricoPublico()">
                             <span>📋 Ver Histórico de Registros <span id="badgeQtdHistoricoPublico" class="badge-contador">0</span></span>
-                            <span class="seta-historico">⌄</span>
+                            <span class="seta-historico" aria-hidden="true">⌄</span>
                         </button>
 
                         <div id="containerHistoricoPublico" class="container-historico-publico">
                             <div class="filtros-historico-grid">
-                                <input type="text" id="buscaNome" placeholder="🔍 Buscar por nome..." oninput="atualizarTabelaPrincipal()">
-                                <select id="filtroDataHistorico" onchange="aoMudarDiaEspecificoHistorico()">
+                                <input type="text" id="buscaNome" placeholder="🔍 Buscar por nome..." aria-label="Buscar por nome no histórico" oninput="atualizarTabelaPrincipal()">
+                                <select id="filtroDataHistorico" aria-label="Filtrar dia específico" onchange="aoMudarDiaEspecificoHistorico()">
                                     <option value="todos">Todos os Dias</option>
                                 </select>
-                                <input type="date" id="filtroDataInicio" title="Data inicial" onchange="aoMudarIntervaloHistorico()">
-                                <input type="date" id="filtroDataFim" title="Data final" onchange="aoMudarIntervaloHistorico()">
+                                <input type="date" id="filtroDataInicio" title="Data inicial" aria-label="Data inicial" onchange="aoMudarIntervaloHistorico()">
+                                <input type="date" id="filtroDataFim" title="Data final" aria-label="Data final" onchange="aoMudarIntervaloHistorico()">
                                 <button type="button" class="btn-limpar-filtros" onclick="limparFiltrosHistorico()">Limpar</button>
                             </div>
 
@@ -179,14 +179,14 @@
                         </div>
                     </div>
 
-                    <!-- Botão Painel de Administração (Rodapé do Card Central) -->
+                    <!-- Botão Painel de Administração -->
                     <button type="button" class="btn-painel-admin-card" onclick="abrirModalAdmin()">
                         ⚙️ Painel de Administração
                     </button>
                 </main>
 
-                <!-- COLUNA DIREITA: EQUIPE DE PESQUISA (TURQUESA) -->
-                <aside class="quadro-lateral quadro-pesquisa">
+                <!-- COLUNA DIREITA: EQUIPE DE PESQUISA -->
+                <aside class="quadro-lateral quadro-pesquisa" aria-label="Equipe de Pesquisa">
                     <div class="quadro-header">
                         <span class="badge-equipe-pill pesquisa">EQUIPE DE PESQUISA</span>
                         <div id="dataRangePesquisa" class="data-range">Carregando...</div>
@@ -240,7 +240,7 @@
                 <div id="painelEngrenagemEvento" class="painel-engrenagem-evento" style="display: none;">
                     <div class="engrenagem-header">
                         <strong>⚙️ Configurações e Gestão do Evento</strong>
-                        <button type="button" class="btn-fechar-engrenagem" onclick="togglePainelEngrenagemEvento()">✕</button>
+                        <button type="button" class="btn-fechar-engrenagem" aria-label="Fechar configurações do evento" onclick="togglePainelEngrenagemEvento()">✕</button>
                     </div>
 
                     <div class="engrenagem-bloco">
@@ -292,8 +292,8 @@
 
                     <div class="evento-form-titulo">➕ Cadastro Presencial (Na Hora)</div>
                     <div class="evento-inputs-presencial">
-                        <input type="text" id="eventoNovoNome" placeholder="Nome completo do participante">
-                        <input type="email" id="eventoNovoEmail" placeholder="E-mail do participante">
+                        <input type="text" id="eventoNovoNome" placeholder="Nome completo do participante" aria-label="Nome completo do participante">
+                        <input type="email" id="eventoNovoEmail" placeholder="E-mail do participante" aria-label="E-mail do participante">
                         <button type="button" class="btn-credenciar-presencial" onclick="cadastrarPresencialEvento()">
                             ✅ Cadastrar e Credenciar
                         </button>
@@ -303,8 +303,8 @@
                 <div class="evento-barra-busca">
                     <div class="campo-lupa-wrapper">
                         <span class="icone-lupa" aria-hidden="true">🔍</span>
-                        <input type="text" id="buscaParticipanteEvento" placeholder="Buscar participante por nome ou e-mail..." oninput="renderizarListaEvento()">
-                        <button type="button" id="btnLimparBuscaEvento" class="btn-limpar-lupa" style="display: none;" onclick="limparBuscaEvento()">✕</button>
+                        <input type="text" id="buscaParticipanteEvento" placeholder="Buscar participante por nome ou e-mail..." aria-label="Buscar participante" oninput="renderizarListaEvento()">
+                        <button type="button" id="btnLimparBuscaEvento" class="btn-limpar-lupa" style="display: none;" aria-label="Limpar busca" onclick="limparBuscaEvento()">✕</button>
                     </div>
                     <div class="filtros-status-evento">
                         <button type="button" class="pill-filtro-evento ativo" data-filtro="todos" onclick="mudarFiltroStatusEvento('todos', this)">Todos</button>
@@ -319,11 +319,11 @@
     </div>
 
     <!-- ==========================================
-         PAINEL ADMINISTRATIVO
+         PAINEL ADMINISTRATIVO (ORGANIZAÇÃO BENTO 2 COLUNAS)
          ========================================== -->
     <div id="painelAdmin" style="display: none;">
-        <div class="admin-topbar">
-            <div>
+        <header class="admin-topbar">
+            <div class="admin-topbar-identidade">
                 <h2>⚙️ Painel Administrativo • HOLOC</h2>
                 <span class="admin-email-tag">Conectado: <strong id="emailAdminLogado">Administrador</strong></span>
             </div>
@@ -333,239 +333,251 @@
                 <button type="button" class="btn-voltar-publico" onclick="fecharAdmin()">← Voltar ao Ponto</button>
                 <button type="button" class="btn-sair-conta" onclick="sairContaAdmin()">Sair</button>
             </div>
-        </div>
+        </header>
 
-        <section id="secAdminRendimento" class="admin-secao fechada">
-            <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminRendimento')">
-                <h3>📊 Rendimento Individual e Metas</h3>
-                <div class="admin-secao-meta">
-                    <span id="badgeRendimentoAdmin" class="badge-admin-info">Mês atual</span>
-                    <span class="seta-secao">▼</span>
-                </div>
-            </div>
-            <div class="admin-secao-corpo">
-                <div id="barraFiltrosRendimento" class="barra-filtros-rendimento">
-                    <input type="month" id="mesRendimentoAdmin" onchange="atualizarRendimentoIndividual()">
-                    <select id="filtroEquipeRendimento" onchange="atualizarRendimentoIndividual()">
-                        <option value="todas">Todas as Equipes</option>
-                    </select>
-                    <select id="filtroVinculoRendimento" onchange="atualizarRendimentoIndividual()">
-                        <option value="todos">Todos os Vínculos</option>
-                        <option value="bolsista">★ Bolsistas (12h/sem)</option>
-                        <option value="voluntario">Voluntários (6h/sem)</option>
-                    </select>
-                    <input type="text" id="buscaRendimentoAdmin" placeholder="🔍 Filtrar integrante..." oninput="atualizarRendimentoIndividual()">
-                </div>
-                <div id="resumoGeralRendimento" class="resumo-geral-rendimento"></div>
-                <div id="containerRendimentoIndividual"></div>
-            </div>
-        </section>
+        <div id="adminSecoesGrid" class="admin-secoes-grid">
 
-        <section id="secAdminPeriodos" class="admin-secao fechada">
-            <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminPeriodos')">
-                <h3>🗓️ Períodos Acadêmicos (Semestres / Férias)</h3>
-                <div class="admin-secao-meta">
-                    <span id="badgePeriodoAtivoAdmin" class="badge-admin-info">Geral</span>
-                    <span class="seta-secao">▼</span>
-                </div>
-            </div>
-            <div class="admin-secao-corpo">
-                <div class="form-linha-admin">
-                    <input type="text" id="nomeNovoPeriodoAdmin" placeholder="Nome do período (ex: Semestre 2027.1)">
-                    <input type="date" id="dataNovoPeriodoAdmin">
-                    <button type="button" class="btn-salvar-admin" onclick="iniciarNovoPeriodo()">+ Iniciar Período</button>
-                </div>
-                <div id="listaPeriodosAdmin" class="lista-periodos-admin"></div>
-            </div>
-        </section>
-
-        <section id="secAdminCategorias" class="admin-secao fechada">
-            <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminCategorias')">
-                <h3>🏷️ Equipes e Categorias</h3>
-                <div class="admin-secao-meta">
-                    <span id="badgeQtdCategorias" class="badge-admin-info">3 categorias</span>
-                    <span class="seta-secao">▼</span>
-                </div>
-            </div>
-            <div class="admin-secao-corpo">
-                <div class="form-linha-admin">
-                    <input type="text" id="novaCategoriaNome" placeholder="Nome da nova equipe/categoria">
-                    <button type="button" class="btn-salvar-admin" onclick="adicionarNovaCategoria()">+ Criar Categoria</button>
-                </div>
-                <div id="listaCategoriasAdmin" class="lista-categorias-admin"></div>
-            </div>
-        </section>
-
-        <section id="secAdminPessoas" class="admin-secao fechada">
-            <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminPessoas')">
-                <h3>👥 Integrantes Ativos</h3>
-                <div class="admin-secao-meta">
-                    <span id="badgeQtdPessoas" class="badge-admin-info">0 ativos</span>
-                    <span class="seta-secao">▼</span>
-                </div>
-            </div>
-            <div class="admin-secao-corpo">
-                <div class="form-linha-admin">
-                    <input type="text" id="novoNomePessoa" placeholder="Nome completo do integrante">
-                    <select id="novaEquipaPessoa"></select>
-                    <select id="novoVinculoPessoa">
-                        <option value="bolsista">★ Bolsista</option>
-                        <option value="voluntario">Voluntário</option>
-                    </select>
-                    <button type="button" class="btn-salvar-admin" onclick="adicionarNovaPessoa()">+ Adicionar</button>
-                </div>
-                <div class="tabela-wrapper">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th style="text-align: left;">Nome</th>
-                                <th>Equipe</th>
-                                <th>Vínculo</th>
-                                <th>Ações</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tabelaGerirPessoas"></tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <section id="secAdminArquivados" class="admin-secao fechada">
-            <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminArquivados')">
-                <h3>📦 Integrantes Arquivados</h3>
-                <div class="admin-secao-meta">
-                    <span id="badgeQtdArquivados" class="badge-admin-info">0 arquivados</span>
-                    <span class="seta-secao">▼</span>
-                </div>
-            </div>
-            <div class="admin-secao-corpo">
-                <div class="tabela-wrapper">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th style="text-align: left; padding-left: 12px;">Nome</th>
-                                <th>Equipe</th>
-                                <th>Vínculo</th>
-                                <th>Ações</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tabelaArquivadosAdmin"></tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <section id="secAdminHistorico" class="admin-secao fechada">
-            <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminHistorico')">
-                <h3>🕒 Registros de Ponto e Exportação Excel</h3>
-                <div class="admin-secao-meta">
-                    <span id="badgeQtdRegistros" class="badge-admin-info">0 registros</span>
-                    <span class="seta-secao">▼</span>
-                </div>
-            </div>
-            <div class="admin-secao-corpo">
-                <div class="box-sub-admin">
-                    <strong>➕ Lançamento Manual de Ponto</strong>
-                    <div class="form-linha-admin" style="margin-top: 8px;">
-                        <select id="adminNomeFuncionario"></select>
-                        <input type="date" id="adminData">
-                        <input type="time" id="adminEntrada" step="1">
-                        <input type="time" id="adminSaida" step="1">
-                        <button type="button" class="btn-salvar-admin" onclick="adicionarRegistroManual()">Lançar</button>
+            <!-- COLUNA 1 / LINHA 1 -->
+            <section id="secAdminRendimento" class="admin-secao fechada">
+                <div class="admin-secao-header" role="button" tabindex="0" onclick="toggleSecaoAdmin('secAdminRendimento')">
+                    <h3>📊 Rendimento Individual e Metas</h3>
+                    <div class="admin-secao-meta">
+                        <span id="badgeRendimentoAdmin" class="badge-admin-info">Mês atual</span>
+                        <span id="badgeRendimentoAtivosAdmin" class="badge-admin-info">0 ativos</span>
+                        <span class="seta-secao" aria-hidden="true">▼</span>
                     </div>
                 </div>
-
-                <div class="box-sub-admin">
-                    <strong>📊 Exportar Planilha Excel (.xlsx) / Backup</strong>
-                    <div class="form-linha-admin" style="margin-top: 8px;">
-                        <select id="selectPeriodoExcel">
-                            <option value="atual">Período Atual</option>
+                <div class="admin-secao-corpo">
+                    <div id="barraFiltrosRendimento" class="barra-filtros-rendimento">
+                        <input type="month" id="mesRendimentoAdmin" aria-label="Mês de referência" onchange="atualizarRendimentoIndividual()">
+                        <select id="filtroEquipeRendimento" aria-label="Filtrar por equipe" onchange="atualizarRendimentoIndividual()">
+                            <option value="todas">Todas as Equipes</option>
                         </select>
-                        <button type="button" class="btn-excel-admin" onclick="exportarExcelFormatado()">📥 Baixar Excel Formatado</button>
-                        <button type="button" class="btn-perigo-admin" onclick="limparHistorico()">🗑️ Limpar Histórico (com Backup)</button>
-                    </div>
-                </div>
-
-                <div style="margin: 12px 0;">
-                    <input type="text" id="buscaNomeAdmin" placeholder="🔍 Filtrar registros por nome..." oninput="atualizarTabelaAdmin()">
-                </div>
-
-                <div class="tabela-wrapper">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th style="text-align: left; padding-left: 16px;">Integrante</th>
-                                <th>Data</th>
-                                <th>Entrada</th>
-                                <th>Saída</th>
-                                <th>Excluir</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tabelaAdmin"></tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <section id="secAdminConfig" class="admin-secao fechada">
-            <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminConfig')">
-                <h3>🔐 Senha, Regras e Geolocalização (GPS)</h3>
-                <div class="admin-secao-meta">
-                    <span id="badgeRaioAdmin" class="badge-admin-info">Raio: 800m</span>
-                    <span id="badgeTempoEsquecimentoAdmin" class="badge-admin-info">Esquecimento: 30 minutos</span>
-                    <span class="seta-secao">▼</span>
-                </div>
-            </div>
-            <div class="admin-secao-corpo">
-                <div class="grid-config-admin">
-                    <div>
-                        <label>Senha do Ponto (e Recepção de Eventos)</label>
-                        <input type="text" id="novaSenhaPontoAdmin">
-                    </div>
-                    <div>
-                        <label>Dica da Senha</label>
-                        <input type="text" id="novaDicaSenhaAdmin">
-                    </div>
-                    <div>
-                        <label>Crédito se esquecer Entrada</label>
-                        <select id="selectMinutosEsquecimento">
-                            <option value="15">15 minutos</option>
-                            <option value="30">30 minutos</option>
-                            <option value="45">45 minutos</option>
-                            <option value="60">1 hora</option>
-                            <option value="90">90 minutos</option>
-                            <option value="120">2 horas</option>
+                        <select id="filtroVinculoRendimento" aria-label="Filtrar por vínculo" onchange="atualizarRendimentoIndividual()">
+                            <option value="todos">Todos os Vínculos</option>
+                            <option value="bolsista">★ Bolsistas (12h/sem)</option>
+                            <option value="voluntario">Voluntários (6h/sem)</option>
                         </select>
+                        <input type="text" id="buscaRendimentoAdmin" placeholder="🔍 Filtrar integrante..." aria-label="Filtrar integrante" oninput="atualizarRendimentoIndividual()">
                     </div>
-                    <div>
-                        <label>Raio Permitido GPS (metros)</label>
-                        <div style="display: flex; gap: 6px;">
-                            <input type="number" id="inputRaioMetrosAdmin" min="10">
-                            <button type="button" class="btn-sec-admin" onclick="salvarRaioLocalizacao()">Aplicar</button>
+                    <div id="resumoGeralRendimento" class="resumo-geral-rendimento"></div>
+                    <div id="containerRendimentoIndividual"></div>
+                </div>
+            </section>
+
+            <!-- COLUNA 2 / LINHA 1 -->
+            <section id="secAdminPeriodos" class="admin-secao fechada">
+                <div class="admin-secao-header" role="button" tabindex="0" onclick="toggleSecaoAdmin('secAdminPeriodos')">
+                    <h3>🗓️ Períodos Acadêmicos (Semestres / Férias)</h3>
+                    <div class="admin-secao-meta">
+                        <span id="badgePeriodoAtivoAdmin" class="badge-admin-info">Geral</span>
+                        <span class="seta-secao" aria-hidden="true">▼</span>
+                    </div>
+                </div>
+                <div class="admin-secao-corpo">
+                    <div class="form-linha-admin">
+                        <input type="text" id="nomeNovoPeriodoAdmin" placeholder="Nome do período (ex: Semestre 2027.1)" aria-label="Nome do novo período">
+                        <input type="date" id="dataNovoPeriodoAdmin" aria-label="Data de início do período">
+                        <button type="button" class="btn-salvar-admin" onclick="iniciarNovoPeriodo()">+ Iniciar Período</button>
+                    </div>
+                    <div id="listaPeriodosAdmin" class="lista-periodos-admin"></div>
+                </div>
+            </section>
+
+            <!-- COLUNA 1 / LINHA 2 -->
+            <section id="secAdminCategorias" class="admin-secao fechada">
+                <div class="admin-secao-header" role="button" tabindex="0" onclick="toggleSecaoAdmin('secAdminCategorias')">
+                    <h3>🏷️ Equipes e Categorias</h3>
+                    <div class="admin-secao-meta">
+                        <span id="badgeQtdCategorias" class="badge-admin-info">3 categorias</span>
+                        <span class="seta-secao" aria-hidden="true">▼</span>
+                    </div>
+                </div>
+                <div class="admin-secao-corpo">
+                    <div class="form-linha-admin">
+                        <input type="text" id="novaCategoriaNome" placeholder="Nome da nova equipe/categoria" aria-label="Nome da nova equipe ou categoria">
+                        <button type="button" class="btn-salvar-admin" onclick="adicionarNovaCategoria()">+ Criar Categoria</button>
+                    </div>
+                    <div id="listaCategoriasAdmin" class="lista-categorias-admin"></div>
+                </div>
+            </section>
+
+            <!-- COLUNA 2 / LINHA 2 -->
+            <section id="secAdminPessoas" class="admin-secao fechada">
+                <div class="admin-secao-header" role="button" tabindex="0" onclick="toggleSecaoAdmin('secAdminPessoas')">
+                    <h3>👥 Integrantes Ativos</h3>
+                    <div class="admin-secao-meta">
+                        <span id="badgeQtdPessoas" class="badge-admin-info">0 ativos</span>
+                        <span class="seta-secao" aria-hidden="true">▼</span>
+                    </div>
+                </div>
+                <div class="admin-secao-corpo">
+                    <div class="form-linha-admin">
+                        <input type="text" id="novoNomePessoa" placeholder="Nome completo do integrante" aria-label="Nome completo do integrante">
+                        <select id="novaEquipaPessoa" aria-label="Equipe do integrante"></select>
+                        <select id="novoVinculoPessoa" aria-label="Vínculo do integrante">
+                            <option value="bolsista">★ Bolsista</option>
+                            <option value="voluntario">Voluntário</option>
+                        </select>
+                        <button type="button" class="btn-salvar-admin" onclick="adicionarNovaPessoa()">+ Adicionar</button>
+                    </div>
+                    <div class="tabela-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="text-align: left;">Nome</th>
+                                    <th>Equipe</th>
+                                    <th>Vínculo</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabelaGerirPessoas"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- COLUNA 1 / LINHA 3 -->
+            <section id="secAdminArquivados" class="admin-secao fechada">
+                <div class="admin-secao-header" role="button" tabindex="0" onclick="toggleSecaoAdmin('secAdminArquivados')">
+                    <h3>📦 Integrantes Arquivados</h3>
+                    <div class="admin-secao-meta">
+                        <span id="badgeQtdArquivados" class="badge-admin-info">0 arquivados</span>
+                        <span class="seta-secao" aria-hidden="true">▼</span>
+                    </div>
+                </div>
+                <div class="admin-secao-corpo">
+                    <div class="tabela-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="text-align: left; padding-left: 12px;">Nome</th>
+                                    <th>Equipe</th>
+                                    <th>Vínculo</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabelaArquivadosAdmin"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- COLUNA 2 / LINHA 3 -->
+            <section id="secAdminHistorico" class="admin-secao fechada">
+                <div class="admin-secao-header" role="button" tabindex="0" onclick="toggleSecaoAdmin('secAdminHistorico')">
+                    <h3>🕒 Registros de Ponto e Exportação Excel</h3>
+                    <div class="admin-secao-meta">
+                        <span id="badgeQtdRegistros" class="badge-admin-info">0 registros</span>
+                        <span class="seta-secao" aria-hidden="true">▼</span>
+                    </div>
+                </div>
+                <div class="admin-secao-corpo">
+                    <div class="box-sub-admin">
+                        <strong>➕ Lançamento Manual de Ponto</strong>
+                        <div class="form-linha-admin" style="margin-top: 8px;">
+                            <select id="adminNomeFuncionario" aria-label="Integrante para lançamento manual"></select>
+                            <input type="date" id="adminData" aria-label="Data do lançamento manual">
+                            <input type="time" id="adminEntrada" step="1" aria-label="Hora de entrada">
+                            <input type="time" id="adminSaida" step="1" aria-label="Hora de saída">
+                            <button type="button" class="btn-salvar-admin" onclick="adicionarRegistroManual()">Lançar</button>
                         </div>
                     </div>
-                </div>
 
-                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px;">
-                    <button type="button" class="btn-salvar-admin" onclick="salvarNovasSenhas()">💾 Salvar Todas as Regras</button>
-                    <button type="button" class="btn-sec-admin" onclick="testarLocalizacaoAdmin()">📡 Testar GPS deste Aparelho</button>
-                </div>
+                    <div class="box-sub-admin">
+                        <strong>📊 Exportar Planilha Excel (.xlsx) / Backup</strong>
+                        <div class="form-linha-admin" style="margin-top: 8px;">
+                            <select id="selectPeriodoExcel" aria-label="Período para exportar Excel">
+                                <option value="atual">Período Atual</option>
+                            </select>
+                            <button type="button" class="btn-excel-admin" onclick="exportarExcelFormatado()">📥 Baixar Excel Formatado</button>
+                            <button type="button" class="btn-perigo-admin" onclick="limparHistorico()">🗑️ Limpar Histórico (com Backup)</button>
+                        </div>
+                    </div>
 
-                <div id="resultadoTesteGPS" class="resultado-teste-gps" style="display: none;"></div>
-            </div>
-        </section>
+                    <div style="margin: 12px 0;">
+                        <input type="text" id="buscaNomeAdmin" placeholder="🔍 Filtrar registros por nome..." aria-label="Filtrar registros por nome" oninput="atualizarTabelaAdmin()">
+                    </div>
+
+                    <div class="tabela-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="text-align: left; padding-left: 16px;">Integrante</th>
+                                    <th>Data</th>
+                                    <th>Entrada</th>
+                                    <th>Saída</th>
+                                    <th>Excluir</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabelaAdmin"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- COLUNA 1 / LINHA 4 -->
+            <section id="secAdminConfig" class="admin-secao fechada">
+                <div class="admin-secao-header" role="button" tabindex="0" onclick="toggleSecaoAdmin('secAdminConfig')">
+                    <h3>🔐 Senha, Regras e Geolocalização (GPS)</h3>
+                    <div class="admin-secao-meta">
+                        <span id="badgeRaioAdmin" class="badge-admin-info">Raio: 800m</span>
+                        <span id="badgeTempoEsquecimentoAdmin" class="badge-admin-info">Esquecimento: 30 minutos</span>
+                        <span class="seta-secao" aria-hidden="true">▼</span>
+                    </div>
+                </div>
+                <div class="admin-secao-corpo">
+                    <div class="grid-config-admin">
+                        <div>
+                            <label for="novaSenhaPontoAdmin">Senha do Ponto (e Recepção de Eventos)</label>
+                            <input type="text" id="novaSenhaPontoAdmin">
+                        </div>
+                        <div>
+                            <label for="novaDicaSenhaAdmin">Dica da Senha</label>
+                            <input type="text" id="novaDicaSenhaAdmin">
+                        </div>
+                        <div>
+                            <label for="selectMinutosEsquecimento">Crédito se esquecer Entrada</label>
+                            <select id="selectMinutosEsquecimento">
+                                <option value="15">15 minutos</option>
+                                <option value="30">30 minutos</option>
+                                <option value="45">45 minutos</option>
+                                <option value="60">1 hora</option>
+                                <option value="90">90 minutos</option>
+                                <option value="120">2 horas</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="inputRaioMetrosAdmin">Raio Permitido GPS (metros)</label>
+                            <div style="display: flex; gap: 6px;">
+                                <input type="number" id="inputRaioMetrosAdmin" min="10">
+                                <button type="button" class="btn-sec-admin" onclick="salvarRaioLocalizacao()">Aplicar</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px;">
+                        <button type="button" class="btn-salvar-admin" onclick="salvarNovasSenhas()">💾 Salvar Todas as Regras</button>
+                        <button type="button" class="btn-sec-admin" onclick="testarLocalizacaoAdmin()">📡 Testar GPS deste Aparelho</button>
+                    </div>
+
+                    <div id="resultadoTesteGPS" class="resultado-teste-gps" style="display: none;"></div>
+                </div>
+            </section>
+
+        </div>
     </div>
 
     <!-- ==========================================
          MODAL DE LOGIN ADMIN
          ========================================== -->
-    <div id="modalSenha" class="modal-overlay">
+    <div id="modalSenha" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="tituloModalAdmin">
         <div class="modal-box">
-            <h3>🔒 Acesso Administrativo</h3>
+            <h3 id="tituloModalAdmin">🔒 Acesso Administrativo</h3>
             <p>Informe suas credenciais de administrador do HOLOC.</p>
-            <input type="email" id="inputEmailModal" placeholder="E-mail de administrador">
-            <input type="password" id="inputSenhaModal" placeholder="Senha">
-            <div id="erroLoginAdmin" class="erro-login-modal" style="display: none;"></div>
+            <input type="email" id="inputEmailModal" placeholder="E-mail de administrador" autocomplete="email" aria-label="E-mail de administrador">
+            <input type="password" id="inputSenhaModal" placeholder="Senha" autocomplete="current-password" aria-label="Senha de administrador">
+            <div id="erroLoginAdmin" class="erro-login-modal" style="display: none;" role="alert"></div>
             <div class="modal-botoes">
                 <button type="button" class="btn-cancelar-modal" onclick="fecharModalAdmin()">Cancelar</button>
                 <button type="button" id="btnEntrarAdmin" class="btn-confirmar-modal" onclick="verificarSenhaAdmin()">Entrar</button>
@@ -576,9 +588,9 @@
     <!-- ==========================================
          MODAL DE CONFIRMAÇÃO DE SAÍDA SEM ENTRADA
          ========================================== -->
-    <div id="modalConfirmacaoSaida" class="modal-overlay">
+    <div id="modalConfirmacaoSaida" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="tituloModalSaida">
         <div class="modal-box">
-            <h3>⚠️ Saída sem Entrada Registrada</h3>
+            <h3 id="tituloModalSaida">⚠️ Saída sem Entrada Registrada</h3>
             <p id="textoModalConfirmacaoSaida"></p>
             <div class="modal-botoes">
                 <button type="button" class="btn-cancelar-modal" onclick="fecharModalConfirmacaoSaida()">Cancelar</button>
@@ -596,7 +608,7 @@
        id="btnFlutuanteIaHoloc"
        class="btn-flutuante-ia-holoc"
        title="Abrir Assistente Virtual do HOLOC">
-        <span class="ia-fab-icone">✦</span>
+        <span class="ia-fab-icone" aria-hidden="true">✦</span>
         <span class="ia-fab-texto">IA do HOLOC</span>
     </a>
 
@@ -608,7 +620,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
     <script src="app.js"></script>
 
-    <!-- Sincroniza o recolhimento das bandejas laterais e o aviso de Caps Lock -->
+    <!-- Sincroniza bandejas laterais, Caps Lock, atalhos de teclado e acessibilidade -->
     <script>
         (function () {
             const painel = document.getElementById('painelDropdownNome');
@@ -645,6 +657,29 @@
 
             vincularCapsLock('senhaPonto', 'avisoCapsLock');
             vincularCapsLock('senhaEventoInput', 'avisoCapsLockEvento');
+
+            // Submissão via Enter no modal de login administrativo
+            ['inputEmailModal', 'inputSenhaModal'].forEach((id) => {
+                const campo = document.getElementById(id);
+                if (campo) {
+                    campo.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' && typeof verificarSenhaAdmin === 'function') {
+                            e.preventDefault();
+                            verificarSenhaAdmin();
+                        }
+                    });
+                }
+            });
+
+            // Abertura via Enter/Espaço nos cabeçalhos das seções administrativas
+            document.querySelectorAll('.admin-secao-header').forEach((header) => {
+                header.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        header.click();
+                    }
+                });
+            });
         })();
     </script>
 </body>
