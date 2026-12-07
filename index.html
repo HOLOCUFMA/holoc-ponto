@@ -15,21 +15,6 @@
          ÁREA PÚBLICA (PONTO + EVENTOS)
          ========================================== -->
     <div id="areaPublica">
-        <header class="top-header">
-            <div class="header-identidade">
-                <h1>HOLOC • UFMA</h1>
-                <p>Laboratório de Hospitalidade e Lazer</p>
-            </div>
-            <div class="header-acoes">
-                <div id="badgePresentesAgora" class="badge-presenca-header" title="Pessoas presentes no HOLOC agora">
-                    <span id="dotPresencaHeader" class="dot-presenca-header"></span>
-                    <span id="textoPresentesAgora">0 no HOLOC agora</span>
-                </div>
-                <button type="button" class="btn-admin-header" onclick="abrirModalAdmin()">
-                    🔒 Admin
-                </button>
-            </div>
-        </header>
 
         <!-- BARRA DE ABAS PRINCIPAIS -->
         <nav class="abas-sistema-holoc" aria-label="Navegação Principal">
@@ -42,32 +27,45 @@
         </nav>
 
         <!-- ==========================================
-             ABA 1: REGISTRO DE PONTO
+             ABA 1: REGISTRO DE PONTO (LAYOUT ORIGINAL)
              ========================================== -->
         <div id="conteudoAbaPonto">
-            <!-- Barra de Período -->
-            <div class="barra-periodo-publico">
-                <span id="labelPeriodoAtivoPublico">Período: Geral (Todos os registros)</span>
-                <select id="seletorPeriodoPublico" onchange="aoMudarPeriodoPublico()" aria-label="Selecionar período">
-                    <option value="todos">Todos os Registros</option>
-                </select>
-            </div>
-
-            <!-- Layout Principal (Placares Laterais + Cartão de Ponto) -->
             <div id="layoutPrincipal" class="layout-principal">
-                <!-- Placar Extensão -->
+
+                <!-- COLUNA ESQUERDA: EQUIPE DE EXTENSÃO (DOURADO) -->
                 <aside class="quadro-lateral quadro-extensao">
                     <div class="quadro-header">
-                        <span class="badge-equipe-pill extensao">Equipe de Extensão</span>
+                        <span class="badge-equipe-pill extensao">EQUIPE DE EXTENSÃO</span>
                         <div id="dataRangeExtensao" class="data-range">Carregando...</div>
+                        <div class="legenda-bolsista-box">
+                            <span class="selo-bolsista-ico">★</span> Bolsista
+                        </div>
                     </div>
                     <ul id="listaHorasExtensao" class="lista-horas"></ul>
                 </aside>
 
-                <!-- Cartão Central de Registro -->
+                <!-- CARTÃO CENTRAL DE PONTO -->
                 <main class="card-ponto">
-                    <h2>Registro de Frequência</h2>
-                    <p class="subtitulo-ponto">Selecione seu nome, informe a senha e marque entrada ou saída.</p>
+                    <div class="card-identidade-topo">
+                        <span class="pill-institucional">UFMA • LABORATÓRIO DE HOSPITALIDADE E LAZER</span>
+                        <div class="logo-holoc-wrapper">
+                            <img src="imagens/logo-holoc.png" alt="Logo HOLOC" onerror="this.style.display='none'; document.getElementById('logoFallbackTexto').style.display='block';">
+                            <div id="logoFallbackTexto" class="logo-fallback-texto" style="display: none;">Holoc</div>
+                        </div>
+                        <h2>Sistema de Chamada e Ponto</h2>
+                        <div id="badgePresentesAgora" class="badge-presenca-header" title="Pessoas presentes no HOLOC agora">
+                            <span id="dotPresencaHeader" class="dot-presenca-header"></span>
+                            <span id="textoPresentesAgora">0 no HOLOC agora</span>
+                        </div>
+                    </div>
+
+                    <!-- Barra de Período -->
+                    <div class="barra-periodo-publico">
+                        <span id="labelPeriodoAtivoPublico">📅 Período: Geral (Todos os registros)</span>
+                        <select id="seletorPeriodoPublico" onchange="aoMudarPeriodoPublico()" aria-label="Selecionar período">
+                            <option value="todos">Todos os Registros</option>
+                        </select>
+                    </div>
 
                     <!-- Lembrete de Saída Pendente de Dia Anterior -->
                     <div id="avisoSaidaPendente" class="aviso-saida-pendente" style="display: none;">
@@ -85,13 +83,12 @@
 
                     <!-- Seletor de Nome Customizado -->
                     <div class="campo-grupo">
-                        <label>Integrante / Visitante</label>
                         <div id="seletorNomeWrapper" class="seletor-nome-wrapper">
                             <input type="hidden" id="nomeFuncionario" value="">
                             <button type="button" id="triggerNomeFuncionario" class="seletor-nome-trigger" aria-expanded="false" onclick="toggleDropdownNome()">
                                 <span id="textoNomeSelecionado" class="seletor-nome-texto placeholder">-- Selecione o seu nome na lista --</span>
                                 <span id="tagEquipeSelecionada" class="seletor-nome-tag-equipe" style="display: none;"></span>
-                                <span class="seta-dropdown">▼</span>
+                                <span class="seta-dropdown">⌄</span>
                             </button>
 
                             <div id="painelDropdownNome" class="painel-dropdown-nome">
@@ -118,71 +115,80 @@
 
                     <!-- Campo de Senha -->
                     <div class="campo-grupo">
-                        <label for="senhaPonto">Senha do Ponto</label>
+                        <label for="senhaPonto">🔒 Senha de Segurança</label>
                         <input type="password" id="senhaPonto" placeholder="A MESMA SENHA DOS COMPUTADORES" autocomplete="off">
                     </div>
 
                     <!-- Botões de Entrada e Saída -->
                     <div class="botoes-ponto-grid">
                         <button type="button" class="btn-entrada" onclick="registrarPonto('Entrada')">
-                            📥 Registrar Entrada
+                            ⇥ Registrar Entrada
                         </button>
                         <button type="button" class="btn-saida" onclick="registrarPonto('Saída')">
-                            📤 Registrar Saída
+                            ⇤ Registrar Saída
                         </button>
                     </div>
 
                     <!-- Mensagem de Retorno / GPS -->
                     <div id="mensagemFeedback" class="mensagem-feedback" style="display: none;"></div>
+
+                    <!-- Histórico Público Expansível (Dentro do Card Central) -->
+                    <div class="secao-historico-interna">
+                        <button type="button" id="btnToggleHistorico" class="btn-toggle-historico" aria-expanded="false" onclick="toggleHistoricoPublico()">
+                            <span>📋 Ver Histórico de Registros <span id="badgeQtdHistoricoPublico" class="badge-contador">0</span></span>
+                            <span class="seta-historico">⌄</span>
+                        </button>
+
+                        <div id="containerHistoricoPublico" class="container-historico-publico">
+                            <div class="filtros-historico-grid">
+                                <input type="text" id="buscaNome" placeholder="🔍 Buscar por nome..." oninput="atualizarTabelaPrincipal()">
+                                <select id="filtroDataHistorico" onchange="aoMudarDiaEspecificoHistorico()">
+                                    <option value="todos">Todos os Dias</option>
+                                </select>
+                                <input type="date" id="filtroDataInicio" title="Data inicial" onchange="aoMudarIntervaloHistorico()">
+                                <input type="date" id="filtroDataFim" title="Data final" onchange="aoMudarIntervaloHistorico()">
+                                <button type="button" class="btn-limpar-filtros" onclick="limparFiltrosHistorico()">Limpar</button>
+                            </div>
+
+                            <div id="resumoFiltroHistorico" class="resumo-filtro-historico" style="display: none;"></div>
+
+                            <div class="tabela-wrapper">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th style="text-align: left; padding-left: 16px;">Integrante</th>
+                                            <th>Entrada</th>
+                                            <th>Saída</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabelaPrincipal"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botão Painel de Administração (Rodapé do Card Central) -->
+                    <button type="button" class="btn-painel-admin-card" onclick="abrirModalAdmin()">
+                        ⚙️ Painel de Administração
+                    </button>
                 </main>
 
-                <!-- Placar Pesquisa -->
+                <!-- COLUNA DIREITA: EQUIPE DE PESQUISA (TURQUESA) -->
                 <aside class="quadro-lateral quadro-pesquisa">
                     <div class="quadro-header">
-                        <span class="badge-equipe-pill pesquisa">Equipe de Pesquisa</span>
+                        <span class="badge-equipe-pill pesquisa">EQUIPE DE PESQUISA</span>
                         <div id="dataRangePesquisa" class="data-range">Carregando...</div>
+                        <div class="legenda-bolsista-box">
+                            <span class="selo-bolsista-ico">★</span> Bolsista
+                        </div>
                     </div>
                     <ul id="listaHorasPesquisa" class="lista-horas"></ul>
                 </aside>
+
             </div>
 
             <!-- Quadros Extras (Categorias Adicionais) -->
             <div id="quadrosExtrasContainer" class="quadros-extras-container"></div>
-
-            <!-- Histórico Público Expansível -->
-            <section class="secao-historico-publico">
-                <button type="button" id="btnToggleHistorico" class="btn-toggle-historico" aria-expanded="false" onclick="toggleHistoricoPublico()">
-                    <span>📋 Histórico de Registros <span id="badgeQtdHistoricoPublico" class="badge-contador">0</span></span>
-                    <span class="seta-historico">▼</span>
-                </button>
-
-                <div id="containerHistoricoPublico" class="container-historico-publico">
-                    <div class="filtros-historico-grid">
-                        <input type="text" id="buscaNome" placeholder="🔍 Buscar por nome..." oninput="atualizarTabelaPrincipal()">
-                        <select id="filtroDataHistorico" onchange="aoMudarDiaEspecificoHistorico()">
-                            <option value="todos">Todos os Dias</option>
-                        </select>
-                        <input type="date" id="filtroDataInicio" title="Data inicial" onchange="aoMudarIntervaloHistorico()">
-                        <input type="date" id="filtroDataFim" title="Data final" onchange="aoMudarIntervaloHistorico()">
-                        <button type="button" class="btn-limpar-filtros" onclick="limparFiltrosHistorico()">Limpar</button>
-                    </div>
-
-                    <div id="resumoFiltroHistorico" class="resumo-filtro-historico" style="display: none;"></div>
-
-                    <div class="tabela-wrapper">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th style="text-align: left; padding-left: 20px;">Integrante</th>
-                                    <th>Entrada</th>
-                                    <th>Saída</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tabelaPrincipal"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
         </div>
 
         <!-- ==========================================
@@ -190,12 +196,10 @@
              ========================================== -->
         <div id="conteudoAbaEventos" style="display: none;">
             <div class="card-eventos-container">
-                <!-- Banner / Arte do Evento -->
                 <div class="evento-banner-wrapper" id="wrapperBannerEvento" style="display: none;">
                     <img id="bannerEventoImg" src="" alt="Arte do Evento" onerror="this.parentElement.style.display='none'">
                 </div>
 
-                <!-- Cabeçalho do Evento -->
                 <div class="evento-topo-header">
                     <div>
                         <h2 id="tituloEventoExibido" class="evento-titulo">Credenciamento de Eventos HOLOC</h2>
@@ -206,7 +210,6 @@
                     </button>
                 </div>
 
-                <!-- Placar Rápido do Evento -->
                 <div class="evento-kpis-grid">
                     <div class="evento-kpi-card">
                         <span class="evento-kpi-label">Total na Lista</span>
@@ -222,7 +225,6 @@
                     </div>
                 </div>
 
-                <!-- Painel da Engrenagem (Configurações, CSV e Reset) -->
                 <div id="painelEngrenagemEvento" class="painel-engrenagem-evento" style="display: none;">
                     <div class="engrenagem-header">
                         <strong>⚙️ Configurações e Gestão do Evento</strong>
@@ -263,26 +265,22 @@
                     </div>
                 </div>
 
-                <!-- Senha da Recepção + Cadastro Presencial -->
                 <div class="evento-box-operacao">
                     <div class="evento-senha-row">
                         <label for="senhaEventoInput">🔑 Senha da Recepção (mesma do Ponto):</label>
                         <input type="password" id="senhaEventoInput" placeholder="A MESMA SENHA DOS COMPUTADORES" oninput="aoDigitarSenhaEvento()">
                     </div>
 
-                    <div class="evento-form-presencial">
-                        <div class="evento-form-titulo">➕ Cadastro Presencial (Na Hora)</div>
-                        <div class="evento-inputs-presencial">
-                            <input type="text" id="eventoNovoNome" placeholder="Nome completo do participante">
-                            <input type="email" id="eventoNovoEmail" placeholder="E-mail do participante">
-                            <button type="button" class="btn-credenciar-presencial" onclick="cadastrarPresencialEvento()">
-                                ✅ Cadastrar e Credenciar
-                            </button>
-                        </div>
+                    <div class="evento-form-titulo">➕ Cadastro Presencial (Na Hora)</div>
+                    <div class="evento-inputs-presencial">
+                        <input type="text" id="eventoNovoNome" placeholder="Nome completo do participante">
+                        <input type="email" id="eventoNovoEmail" placeholder="E-mail do participante">
+                        <button type="button" class="btn-credenciar-presencial" onclick="cadastrarPresencialEvento()">
+                            ✅ Cadastrar e Credenciar
+                        </button>
                     </div>
                 </div>
 
-                <!-- Busca com Lupa e Filtros de Status -->
                 <div class="evento-barra-busca">
                     <div class="campo-lupa-wrapper">
                         <span class="icone-lupa" aria-hidden="true">🔍</span>
@@ -296,7 +294,6 @@
                     </div>
                 </div>
 
-                <!-- Lista de Participantes -->
                 <div id="listaParticipantesEvento" class="lista-participantes-evento"></div>
             </div>
         </div>
@@ -319,7 +316,6 @@
             </div>
         </div>
 
-        <!-- 1. Rendimento Individual -->
         <section id="secAdminRendimento" class="admin-secao fechada">
             <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminRendimento')">
                 <h3>📊 Rendimento Individual e Metas</h3>
@@ -346,7 +342,6 @@
             </div>
         </section>
 
-        <!-- 2. Períodos (Semestres / Férias) -->
         <section id="secAdminPeriodos" class="admin-secao fechada">
             <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminPeriodos')">
                 <h3>🗓️ Períodos Acadêmicos (Semestres / Férias)</h3>
@@ -365,7 +360,6 @@
             </div>
         </section>
 
-        <!-- 3. Categorias / Equipes -->
         <section id="secAdminCategorias" class="admin-secao fechada">
             <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminCategorias')">
                 <h3>🏷️ Equipes e Categorias</h3>
@@ -383,7 +377,6 @@
             </div>
         </section>
 
-        <!-- 4. Gerenciar Pessoas Ativas -->
         <section id="secAdminPessoas" class="admin-secao fechada">
             <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminPessoas')">
                 <h3>👥 Integrantes Ativos</h3>
@@ -418,7 +411,6 @@
             </div>
         </section>
 
-        <!-- 5. Integrantes Arquivados -->
         <section id="secAdminArquivados" class="admin-secao fechada">
             <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminArquivados')">
                 <h3>📦 Integrantes Arquivados</h3>
@@ -444,7 +436,6 @@
             </div>
         </section>
 
-        <!-- 6. Histórico Completo, Manual e Excel -->
         <section id="secAdminHistorico" class="admin-secao fechada">
             <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminHistorico')">
                 <h3>🕒 Registros de Ponto e Exportação Excel</h3>
@@ -497,7 +488,6 @@
             </div>
         </section>
 
-        <!-- 7. Senha, Regras de Esquecimento e GPS -->
         <section id="secAdminConfig" class="admin-secao fechada">
             <div class="admin-secao-header" onclick="toggleSecaoAdmin('secAdminConfig')">
                 <h3>🔐 Senha, Regras e Geolocalização (GPS)</h3>
@@ -587,8 +577,7 @@
        id="btnFlutuanteIaHoloc"
        class="btn-flutuante-ia-holoc"
        title="Abrir Assistente Virtual do HOLOC">
-        <span class="ia-fab-dot"></span>
-        <span class="ia-fab-icone">🤖</span>
+        <span class="ia-fab-icone">✦</span>
         <span class="ia-fab-texto">IA do HOLOC</span>
     </a>
 
