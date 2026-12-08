@@ -1,8 +1,6 @@
-/* ==========================================
-   CONFIGURAÇÃO FIREBASE - HOLOC UFMA
-   ========================================== */
-const URL_PROJETO_EVENTOS = ''; // Cole aqui a URL do projeto separado de Eventos quando estiver pronto
-
+// ==========================================
+// CONFIGURAÇÃO DO FIREBASE (HOLOC PONTO)
+// ==========================================
 const firebaseConfig = {
     apiKey: "AIzaSyBVXgtWCflU3lcnOF0hPa_xVgzHxLRJq3I",
     authDomain: "holocponto.firebaseapp.com",
@@ -17,359 +15,326 @@ if (!firebase.apps.length) {
     firebase.initializeApp(firebaseConfig);
 }
 
-const auth = firebase.auth();
 const db = firebase.database();
+const auth = firebase.auth();
 
-/* ==========================================
-   REFERÊNCIAS DO BANCO DE DADOS
-   ========================================== */
-const dbFuncionarios = db.ref('funcionarios');
-const dbCategorias = db.ref('categorias');
-const dbPeriodos = db.ref('periodos');
-const dbConfig = db.ref('configuracoes');
-const dbRegistros = db.ref('registros');
-
-/* ==========================================
-   CONSTANTES E ESTADO GLOBAL
-   ========================================== */
-const FUSO_HORARIO = 'America/Fortaleza';
-const COORDENADAS_PADRAO_HOLOC = {
-    lat: -2.5332,
-    lng: -44.2965
-};
-const TEMPO_INATIVIDADE_ADMIN_MS = 15 * 60 * 1000;
-const COTA_FIREBASE_SPARK_BYTES = 1024 * 1024 * 1024; // 1 GB
-const NOS_SISTEMA_PONTO = ['funcionarios', 'categorias', 'periodos', 'configuracoes', 'registros'];
-
-// Regras oficiais de carga horária do HOLOC (turnos de 3h: 09h-12h e 13h-16h)
-const MINUTOS_DIA_VALIDO = 180; // 3h mínimas para contar como dia válido na semana
-const METAS_SEMANAIS = {
-    bolsista: { minutos: 720, dias: 4, label: '12h ou 4 dias/sem' },
-    voluntario: { minutos: 360, dias: 2, label: '6h ou 2 dias/sem' }
+// Coordenadas oficiais do HOLOC / Fábrica Santa Amélia (UFMA - São Luís/MA)
+const HOLOC_COORDS = {
+    lat: -2.53184,
+    lng: -44.30372
 };
 
-let listaFuncionarios = [];
-let listaCategorias = ['Extensão', 'Pesquisa', 'Visitantes'];
-let listaPeriodos = [];
-let listaRegistros = [];
-let snapshotBrutoRegistros = null;
-
-let configuracoes = {
-    senhaPonto: 'holoc2026',
-    dicaSenha: 'A MESMA SENHA DOS COMPUTADORES',
-    minutosEsquecimento: 30,
-    raioMetros: 800,
-    latBase: COORDENADAS_PADRAO_HOLOC.lat,
-    lngBase: COORDENADAS_PADRAO_HOLOC.lng
+// Regras oficiais do HOLOC (Turnos de 3h = 180 min)
+const MINUTOS_DIA_VALIDO = 180;
+const LIMITE_TURNO_SEG = 12 * 3600 + 30 * 60; // 12:30 divide turno da manhã e da tarde
+const METAS_VINCULO = {
+    bolsista: { horasSemanais: 12, diasSemanais: 4, label: "Bolsista" },
+    voluntario: { horasSemanais: 6, diasSemanais: 2, label: "Voluntário" }
 };
 
-let periodoPublicoSelecionado = 'todos';
-let periodoAtivoSistemaId = 'todos';
-let diasFechadosPublico = {};
-let saidaSemEntradaPendente = null;
+// ==========================================
+// ESTADO GLOBAL EM TEMPO REAL
+// ==========================================
+let estado = {
+    funcionarios: {},     // { id: { nome, equipe, vinculo, arquivado } }
+    registros: {},        // { id: { nome, equipe, data, entrada, saida, autoSaida } }
+    periodos: {},         // { id: { nome, dataInicio, ativo } }
+    categoriasItens: [],  // [ { id, nome } ]
+    categorias: ["Equipe de Extensão", "Equipe de Pesquisa"],
+    config: {
+        senhaPonto: "holocufma",
+        senhaAdmin: "",
+        dicaSenha: "A MESMA SENHA DOS COMPUTADORES",
+        minutosEsquecimento: 30,
+        raioMetros: 800
+    }
+};
+
+let diasExpandidosHistorico = {};
+let pessoaFocoRendimento = null;
+let saidaPendenteConfirmacao = null;
 let timerAvisoEsquecimento = null;
-let timerInatividadeAdmin = null;
-let timerDebounceStorage = null;
-let pessoaEmEdicaoId = null;
 
-// Estado do Painel de Foco (Rendimento Individual)
-let integranteFocoAtual = null;
-let mesFocoAtual = '';
+// ==========================================
+// INICIALIZAÇÃO E LISTENERS FIREBASE
+// ==========================================
+document.addEventListener("DOMContentLoaded", () => {
+    const hojeISO = obterDataHojeISO();
+    const mesAtualISO = hojeISO.slice(0, 7);
 
-/* ==========================================
-   NAVEGAÇÃO PARA O PROJETO FUTURO DE EVENTOS
-   ========================================== */
-function abrirProjetoEventos(event) {
-    if (URL_PROJETO_EVENTOS && URL_PROJETO_EVENTOS.trim() !== '') {
-        window.location.href = URL_PROJETO_EVENTOS.trim();
-        return;
-    }
-    if (event) event.preventDefault();
-    alert('O sistema de Eventos funcionará em um projeto separado e será vinculado a este botão em breve.');
-}
+    const inputMesRend = document.getElementById("mesRendimentoAdmin");
+    if (inputMesRend) inputMesRend.value = mesAtualISO;
 
-/* ==========================================
-   UTILITÁRIOS DE DATA, HORA E FORMATAÇÃO
-   ========================================== */
-function escaparHTML(texto) {
-    if (texto === null || texto === undefined) return '';
-    return String(texto)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
+    const inputAdminData = document.getElementById("adminData");
+    if (inputAdminData) inputAdminData.value = hojeISO;
 
-function normalizarTexto(texto) {
-    return String(texto || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .replace(/\s+/g, ' ')
-        .trim();
-}
+    const inputNovoPeriodoData = document.getElementById("dataNovoPeriodoAdmin");
+    if (inputNovoPeriodoData) inputNovoPeriodoData.value = hojeISO;
 
-function resolverVinculoFuncionario(f) {
-    if (!f || typeof f !== 'object') return 'voluntario';
-    if (f.bolsista === true || f.isBolsista === true) return 'bolsista';
-    const raw = normalizarTexto(f.vinculo || f.tipo || f.cargo || f.categoriaVinculo || '');
-    if (raw.includes('bolsista')) return 'bolsista';
-    return 'voluntario';
-}
+    configurarListenersUI();
+    iniciarListenersFirebase();
+});
 
-function obterDataHoraFortaleza(dataBase = new Date()) {
-    const partes = new Intl.DateTimeFormat('en-CA', {
-        timeZone: FUSO_HORARIO,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false
-    }).formatToParts(dataBase);
+function configurarListenersUI() {
+    const inputSenha = document.getElementById("senhaPonto");
+    const avisoCaps = document.getElementById("avisoCapsLock");
 
-    const map = {};
-    partes.forEach(p => {
-        if (p.type !== 'literal') map[p.type] = p.value;
-    });
-
-    const horaAjustada = map.hour === '24' ? '00' : map.hour;
-    const iso = `${map.year}-${map.month}-${map.day}`;
-    const dataBR = `${map.day}/${map.month}/${map.year}`;
-    const hora = `${horaAjustada}:${map.minute}:${map.second}`;
-    const mesAno = `${map.year}-${map.month}`;
-
-    return { iso, dataBR, hora, mesAno };
-}
-
-function extrairISODoRegistro(raw, chavesAncestrais = []) {
-    const candidatos = [
-        raw?.iso,
-        raw?.dataISO,
-        raw?.data_iso,
-        raw?.data,
-        raw?.date,
-        raw?.dia,
-        ...chavesAncestrais
-    ];
-
-    for (const c of candidatos) {
-        if (c === null || c === undefined || c === '') continue;
-
-        if (typeof c === 'number' && c > 1000000000) {
-            const ms = c < 100000000000 ? c * 1000 : c;
-            return obterDataHoraFortaleza(new Date(ms)).iso;
-        }
-
-        const limpo = String(c).trim();
-
-        const mISO = limpo.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
-        if (mISO) {
-            return `${mISO[1]}-${mISO[2].padStart(2, '0')}-${mISO[3].padStart(2, '0')}`;
-        }
-
-        const mBR = limpo.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
-        if (mBR) {
-            const ano = mBR[3].length === 2 ? `20${mBR[3]}` : mBR[3];
-            return `${ano}-${mBR[2].padStart(2, '0')}-${mBR[1].padStart(2, '0')}`;
-        }
-    }
-
-    const ts = raw?.timestamp || raw?.createdAt || raw?.dataHora || raw?.horaRegistro;
-    if (typeof ts === 'number' && ts > 1000000000) {
-        const ms = ts < 100000000000 ? ts * 1000 : ts;
-        return obterDataHoraFortaleza(new Date(ms)).iso;
-    }
-
-    return '';
-}
-
-function extrairHoraDeCampo(valor) {
-    if (valor === null || valor === undefined || valor === '') return '';
-    if (typeof valor === 'number' && valor > 1000000000) {
-        const ms = valor < 100000000000 ? valor * 1000 : valor;
-        return obterDataHoraFortaleza(new Date(ms)).hora;
-    }
-    const str = String(valor).trim();
-    if (!str || str === '-' || normalizarTexto(str) === 'em aberto') return '';
-    const matchHora = str.match(/(\d{1,2}:\d{2}(?::\d{2})?)/);
-    if (matchHora) {
-        const partes = matchHora[1].split(':');
-        const h = partes[0].padStart(2, '0');
-        const m = partes[1].padStart(2, '0');
-        const s = (partes[2] || '00').padStart(2, '0');
-        return `${h}:${m}:${s}`;
-    }
-    return str;
-}
-
-function ehObjetoRegistroFolha(obj) {
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
-    const chaves = Object.keys(obj);
-    const indicadores = [
-        'nome', 'funcionario', 'integrante', 'pessoa', 'usuario', 'colaborador',
-        'funcionarioId', 'idFuncionario', 'pessoaId',
-        'entrada', 'horaEntrada', 'hora_entrada', 'checkin',
-        'saida', 'horaSaida', 'hora_saida', 'checkout',
-        'hora', 'horario', 'tipo', 'acao', 'minutos', 'duracao'
-    ];
-    return chaves.some(k => indicadores.includes(k));
-}
-
-function coletarFolhasRegistros(no, caminho = [], acumulador = []) {
-    if (!no || typeof no !== 'object') return acumulador;
-
-    if (ehObjetoRegistroFolha(no)) {
-        acumulador.push({
-            id: caminho.join('/'),
-            chavesAncestrais: caminho.slice(0, -1),
-            raw: no
+    if (inputSenha && avisoCaps) {
+        const checarCaps = (e) => {
+            if (typeof e.getModifierState === "function") {
+                const ativo = e.getModifierState("CapsLock");
+                avisoCaps.style.display = ativo ? "inline-flex" : "none";
+            }
+        };
+        inputSenha.addEventListener("keydown", checarCaps);
+        inputSenha.addEventListener("keyup", checarCaps);
+        inputSenha.addEventListener("blur", () => {
+            avisoCaps.style.display = "none";
         });
-        return acumulador;
     }
 
-    if (caminho.length >= 4) return acumulador;
-
-    Object.entries(no).forEach(([chave, filho]) => {
-        if (filho && typeof filho === 'object') {
-            coletarFolhasRegistros(filho, [...caminho, chave], acumulador);
+    document.addEventListener("click", (e) => {
+        const wrapper = document.getElementById("seletorNomeWrapper");
+        const painel = document.getElementById("painelDropdownNome");
+        if (wrapper && painel && painel.classList.contains("aberto") && !wrapper.contains(e.target)) {
+            fecharDropdownNome();
         }
     });
 
-    return acumulador;
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            fecharDropdownNome();
+            fecharModalAdmin();
+            fecharModalConfirmacaoSaida();
+        }
+    });
+
+    auth.onAuthStateChanged((user) => {
+        const emailEl = document.getElementById("emailAdminLogado");
+        if (emailEl && user) {
+            emailEl.textContent = user.email || "Administrador";
+        }
+    });
 }
 
-function processarRegistrosBrutos(val) {
-    if (!val || typeof val !== 'object') return [];
+function normalizarColecaoFuncionarios(rawVal) {
+    if (!rawVal) return {};
+    const resultado = {};
 
-    const mapaIdParaNome = {};
-    listaFuncionarios.forEach(f => {
-        mapaIdParaNome[f.id] = f.nome;
-    });
+    Object.entries(rawVal).forEach(([chave, item]) => {
+        if (!item) return;
 
-    const folhas = coletarFolhasRegistros(val);
-    const registrosCompletos = [];
-    const batidasIndividuais = [];
-
-    folhas.forEach(({ id, chavesAncestrais, raw }) => {
-        const idRef = raw.funcionarioId || raw.idFuncionario || raw.pessoaId || raw.uid || '';
-        let nome = String(
-            raw.nome || raw.funcionario || raw.integrante || raw.pessoa || raw.usuario || raw.colaborador || ''
-        ).trim();
-
-        if (!nome && idRef && mapaIdParaNome[idRef]) {
-            nome = mapaIdParaNome[idRef];
-        }
-        if (!nome) {
-            const ancestralPessoa = chavesAncestrais.find(c => mapaIdParaNome[c]);
-            if (ancestralPessoa) nome = mapaIdParaNome[ancestralPessoa];
-        }
-
-        const iso = extrairISODoRegistro(raw, chavesAncestrais);
-
-        if (raw.tipo && !raw.entrada && !raw.horaEntrada && !raw.hora_entrada) {
-            const horaBatida = extrairHoraDeCampo(raw.hora || raw.horario || raw.timestamp);
-            const tipoNorm = normalizarTexto(raw.tipo);
-            batidasIndividuais.push({
-                id,
-                nome,
-                iso,
-                hora: horaBatida,
-                isSaida: tipoNorm.includes('saida'),
-                autoGerado: Boolean(raw.autoGerado)
-            });
+        if (typeof item === "string") {
+            const nomeStr = item.replace(/\s+/g, " ").trim();
+            if (nomeStr) {
+                resultado[chave] = {
+                    nome: nomeStr,
+                    equipe: "Equipe de Extensão",
+                    vinculo: "voluntario",
+                    arquivado: false
+                };
+            }
             return;
         }
 
-        const entrada = extrairHoraDeCampo(raw.entrada || raw.horaEntrada || raw.hora_entrada || raw.checkin || raw.hora);
-        const saida = extrairHoraDeCampo(raw.saida || raw.horaSaida || raw.hora_saida || raw.checkout);
+        if (typeof item === "object") {
+            const nomeBruto =
+                item.nome ||
+                item.name ||
+                item.integrante ||
+                (isNaN(Number(chave)) && !chave.startsWith("-") ? chave : "");
+            const nome = String(nomeBruto || "").replace(/\s+/g, " ").trim();
+            if (!nome) return;
 
-        const minBruto = Number(raw.minutos ?? raw.duracaoMinutos ?? raw.duracao ?? 0);
-        const minutos = saida
-            ? (minBruto > 0 ? minBruto : calcularMinutos(entrada, saida))
-            : 0;
+            const equipe = String(item.equipe || item.categoria || item.setor || item.grupo || "Equipe de Extensão").trim();
+            const rawVinc = normalizarTexto(item.vinculo || item.tipo || item.cargo || item.funcao || "");
+            const vinculo = item.bolsista === true || rawVinc.includes("bolsista") ? "bolsista" : "voluntario";
 
-        if (!nome && !entrada) return;
+            const arquivado = Boolean(
+                item.arquivado === true ||
+                item.ativo === false ||
+                normalizarTexto(item.status) === "arquivado" ||
+                normalizarTexto(item.status) === "inativo"
+            );
 
-        registrosCompletos.push({
-            id,
-            nome,
-            iso,
-            data: raw.data || formatarDataBR(iso),
-            entrada,
-            saida,
-            minutos,
-            autoGerado: Boolean(raw.autoGerado)
-        });
+            resultado[chave] = {
+                ...item,
+                nome,
+                equipe,
+                vinculo,
+                arquivado
+            };
+        }
     });
 
-    if (batidasIndividuais.length > 0) {
-        batidasIndividuais.sort((a, b) => {
-            const c1 = (a.iso || '').localeCompare(b.iso || '');
-            if (c1 !== 0) return c1;
-            return (a.hora || '').localeCompare(b.hora || '');
-        });
+    return resultado;
+}
 
-        const abertos = {};
-        batidasIndividuais.forEach(b => {
-            const chave = `${normalizarTexto(b.nome)}__${b.iso}`;
-            if (!b.isSaida) {
-                if (abertos[chave]) {
-                    registrosCompletos.push(abertos[chave]);
-                }
-                abertos[chave] = {
-                    id: b.id,
-                    nome: b.nome,
-                    iso: b.iso,
-                    data: formatarDataBR(b.iso),
-                    entrada: b.hora,
-                    saida: '',
-                    minutos: 0,
-                    autoGerado: b.autoGerado
-                };
-            } else if (abertos[chave]) {
-                const reg = abertos[chave];
-                reg.saida = b.hora;
-                reg.minutos = calcularMinutos(reg.entrada, b.hora);
-                registrosCompletos.push(reg);
-                delete abertos[chave];
-            } else {
-                registrosCompletos.push({
-                    id: b.id,
-                    nome: b.nome,
-                    iso: b.iso,
-                    data: formatarDataBR(b.iso),
-                    entrada: b.hora,
-                    saida: b.hora,
-                    minutos: Number(configuracoes.minutosEsquecimento) || 30,
-                    autoGerado: true
-                });
+function normalizarColecaoCategorias(rawVal) {
+    const itens = [];
+
+    if (Array.isArray(rawVal)) {
+        rawVal.forEach((v, idx) => {
+            if (typeof v === "string" && v.trim()) {
+                itens.push({ id: String(idx), nome: v.trim(), isArray: true });
+            } else if (v && typeof v === "object" && v.nome) {
+                itens.push({ id: String(idx), nome: String(v.nome).trim(), isArray: true });
             }
         });
-
-        Object.values(abertos).forEach(reg => registrosCompletos.push(reg));
+    } else if (rawVal && typeof rawVal === "object") {
+        Object.entries(rawVal).forEach(([id, v]) => {
+            if (typeof v === "string" && v.trim()) {
+                itens.push({ id, nome: v.trim(), isArray: false });
+            } else if (v && typeof v === "object" && v.nome) {
+                itens.push({ id, nome: String(v.nome).trim(), isArray: false });
+            }
+        });
     }
 
-    return registrosCompletos.sort((a, b) => {
-        const cmpData = (b.iso || '').localeCompare(a.iso || '');
-        if (cmpData !== 0) return cmpData;
-        return (b.entrada || '').localeCompare(a.entrada || '');
+    if (itens.length === 0) {
+        return [
+            { id: "extensao", nome: "Equipe de Extensão", isArray: false },
+            { id: "pesquisa", nome: "Equipe de Pesquisa", isArray: false }
+        ];
+    }
+
+    return itens;
+}
+
+function iniciarListenersFirebase() {
+    db.ref("configuracoes").on("value", (snap) => {
+        const val = snap.val() || {};
+        estado.config = {
+            senhaPonto: val.senhaPonto || val.senha || "holocufma",
+            senhaAdmin: val.senhaAdmin || "",
+            dicaSenha: val.dicaSenha ?? val.dica ?? "A MESMA SENHA DOS COMPUTADORES",
+            minutosEsquecimento: Number(val.minutosEsquecimento ?? val.tempoEsquecimento ?? 30) || 30,
+            raioMetros: Number(val.raioMetros ?? val.raio ?? 800) || 800
+        };
+        atualizarCamposConfigAdmin();
+    });
+
+    db.ref("categorias").on("value", (snap) => {
+        estado.categoriasItens = normalizarColecaoCategorias(snap.val());
+        estado.categorias = estado.categoriasItens.map((c) => c.nome);
+        renderizarCategoriasAdmin();
+        atualizarSelectsEquipes();
+        atualizarInterfaceCompleta();
+    });
+
+    db.ref("funcionarios").on("value", (snap) => {
+        estado.funcionarios = normalizarColecaoFuncionarios(snap.val());
+        atualizarInterfaceCompleta();
+    });
+
+    db.ref("periodos").on("value", (snap) => {
+        estado.periodos = snap.val() || {};
+        atualizarSeletoresPeriodos();
+        renderizarPeriodosAdmin();
+        atualizarInterfaceCompleta();
+    });
+
+    db.ref("registros").on("value", (snap) => {
+        estado.registros = snap.val() || {};
+        atualizarInterfaceCompleta();
     });
 }
 
-function formatarDataBR(iso) {
-    if (!iso || !iso.includes('-')) return iso || '';
-    const [ano, mes, dia] = iso.split('-');
+function atualizarInterfaceCompleta() {
+    renderizarDropdownNomes();
+    atualizarQuadrosLateraisEPresenca();
+    atualizarFiltroDiasHistorico();
+    atualizarTabelaPrincipal();
+    renderizarPessoasAdmin();
+    atualizarTabelaAdmin();
+    atualizarRendimentoIndividual();
+}
+
+// ==========================================
+// UTILITÁRIOS DE DATA, HORA E FORMATAÇÃO
+// ==========================================
+function obterDataHojeISO() {
+    const agora = new Date();
+    const ano = agora.getFullYear();
+    const mes = String(agora.getMonth() + 1).padStart(2, "0");
+    const dia = String(agora.getDate()).padStart(2, "0");
+    return `${ano}-${mes}-${dia}`;
+}
+
+function obterHoraAgoraStr() {
+    const agora = new Date();
+    return [
+        String(agora.getHours()).padStart(2, "0"),
+        String(agora.getMinutes()).padStart(2, "0"),
+        String(agora.getSeconds()).padStart(2, "0")
+    ].join(":");
+}
+
+function normalizarDataISO(dataValor) {
+    if (dataValor === null || dataValor === undefined || dataValor === "") return "";
+
+    if (typeof dataValor === "number" && !isNaN(dataValor)) {
+        const ms = dataValor < 1e12 ? dataValor * 1000 : dataValor;
+        const dt = new Date(ms);
+        if (!isNaN(dt.getTime())) {
+            const y = dt.getFullYear();
+            const m = String(dt.getMonth() + 1).padStart(2, "0");
+            const d = String(dt.getDate()).padStart(2, "0");
+            return `${y}-${m}-${d}`;
+        }
+    }
+
+    const limpa = String(dataValor).trim();
+
+    // Formato ISO em qualquer posição: YYYY-MM-DD ou YYYY/M/D
+    const matchISO = limpa.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (matchISO) {
+        const ano = matchISO[1];
+        const mes = matchISO[2].padStart(2, "0");
+        const dia = matchISO[3].padStart(2, "0");
+        return `${ano}-${mes}-${dia}`;
+    }
+
+    // Formato Brasileiro em qualquer posição (ex: "Terça-feira, 10/11/2026" ou "10/11/2026")
+    const matchBR = limpa.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+    if (matchBR) {
+        const dia = matchBR[1].padStart(2, "0");
+        const mes = matchBR[2].padStart(2, "0");
+        const ano = matchBR[3];
+        return `${ano}-${mes}-${dia}`;
+    }
+
+    return limpa;
+}
+
+function formatarDataBR(dataStr) {
+    const iso = normalizarDataISO(dataStr);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return dataStr || "--/--/----";
+    const [ano, mes, dia] = iso.split("-");
     return `${dia}/${mes}/${ano}`;
 }
 
-function converterHorarioParaSegundos(horario) {
-    if (!horario || typeof horario !== 'string') return null;
-    const limpo = horario.trim();
-    if (!limpo || limpo === '-' || normalizarTexto(limpo) === 'em aberto') return null;
-    const partes = limpo.split(':').map(Number);
+function formatarDataComDiaSemanaBR(dataStr) {
+    const iso = normalizarDataISO(dataStr);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return dataStr || "--/--/----";
+    const [ano, mes, dia] = iso.split("-").map(Number);
+    const dt = new Date(ano, mes - 1, dia);
+    const diasSemana = [
+        "Domingo",
+        "Segunda-feira",
+        "Terça-feira",
+        "Quarta-feira",
+        "Quinta-feira",
+        "Sexta-feira",
+        "Sábado"
+    ];
+    return `${diasSemana[dt.getDay()]}, ${String(dia).padStart(2, "0")}/${String(mes).padStart(2, "0")}/${ano}`;
+}
+
+function horaParaSegundos(horaStr) {
+    if (!horaStr) return null;
+    const limpa = String(horaStr).trim().replace(/h/gi, ":");
+    const partes = limpa.split(":").map(Number);
     if (partes.length < 2 || partes.some(isNaN)) return null;
     const h = partes[0] || 0;
     const m = partes[1] || 0;
@@ -377,945 +342,840 @@ function converterHorarioParaSegundos(horario) {
     return h * 3600 + m * 60 + s;
 }
 
-function calcularMinutos(entrada, saida) {
-    const segIni = converterHorarioParaSegundos(entrada);
-    const segFim = converterHorarioParaSegundos(saida);
-    if (segIni === null || segFim === null) return 0;
-
-    let diffSeg = segFim - segIni;
-    if (diffSeg < 0) diffSeg += 24 * 3600;
-    return Math.max(0, Math.round(diffSeg / 60));
+function segundosParaHora(totalSeg) {
+    const seg = Math.max(0, Math.floor(totalSeg));
+    const h = Math.floor(seg / 3600);
+    const m = Math.floor((seg % 3600) / 60);
+    const s = seg % 60;
+    return [h, m, s].map((v) => String(v).padStart(2, "0")).join(":");
 }
 
-function formatarMinutosHoras(minutosTotal) {
-    const min = Math.max(0, Math.round(Number(minutosTotal) || 0));
-    const h = Math.floor(min / 60);
-    const m = min % 60;
-    return `${String(h).padStart(2, '0')}H${String(m).padStart(2, '0')}M`;
+function obterIntervaloSegundosRegistro(reg) {
+    const ini = horaParaSegundos(reg.entrada);
+    if (ini === null) return null;
+
+    if (reg.saida) {
+        const fim = horaParaSegundos(reg.saida);
+        if (fim === null || fim <= ini) return null;
+        return { ini, fim };
+    }
+
+    if (normalizarDataISO(reg.data) === obterDataHojeISO()) {
+        const agoraSeg = horaParaSegundos(obterHoraAgoraStr());
+        if (agoraSeg === null || agoraSeg <= ini) return null;
+        return { ini, fim: agoraSeg };
+    }
+
+    return null;
 }
 
-function formatarHorasMinutosMinusculo(minutosTotal) {
-    const min = Math.max(0, Math.round(Number(minutosTotal) || 0));
-    const h = Math.floor(min / 60);
-    const m = min % 60;
-    return `${String(h).padStart(2, '0')}h${String(m).padStart(2, '0')}`;
+function calcularSegundosRegistro(reg) {
+    const intervalo = obterIntervaloSegundosRegistro(reg);
+    if (!intervalo) return 0;
+    return Math.max(0, intervalo.fim - intervalo.ini);
 }
 
-function obterClasseEquipe(equipe) {
+function formatarDuracaoCompacta(totalSegundos) {
+    const totalMin = Math.floor(Math.max(0, totalSegundos) / 60);
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return `${h}h ${String(m).padStart(2, "0")}m`;
+}
+
+function normalizarTexto(str) {
+    return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+}
+
+function normalizarChaveNome(nome) {
+    return normalizarTexto(nome).replace(/\s+/g, " ");
+}
+
+function escaparHTML(str) {
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+function classificarEquipe(equipe) {
     const norm = normalizarTexto(equipe);
-    if (norm.includes('extensao')) return 'extensao';
-    if (norm.includes('pesquisa')) return 'pesquisa';
-    return 'outros';
+    if (norm.includes("extens")) return "extensao";
+    if (norm.includes("pesquis")) return "pesquisa";
+    return "outros";
 }
 
-/* ==========================================
-   MONITOR DE ARMAZENAMENTO FIREBASE (1 GB)
-   ========================================== */
-function calcularBytesObjetoJSON(obj) {
-    if (obj === null || obj === undefined) return 0;
-    try {
-        const str = JSON.stringify(obj);
-        if (typeof TextEncoder !== 'undefined') {
-            return new TextEncoder().encode(str).length;
-        }
-        return unescape(encodeURIComponent(str)).length;
-    } catch (e) {
-        return 0;
-    }
+function obterEquipeDaPessoaPorNome(nome) {
+    const chave = normalizarChaveNome(nome);
+    const pessoa = Object.values(estado.funcionarios || {}).find(
+        (p) => normalizarChaveNome(p.nome) === chave
+    );
+    return pessoa?.equipe || "Equipe de Extensão";
 }
 
-function formatarBytesStorage(bytes) {
-    const b = Math.max(0, Number(bytes) || 0);
-    if (b < 1024) return `${b} B`;
-    if (b < 1024 * 1024) return `${(b / 1024).toFixed(2).replace('.', ',')} KB`;
-    if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(2).replace('.', ',')} MB`;
-    return `${(b / (1024 * 1024 * 1024)).toFixed(2).replace('.', ',')} GB`;
+// ==========================================
+// NAVEGAÇÃO MÓDULO EVENTOS
+// ==========================================
+function abrirProjetoEventos(event) {
+    if (event) event.preventDefault();
+    window.open("https://eventos-holoc.vercel.app/", "_blank", "noopener,noreferrer");
 }
 
-function formatarPercentualStorage(pct) {
-    return `${pct.toFixed(2).replace('.', ',')}%`;
+// ==========================================
+// PERÍODOS ACADÊMICOS (FILTRO PÚBLICO E ADMIN)
+// ==========================================
+function obterListaPeriodosOrdenada() {
+    return Object.entries(estado.periodos || {})
+        .map(([id, p]) => ({ id, ...p, dataInicio: normalizarDataISO(p.dataInicio) }))
+        .sort((a, b) => (b.dataInicio || "").localeCompare(a.dataInicio || ""));
 }
 
-function agendarAtualizacaoStorageAdmin() {
-    const painelAdm = document.getElementById('painelAdmin');
-    if (!painelAdm || painelAdm.style.display === 'none') return;
+function atualizarSeletoresPeriodos() {
+    const periodos = obterListaPeriodosOrdenada();
+    const selPublico = document.getElementById("seletorPeriodoPublico");
+    const selExcel = document.getElementById("selectPeriodoExcel");
 
-    clearTimeout(timerDebounceStorage);
-    timerDebounceStorage = setTimeout(() => {
-        atualizarMonitorArmazenamentoFirebase();
-    }, 600);
-}
+    const valorAtualPub = selPublico ? selPublico.value : "todos";
+    const valorAtualExcel = selExcel ? selExcel.value : "todos";
 
-async function atualizarMonitorArmazenamentoFirebase() {
-    const resumoEl = document.getElementById('resumoStorageTotal');
-    const segPonto = document.getElementById('segStoragePonto');
-    const segIA = document.getElementById('segStorageIA');
-    const segLivre = document.getElementById('segStorageLivre');
-    const legPonto = document.getElementById('legendaStoragePonto');
-    const legIA = document.getElementById('legendaStorageIA');
-    const legLivre = document.getElementById('legendaStorageLivre');
-    const btnRefresh = document.getElementById('btnAtualizarStorage');
-
-    if (!resumoEl) return;
-
-    if (btnRefresh) btnRefresh.disabled = true;
-    resumoEl.textContent = 'Calculando...';
-
-    let bytesPonto = 0;
-    let bytesIA = 0;
-
-    try {
-        const snapRaiz = await db.ref('/').once('value');
-        const dadosRaiz = snapRaiz.val() || {};
-
-        Object.entries(dadosRaiz).forEach(([chave, valor]) => {
-            const tamanhoNo = calcularBytesObjetoJSON({ [chave]: valor });
-            if (NOS_SISTEMA_PONTO.includes(chave)) {
-                bytesPonto += tamanhoNo;
-            } else {
-                bytesIA += tamanhoNo;
-            }
-        });
-    } catch (erroRaiz) {
-        bytesPonto = calcularBytesObjetoJSON({
-            funcionarios: listaFuncionarios,
-            categorias: listaCategorias,
-            periodos: listaPeriodos,
-            configuracoes,
-            registros: listaRegistros
-        });
-    } finally {
-        if (btnRefresh) btnRefresh.disabled = false;
-    }
-
-    const totalUsado = bytesPonto + bytesIA;
-    const bytesLivres = Math.max(0, COTA_FIREBASE_SPARK_BYTES - totalUsado);
-
-    const pctPonto = (bytesPonto / COTA_FIREBASE_SPARK_BYTES) * 100;
-    const pctIA = (bytesIA / COTA_FIREBASE_SPARK_BYTES) * 100;
-    const pctLivre = Math.max(0, 100 - pctPonto - pctIA);
-
-    const larguraPonto = bytesPonto > 0 ? Math.max(1.5, Math.min(97, pctPonto)) : 0;
-    const larguraIA = bytesIA > 0 ? Math.max(1.5, Math.min(97 - larguraPonto, pctIA)) : 0;
-    const larguraLivre = Math.max(0, 100 - larguraPonto - larguraIA);
-
-    if (segPonto) segPonto.style.width = `${larguraPonto}%`;
-    if (segIA) segIA.style.width = `${larguraIA}%`;
-    if (segLivre) segLivre.style.width = `${larguraLivre}%`;
-
-    if (resumoEl) {
-        resumoEl.textContent = `${formatarBytesStorage(totalUsado)} / 1,00 GB (${formatarPercentualStorage(pctPonto + pctIA)})`;
-    }
-    if (legPonto) {
-        legPonto.textContent = `Sistema de Ponto: ${formatarBytesStorage(bytesPonto)} (${formatarPercentualStorage(pctPonto)})`;
-    }
-    if (legIA) {
-        legIA.textContent = `IA do HOLOC: ${formatarBytesStorage(bytesIA)} (${formatarPercentualStorage(pctIA)})`;
-    }
-    if (legLivre) {
-        legLivre.textContent = `Disponível: ${formatarBytesStorage(bytesLivres)} (${formatarPercentualStorage(pctLivre)})`;
-    }
-}
-
-/* ==========================================
-   LISTENERS EM TEMPO REAL (FIREBASE)
-   ========================================== */
-function reconstruirRegistrosEAtualizar() {
-    listaRegistros = processarRegistrosBrutos(snapshotBrutoRegistros);
-    atualizarSelectDatasHistorico();
-    atualizarTudoInterface();
-}
-
-function iniciarListenersFirebase() {
-    dbConfig.on('value', snapshot => {
-        const val = snapshot.val() || {};
-        configuracoes = {
-            ...configuracoes,
-            ...val,
-            minutosEsquecimento: Number(val.minutosEsquecimento) || 30,
-            raioMetros: Number(val.raioMetros) || 800,
-            latBase: val.latBase !== undefined ? Number(val.latBase) : COORDENADAS_PADRAO_HOLOC.lat,
-            lngBase: val.lngBase !== undefined ? Number(val.lngBase) : COORDENADAS_PADRAO_HOLOC.lng
-        };
-
-        const inputSenhaPonto = document.getElementById('senhaPonto');
-        if (inputSenhaPonto && configuracoes.dicaSenha) {
-            inputSenhaPonto.placeholder = configuracoes.dicaSenha;
-        }
-
-        atualizarCamposConfigAdmin();
-        agendarAtualizacaoStorageAdmin();
-    });
-
-    dbCategorias.on('value', snapshot => {
-        const val = snapshot.val();
-        if (val) {
-            const lista = Object.values(val)
-                .map(item => (typeof item === 'string' ? item : item?.nome))
-                .filter(Boolean);
-            listaCategorias = lista.length ? lista : ['Extensão', 'Pesquisa', 'Visitantes'];
-        } else {
-            listaCategorias = ['Extensão', 'Pesquisa', 'Visitantes'];
-        }
-        atualizarSelectsCategorias();
-        renderizarCategoriasAdmin();
-        atualizarTudoInterface();
-        agendarAtualizacaoStorageAdmin();
-    });
-
-    dbPeriodos.on('value', snapshot => {
-        const val = snapshot.val() || {};
-        listaPeriodos = Object.entries(val).map(([id, p]) => ({
-            id,
-            ...p,
-            inicio: extrairISODoRegistro({ iso: p.inicio, data: p.inicio }) || p.inicio || ''
-        })).sort((a, b) => (b.inicio || '').localeCompare(a.inicio || ''));
-
-        const ativo = listaPeriodos.find(p => p.ativo);
-        periodoAtivoSistemaId = ativo ? ativo.id : 'todos';
-
-        if (periodoPublicoSelecionado === 'todos' && ativo) {
-            periodoPublicoSelecionado = ativo.id;
-        }
-
-        atualizarSelectsPeriodos();
-        renderizarPeriodosAdmin();
-        atualizarTudoInterface();
-        agendarAtualizacaoStorageAdmin();
-    });
-
-    dbFuncionarios.on('value', snapshot => {
-        const val = snapshot.val() || {};
-        listaFuncionarios = Object.entries(val).map(([id, f]) => ({
-            id,
-            nome: String(f.nome || '').trim(),
-            equipe: String(f.equipe || 'Extensão').trim(),
-            vinculo: resolverVinculoFuncionario(f),
-            arquivado: Boolean(f.arquivado)
-        })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-
-        if (snapshotBrutoRegistros) {
-            listaRegistros = processarRegistrosBrutos(snapshotBrutoRegistros);
-            atualizarSelectDatasHistorico();
-        }
-
-        atualizarDropdownNomes();
-        atualizarSelectsFuncionariosAdmin();
-        renderizarTabelasPessoasAdmin();
-        atualizarTudoInterface();
-        agendarAtualizacaoStorageAdmin();
-    });
-
-    dbRegistros.on('value', async snapshot => {
-        let val = snapshot.val();
-
-        if (!val) {
-            const nosAlternativos = ['pontos', 'ponto', 'historico', 'batidas', 'registros_ponto'];
-            for (const nomeNo of nosAlternativos) {
-                try {
-                    const snapAlt = await db.ref(nomeNo).once('value');
-                    if (snapAlt.exists()) {
-                        val = snapAlt.val();
-                        break;
-                    }
-                } catch (_) {
-                    // Ignora nós inacessíveis
-                }
-            }
-        }
-
-        snapshotBrutoRegistros = val || {};
-        reconstruirRegistrosEAtualizar();
-        agendarAtualizacaoStorageAdmin();
-    });
-}
-
-function atualizarTudoInterface() {
-    atualizarQuadrosHorasLaterais();
-    atualizarBadgePresencaAgora();
-    atualizarTabelaPrincipal();
-    atualizarTabelaAdmin();
-    atualizarRendimentoIndividual();
-}
-
-/* ==========================================
-   FILTRAGEM DE REGISTROS POR PERÍODO
-   ========================================== */
-function obterRegistrosFiltradosPorPeriodo(periodoId) {
-    if (!periodoId || periodoId === 'todos') {
-        return [...listaRegistros];
-    }
-
-    const idx = listaPeriodos.findIndex(p => p.id === periodoId);
-    if (idx === -1) return [...listaRegistros];
-
-    const periodoAlvo = listaPeriodos[idx];
-    const dataInicio = periodoAlvo.inicio || '0000-00-00';
-    const periodoSeguinte = idx > 0 ? listaPeriodos[idx - 1] : null;
-    const dataFimExclusiva = periodoSeguinte ? periodoSeguinte.inicio : '9999-12-31';
-
-    return listaRegistros.filter(r => {
-        const iso = r.iso || '';
-        return iso >= dataInicio && iso < dataFimExclusiva;
-    });
-}
-
-function atualizarSelectsPeriodos() {
-    const selPublico = document.getElementById('seletorPeriodoPublico');
-    const selExcel = document.getElementById('selectPeriodoExcel');
-    const labelAtivo = document.getElementById('labelPeriodoAtivoPublico');
-    const badgeAdmin = document.getElementById('badgePeriodoAtivoAdmin');
-
-    const opcoesHtml = [
-        '<option value="todos">Todos os Registros</option>',
-        ...listaPeriodos.map(p => {
-            const sufixo = p.ativo ? ' (Ativo)' : '';
-            return `<option value="${escaparHTML(p.id)}">${escaparHTML(p.nome)}${sufixo}</option>`;
-        })
-    ].join('');
+    const optionsHTML = ['<option value="todos">Todos os Registros</option>']
+        .concat(
+            periodos.map(
+                (p) =>
+                    `<option value="${escaparHTML(p.id)}">${escaparHTML(p.nome)} (a partir de ${formatarDataBR(p.dataInicio)})</option>`
+            )
+        )
+        .join("");
 
     if (selPublico) {
-        selPublico.innerHTML = opcoesHtml;
-        if ([...selPublico.options].some(o => o.value === periodoPublicoSelecionado)) {
-            selPublico.value = periodoPublicoSelecionado;
+        selPublico.innerHTML = optionsHTML;
+        if ([...selPublico.options].some((o) => o.value === valorAtualPub)) {
+            selPublico.value = valorAtualPub;
         }
     }
 
     if (selExcel) {
-        selExcel.innerHTML = opcoesHtml;
-        if (periodoAtivoSistemaId && [...selExcel.options].some(o => o.value === periodoAtivoSistemaId)) {
-            selExcel.value = periodoAtivoSistemaId;
+        selExcel.innerHTML = optionsHTML;
+        if ([...selExcel.options].some((o) => o.value === valorAtualExcel)) {
+            selExcel.value = valorAtualExcel;
         }
     }
 
-    const periodoAtualObj = listaPeriodos.find(p => p.id === periodoPublicoSelecionado);
-    if (labelAtivo) {
-        labelAtivo.textContent = periodoAtualObj
-            ? `Período: ${periodoAtualObj.nome} (desde ${formatarDataBR(periodoAtualObj.inicio)})`
-            : 'Período: Geral (Todos os registros)';
-    }
-
-    const periodoSistemaObj = listaPeriodos.find(p => p.id === periodoAtivoSistemaId);
-    if (badgeAdmin) {
-        badgeAdmin.textContent = periodoSistemaObj
-            ? periodoSistemaObj.nome
-            : 'Geral (sem marcos)';
-    }
+    atualizarLabelPeriodoAtivo();
 }
 
 function aoMudarPeriodoPublico() {
-    const sel = document.getElementById('seletorPeriodoPublico');
-    periodoPublicoSelecionado = sel ? sel.value : 'todos';
-    atualizarSelectsPeriodos();
-    atualizarQuadrosHorasLaterais();
+    atualizarLabelPeriodoAtivo();
+    atualizarQuadrosLateraisEPresenca();
     atualizarTabelaPrincipal();
 }
 
-/* ==========================================
-   QUADROS LATERAIS E PRESENÇA EM TEMPO REAL
-   ========================================== */
-function atualizarBadgePresencaAgora() {
-    const { iso: hojeISO } = obterDataHoraFortaleza();
-    const presentesHoje = listaRegistros.filter(r => r.iso === hojeISO && !r.saida);
-    const nomesUnicos = [...new Set(presentesHoje.map(r => r.nome))];
+function obterFiltroPeriodoSelecionado() {
+    const sel = document.getElementById("seletorPeriodoPublico");
+    const id = sel ? sel.value : "todos";
+    if (!id || id === "todos") return null;
 
-    const dot = document.getElementById('dotPresencaHeader');
-    const texto = document.getElementById('textoPresentesAgora');
+    const periodos = obterListaPeriodosOrdenada();
+    const idx = periodos.findIndex((p) => p.id === id);
+    if (idx === -1) return null;
 
-    if (texto) {
-        texto.textContent = nomesUnicos.length === 1
-            ? '1 no HOLOC agora'
-            : `${nomesUnicos.length} no HOLOC agora`;
-    }
-    if (dot) {
-        dot.classList.toggle('ativo', nomesUnicos.length > 0);
+    const atual = periodos[idx];
+    const posterior = idx > 0 ? periodos[idx - 1] : null;
+    return {
+        id: atual.id,
+        nome: atual.nome,
+        dataInicio: atual.dataInicio,
+        dataFimExclusiva: posterior ? posterior.dataInicio : null
+    };
+}
+
+function registroPertenceAoPeriodo(reg, filtroPeriodo) {
+    if (!filtroPeriodo) return true;
+    const d = normalizarDataISO(reg.data);
+    if (filtroPeriodo.dataInicio && d < filtroPeriodo.dataInicio) return false;
+    if (filtroPeriodo.dataFimExclusiva && d >= filtroPeriodo.dataFimExclusiva) return false;
+    return true;
+}
+
+function atualizarLabelPeriodoAtivo() {
+    const filtro = obterFiltroPeriodoSelecionado();
+    const labelPub = document.getElementById("labelPeriodoAtivoPublico");
+    const rangeExt = document.getElementById("dataRangeExtensao");
+    const rangePesq = document.getElementById("dataRangePesquisa");
+
+    if (!filtro) {
+        if (labelPub) labelPub.textContent = "Período: Geral (Todos os registros)";
+        if (rangeExt) rangeExt.textContent = "Acumulado geral";
+        if (rangePesq) rangePesq.textContent = "Acumulado geral";
+    } else {
+        const desc = `${filtro.nome} • Desde ${formatarDataBR(filtro.dataInicio)}`;
+        if (labelPub) labelPub.textContent = `Período: ${desc}`;
+        if (rangeExt) rangeExt.textContent = desc;
+        if (rangePesq) rangePesq.textContent = desc;
     }
 }
 
-function atualizarQuadrosHorasLaterais() {
-    const { iso: hojeISO, dataBR: hojeBR } = obterDataHoraFortaleza();
-    const registrosPeriodo = obterRegistrosFiltradosPorPeriodo(periodoPublicoSelecionado);
+// ==========================================
+// DROPDOWN CUSTOMIZADO DE NOMES
+// ==========================================
+function toggleDropdownNome() {
+    const painel = document.getElementById("painelDropdownNome");
+    if (!painel) return;
+    if (painel.classList.contains("aberto")) {
+        fecharDropdownNome();
+    } else {
+        abrirDropdownNome();
+    }
+}
 
-    const mapaMinutos = {};
-    const presentesAgoraSet = new Set();
+function abrirDropdownNome() {
+    const painel = document.getElementById("painelDropdownNome");
+    const trigger = document.getElementById("triggerNomeFuncionario");
+    const grid = document.getElementById("layoutPontoGrid");
+    const busca = document.getElementById("filtroDropdownNome");
 
-    registrosPeriodo.forEach(r => {
-        const chaveNome = normalizarTexto(r.nome);
-        if (!chaveNome) return;
-        if (!mapaMinutos[chaveNome]) mapaMinutos[chaveNome] = 0;
-        if (r.saida) {
-            mapaMinutos[chaveNome] += r.minutos || 0;
-        } else if (r.iso === hojeISO) {
-            presentesAgoraSet.add(chaveNome);
+    if (painel) painel.classList.add("aberto");
+    if (trigger) {
+        trigger.classList.add("aberto");
+        trigger.setAttribute("aria-expanded", "true");
+    }
+    if (grid) grid.classList.add("bandeja-aberta");
+
+    if (busca) {
+        busca.value = "";
+        filtrarOpcoesDropdownNome();
+        setTimeout(() => busca.focus(), 40);
+    }
+}
+
+function fecharDropdownNome() {
+    const painel = document.getElementById("painelDropdownNome");
+    const trigger = document.getElementById("triggerNomeFuncionario");
+    const grid = document.getElementById("layoutPontoGrid");
+
+    if (painel) painel.classList.remove("aberto");
+    if (trigger) {
+        trigger.classList.remove("aberto");
+        trigger.setAttribute("aria-expanded", "false");
+    }
+    if (grid) grid.classList.remove("bandeja-aberta");
+}
+
+function obterPessoasAtivasOrdenadas() {
+    return Object.entries(estado.funcionarios || {})
+        .map(([id, p]) => ({ id, ...p }))
+        .filter((p) => !p.arquivado && p.nome)
+        .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+function obterChavesPresentesHoje() {
+    const hoje = obterDataHojeISO();
+    const presentes = new Set();
+    Object.values(estado.registros || {}).forEach((r) => {
+        if (normalizarDataISO(r.data) === hoje && r.entrada && !r.saida && r.nome) {
+            presentes.add(normalizarChaveNome(r.nome));
         }
     });
+    return presentes;
+}
 
-    const periodoObj = listaPeriodos.find(p => p.id === periodoPublicoSelecionado);
-    const textoRange = periodoObj
-        ? `De ${formatarDataBR(periodoObj.inicio)} até ${hojeBR}`
-        : 'Acumulado geral';
+function renderizarDropdownNomes() {
+    const listaExt = document.getElementById("listaDropdownExtensao");
+    const listaPesq = document.getElementById("listaDropdownPesquisa");
+    const boxOutros = document.getElementById("boxDropdownOutros");
+    const listaOutros = document.getElementById("listaDropdownOutros");
 
-    const rangeExt = document.getElementById('dataRangeExtensao');
-    const rangePesq = document.getElementById('dataRangePesquisa');
-    if (rangeExt) rangeExt.textContent = textoRange;
-    if (rangePesq) rangePesq.textContent = textoRange;
+    if (!listaExt || !listaPesq) return;
 
-    const ativos = listaFuncionarios.filter(f => !f.arquivado);
-    const extensao = ativos.filter(f => obterClasseEquipe(f.equipe) === 'extensao');
-    const pesquisa = ativos.filter(f => obterClasseEquipe(f.equipe) === 'pesquisa');
-    const outros = ativos.filter(f => obterClasseEquipe(f.equipe) === 'outros');
+    const termo = normalizarTexto(document.getElementById("filtroDropdownNome")?.value || "");
+    const selecionadoAtual = normalizarChaveNome(document.getElementById("nomeFuncionario")?.value || "");
+    const presentesHoje = obterChavesPresentesHoje();
 
-    renderizarListaLateral('listaHorasExtensao', extensao, mapaMinutos, presentesAgoraSet);
-    renderizarListaLateral('listaHorasPesquisa', pesquisa, mapaMinutos, presentesAgoraSet);
+    const pessoas = obterPessoasAtivasOrdenadas().filter(
+        (p) => !termo || normalizarTexto(p.nome).includes(termo)
+    );
 
-    const containerExtras = document.getElementById('quadrosExtrasContainer');
-    if (containerExtras) {
-        if (!outros.length) {
-            containerExtras.innerHTML = '';
-        } else {
-            const grupos = {};
-            outros.forEach(p => {
-                const eq = p.equipe || 'Outros';
-                if (!grupos[eq]) grupos[eq] = [];
-                grupos[eq].push(p);
-            });
+    const ext = [];
+    const pesq = [];
+    const outros = [];
 
-            containerExtras.innerHTML = Object.entries(grupos).map(([nomeEquipe, membros]) => {
-                const itensHtml = membros.map(m => montarItemLateralHTML(m, mapaMinutos, presentesAgoraSet)).join('');
+    pessoas.forEach((p) => {
+        const tipo = classificarEquipe(p.equipe);
+        if (tipo === "extensao") ext.push(p);
+        else if (tipo === "pesquisa") pesq.push(p);
+        else outros.push(p);
+    });
+
+    const montarBotoes = (arr) => {
+        if (arr.length === 0) {
+            return '<div class="vazio-coluna-dropdown">Nenhum integrante encontrado</div>';
+        }
+        return arr
+            .map((p) => {
+                const chave = normalizarChaveNome(p.nome);
+                const isSel = chave === selecionadoAtual;
+                const online = presentesHoje.has(chave);
+                const bolsista = p.vinculo === "bolsista";
                 return `
-                    <aside class="quadro-lateral outros">
-                        <div class="quadro-topo-fixo">
-                            <span class="pill-equipe outros">${escaparHTML(nomeEquipe.toUpperCase())}</span>
-                        </div>
-                        <div class="quadro-colapsavel">
-                            <div class="data-range">${escaparHTML(textoRange)}</div>
-                            <div class="legenda-bolsista-pill">
-                                <span class="estrela-dourada">★</span>
-                                <span>Bolsista</span>
-                            </div>
-                            <ul class="lista-horas outros">${itensHtml}</ul>
-                        </div>
-                    </aside>
+                    <button
+                        type="button"
+                        class="opcao-nome-btn ${isSel ? "selecionado" : ""}"
+                        onclick="selecionarPessoaDropdown('${escaparHTML(p.nome).replace(/'/g, "\\'")}', '${escaparHTML(p.equipe || "")}')"
+                    >
+                        <span class="nome-wrap">
+                            ${online ? '<span class="dot-online" title="Presente no HOLOC agora"></span>' : ""}
+                            <span class="nome">${escaparHTML(p.nome)}</span>
+                        </span>
+                        ${bolsista ? '<span class="selo-bolsista-circle" title="Bolsista">★</span>' : ""}
+                    </button>
                 `;
-            }).join('');
-        }
-    }
-}
-
-function renderizarListaLateral(ulId, membros, mapaMinutos, presentesAgoraSet) {
-    const ul = document.getElementById(ulId);
-    if (!ul) return;
-
-    if (!membros.length) {
-        ul.innerHTML = '<li class="vazio">Nenhum integrante ativo</li>';
-        return;
-    }
-
-    ul.innerHTML = membros
-        .map(m => montarItemLateralHTML(m, mapaMinutos, presentesAgoraSet))
-        .join('');
-}
-
-function montarItemLateralHTML(membro, mapaMinutos, presentesAgoraSet) {
-    const chaveNome = normalizarTexto(membro.nome);
-    const totalMin = mapaMinutos[chaveNome] || 0;
-    const online = presentesAgoraSet.has(chaveNome);
-    const isBolsista = membro.vinculo === 'bolsista';
-
-    return `
-        <li class="${online ? 'ativo-agora' : ''}">
-            <div class="nome-wrap">
-                ${online ? '<span class="dot-online" title="Presente no HOLOC agora"></span>' : ''}
-                <span class="nome" title="${escaparHTML(membro.nome)}">${escaparHTML(membro.nome)}</span>
-                ${isBolsista ? '<span class="selo-bolsista-circle" title="Bolsista">★</span>' : ''}
-            </div>
-            <span class="badge-horas-lateral">${formatarMinutosHoras(totalMin)}</span>
-        </li>
-    `;
-}
-
-/* ==========================================
-   BANDEJA DE NOMES + ANIMAÇÃO DAS COLUNAS LATERAIS
-   ========================================== */
-function atualizarDropdownNomes() {
-    const ativos = listaFuncionarios.filter(f => !f.arquivado);
-    const filtro = normalizarTexto(document.getElementById('filtroDropdownNome')?.value || '');
-    const selecionadoAtual = document.getElementById('nomeFuncionario')?.value || '';
-
-    const filtrados = filtro
-        ? ativos.filter(f => normalizarTexto(f.nome).includes(filtro))
-        : ativos;
-
-    const ext = filtrados.filter(f => obterClasseEquipe(f.equipe) === 'extensao');
-    const pesq = filtrados.filter(f => obterClasseEquipe(f.equipe) === 'pesquisa');
-    const outros = filtrados.filter(f => obterClasseEquipe(f.equipe) === 'outros');
-
-    const renderOpcoes = (lista, classe) => {
-        if (!lista.length) {
-            return '<div class="vazio-coluna-dropdown">Nenhum nome encontrado</div>';
-        }
-        return lista.map(p => {
-            const sel = p.nome === selecionadoAtual ? 'selecionado' : '';
-            const seloBolsista = p.vinculo === 'bolsista'
-                ? '<span class="selo-bolsista-circle" title="Bolsista">★</span>'
-                : '';
-            return `
-                <button type="button" class="opcao-nome-btn ${classe} ${sel}" data-nome="${escaparHTML(p.nome)}">
-                    <span>${escaparHTML(p.nome)}</span>
-                    ${seloBolsista}
-                </button>
-            `;
-        }).join('');
+            })
+            .join("");
     };
 
-    const elExt = document.getElementById('listaDropdownExtensao');
-    const elPesq = document.getElementById('listaDropdownPesquisa');
-    const elOutros = document.getElementById('listaDropdownOutros');
-    const boxOutros = document.getElementById('boxDropdownOutros');
+    listaExt.innerHTML = montarBotoes(ext);
+    listaPesq.innerHTML = montarBotoes(pesq);
 
-    if (elExt) elExt.innerHTML = renderOpcoes(ext, 'extensao');
-    if (elPesq) elPesq.innerHTML = renderOpcoes(pesq, 'pesquisa');
-    if (elOutros) elOutros.innerHTML = renderOpcoes(outros, 'outros');
-    if (boxOutros) boxOutros.style.display = outros.length ? 'block' : 'none';
-
-    if (selecionadoAtual) {
-        const pessoaSel = listaFuncionarios.find(f => f.nome === selecionadoAtual);
-        const tagEl = document.getElementById('tagEquipeSelecionada');
-        if (pessoaSel && tagEl) {
-            const classe = obterClasseEquipe(pessoaSel.equipe);
-            tagEl.textContent = pessoaSel.vinculo === 'bolsista'
-                ? `${pessoaSel.equipe} • Bolsista`
-                : pessoaSel.equipe;
-            tagEl.className = `seletor-nome-tag-equipe tag-${classe}`;
-        }
-    }
-}
-
-function toggleDropdownNome(forcarEstado) {
-    const painel = document.getElementById('painelDropdownNome');
-    const trigger = document.getElementById('triggerNomeFuncionario');
-    const gridPrincipal = document.getElementById('layoutPontoGrid');
-    if (!painel || !trigger) return;
-
-    const abrir = typeof forcarEstado === 'boolean'
-        ? forcarEstado
-        : !painel.classList.contains('aberto');
-
-    painel.classList.toggle('aberto', abrir);
-    trigger.classList.toggle('aberto', abrir);
-    trigger.setAttribute('aria-expanded', String(abrir));
-
-    if (gridPrincipal) {
-        gridPrincipal.classList.toggle('bandeja-aberta', abrir);
-    }
-
-    if (abrir) {
-        const inputBusca = document.getElementById('filtroDropdownNome');
-        if (inputBusca) {
-            inputBusca.value = '';
-            atualizarDropdownNomes();
-            setTimeout(() => inputBusca.focus(), 50);
+    if (boxOutros && listaOutros) {
+        if (outros.length > 0) {
+            boxOutros.style.display = "block";
+            listaOutros.innerHTML = montarBotoes(outros);
+        } else {
+            boxOutros.style.display = "none";
+            listaOutros.innerHTML = "";
         }
     }
 }
 
 function filtrarOpcoesDropdownNome() {
-    atualizarDropdownNomes();
+    renderizarDropdownNomes();
 }
 
-function selecionarNomeDropdown(nome) {
-    const pessoa = listaFuncionarios.find(f => f.nome === nome);
-    const inputHidden = document.getElementById('nomeFuncionario');
-    const textoEl = document.getElementById('textoNomeSelecionado');
-    const tagEl = document.getElementById('tagEquipeSelecionada');
+function selecionarPessoaDropdown(nome, equipe) {
+    const inputHidden = document.getElementById("nomeFuncionario");
+    const textoEl = document.getElementById("textoNomeSelecionado");
+    const tagEl = document.getElementById("tagEquipeSelecionada");
 
     if (inputHidden) inputHidden.value = nome;
-
-    if (textoEl && pessoa) {
-        const classe = obterClasseEquipe(pessoa.equipe);
-        textoEl.textContent = pessoa.nome;
-        textoEl.className = `seletor-nome-texto cor-${classe}`;
+    if (textoEl) {
+        textoEl.textContent = nome;
+        textoEl.classList.remove("placeholder");
     }
 
-    if (tagEl && pessoa) {
-        const classe = obterClasseEquipe(pessoa.equipe);
-        tagEl.textContent = pessoa.vinculo === 'bolsista'
-            ? `${pessoa.equipe} • Bolsista`
-            : pessoa.equipe;
-        tagEl.className = `seletor-nome-tag-equipe tag-${classe}`;
-        tagEl.style.display = 'inline-block';
+    if (tagEl) {
+        const tipo = classificarEquipe(equipe);
+        tagEl.textContent = equipe || "Integrante";
+        tagEl.className = `seletor-nome-tag-equipe tag-${tipo}`;
+        tagEl.style.display = "inline-block";
     }
 
-    toggleDropdownNome(false);
-    atualizarDropdownNomes();
-    verificarPendenciasSaidaAnteriores(nome);
+    fecharDropdownNome();
+    renderizarDropdownNomes();
+    verificarEntradaEmAbertoAnterior(nome);
 }
 
-document.addEventListener('click', e => {
-    const btnOpcao = e.target.closest('.opcao-nome-btn');
-    if (btnOpcao && btnOpcao.dataset.nome) {
-        selecionarNomeDropdown(btnOpcao.dataset.nome);
-        return;
-    }
-
-    const wrapper = document.getElementById('seletorNomeWrapper');
-    const painel = document.getElementById('painelDropdownNome');
-    if (wrapper && painel && painel.classList.contains('aberto') && !wrapper.contains(e.target)) {
-        toggleDropdownNome(false);
-    }
-});
-
-function verificarPendenciasSaidaAnteriores(nome) {
-    const aviso = document.getElementById('avisoSaidaPendente');
-    const texto = document.getElementById('textoSaidaPendente');
+function verificarEntradaEmAbertoAnterior(nome) {
+    const aviso = document.getElementById("avisoSaidaPendente");
+    const texto = document.getElementById("textoSaidaPendente");
     if (!aviso || !texto) return;
 
-    const { iso: hojeISO } = obterDataHoraFortaleza();
-    const chaveNome = normalizarTexto(nome);
-    const pendentes = listaRegistros.filter(r => normalizarTexto(r.nome) === chaveNome && !r.saida && r.iso < hojeISO);
+    const hoje = obterDataHojeISO();
+    const chaveAlvo = normalizarChaveNome(nome);
+    const pendencia = Object.values(estado.registros || {}).find(
+        (r) =>
+            normalizarChaveNome(r.nome) === chaveAlvo &&
+            r.entrada &&
+            !r.saida &&
+            normalizarDataISO(r.data) < hoje
+    );
 
-    if (pendentes.length > 0) {
-        const maisRecente = pendentes[0];
-        texto.innerHTML = `<strong>Atenção, ${escaparHTML(nome)}:</strong> há uma entrada em aberto no dia <strong>${formatarDataBR(maisRecente.iso)}</strong> (às ${escaparHTML(maisRecente.entrada)}) sem saída registrada.`;
-        aviso.style.display = 'block';
+    if (pendencia) {
+        texto.innerHTML = `Atenção: você possui uma entrada em aberto no dia <strong>${formatarDataBR(pendencia.data)}</strong> às <strong>${escaparHTML(pendencia.entrada)}</strong> sem saída registrada.`;
+        aviso.style.display = "block";
     } else {
-        aviso.style.display = 'none';
+        aviso.style.display = "none";
     }
 }
 
-/* ==========================================
-   GEOLOCALIZAÇÃO (GPS) E REGISTRO DE PONTO
-   ========================================== */
-function calcularDistanciaMetros(lat1, lon1, lat2, lon2) {
-    const R = 6371000;
-    const rad = Math.PI / 180;
-    const dLat = (lat2 - lat1) * rad;
-    const dLon = (lon2 - lon1) * rad;
-    const a = Math.sin(dLat / 2) ** 2 +
-        Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
-    return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+// ==========================================
+// QUADROS LATERAIS E PRESENÇA EM TEMPO REAL
+// ==========================================
+function atualizarQuadrosLateraisEPresenca() {
+    const presentesHoje = obterChavesPresentesHoje();
+    const dotHeader = document.getElementById("dotPresencaHeader");
+    const textoPresentes = document.getElementById("textoPresentesAgora");
+
+    const qtdPresentes = presentesHoje.size;
+    if (dotHeader) {
+        dotHeader.classList.toggle("ativo", qtdPresentes > 0);
+    }
+    if (textoPresentes) {
+        textoPresentes.textContent =
+            qtdPresentes === 1 ? "1 no HOLOC agora" : `${qtdPresentes} no HOLOC agora`;
+    }
+
+    const filtroPeriodo = obterFiltroPeriodoSelecionado();
+    const segundosPorChaveNome = {};
+
+    Object.values(estado.registros || {}).forEach((r) => {
+        if (!r.nome || !registroPertenceAoPeriodo(r, filtroPeriodo)) return;
+        const chave = normalizarChaveNome(r.nome);
+        segundosPorChaveNome[chave] = (segundosPorChaveNome[chave] || 0) + calcularSegundosRegistro(r);
+    });
+
+    const pessoas = obterPessoasAtivasOrdenadas();
+    const grupos = {
+        extensao: [],
+        pesquisa: [],
+        extras: {}
+    };
+
+    pessoas.forEach((p) => {
+        const tipo = classificarEquipe(p.equipe);
+        const chave = normalizarChaveNome(p.nome);
+        const item = {
+            ...p,
+            segundos: segundosPorChaveNome[chave] || 0,
+            online: presentesHoje.has(chave)
+        };
+        if (tipo === "extensao") {
+            grupos.extensao.push(item);
+        } else if (tipo === "pesquisa") {
+            grupos.pesquisa.push(item);
+        } else {
+            const eq = p.equipe || "Outras Equipes";
+            if (!grupos.extras[eq]) grupos.extras[eq] = [];
+            grupos.extras[eq].push(item);
+        }
+    });
+
+    const ordenarPorHoras = (a, b) => b.segundos - a.segundos || a.nome.localeCompare(b.nome, "pt-BR");
+    grupos.extensao.sort(ordenarPorHoras);
+    grupos.pesquisa.sort(ordenarPorHoras);
+
+    const renderizarLista = (itens) => {
+        if (itens.length === 0) {
+            return '<li class="vazio">Nenhum integrante cadastrado</li>';
+        }
+        return itens
+            .map(
+                (item) => `
+                <li class="${item.online ? "ativo-agora" : ""}">
+                    <span class="nome-wrap">
+                        ${item.online ? '<span class="dot-online" title="No HOLOC agora"></span>' : ""}
+                        ${item.vinculo === "bolsista" ? '<span class="selo-bolsista-circle" title="Bolsista">★</span>' : ""}
+                        <span class="nome" title="${escaparHTML(item.nome)}">${escaparHTML(item.nome)}</span>
+                    </span>
+                    <span class="badge-horas-lateral">${formatarDuracaoCompacta(item.segundos)}</span>
+                </li>
+            `
+            )
+            .join("");
+    };
+
+    const ulExt = document.getElementById("listaHorasExtensao");
+    const ulPesq = document.getElementById("listaHorasPesquisa");
+    const extrasContainer = document.getElementById("quadrosExtrasContainer");
+
+    if (ulExt) ulExt.innerHTML = renderizarLista(grupos.extensao);
+    if (ulPesq) ulPesq.innerHTML = renderizarLista(grupos.pesquisa);
+
+    if (extrasContainer) {
+        const nomesExtras = Object.keys(grupos.extras);
+        if (nomesExtras.length === 0) {
+            extrasContainer.innerHTML = "";
+        } else {
+            extrasContainer.innerHTML = nomesExtras
+                .map((eq) => {
+                    const listaOrdenada = grupos.extras[eq].sort(ordenarPorHoras);
+                    return `
+                        <aside class="quadro-lateral outros">
+                            <div class="quadro-topo-fixo">
+                                <span class="pill-equipe outros">${escaparHTML(eq.toUpperCase())}</span>
+                            </div>
+                            <div class="quadro-colapsavel">
+                                <div class="data-range">${filtroPeriodo ? escaparHTML(filtroPeriodo.nome) : "Acumulado geral"}</div>
+                                <ul class="lista-horas outros">
+                                    ${renderizarLista(listaOrdenada)}
+                                </ul>
+                            </div>
+                        </aside>
+                    `;
+                })
+                .join("");
+        }
+    }
 }
 
-function obterPosicaoGPS() {
+// ==========================================
+// REGISTRO DE PONTO E GEOLOCALIZAÇÃO (GPS)
+// ==========================================
+function exibirFeedbackPonto(texto, tipo = "sucesso") {
+    const box = document.getElementById("mensagemFeedback");
+    if (!box) return;
+    box.textContent = texto;
+    box.className = `mensagem-feedback ${tipo}`;
+    box.style.display = "block";
+}
+
+function calcularDistanciaMetros(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+}
+
+function verificarGeolocalizacaoHOLOC() {
     return new Promise((resolve, reject) => {
         if (!navigator.geolocation) {
-            reject(new Error('Geolocalização não suportada neste navegador.'));
+            reject(new Error("Seu navegador não suporta geolocalização (GPS)."));
             return;
         }
+
+        exibirFeedbackPonto("Verificando localização GPS no HOLOC...", "radar-gps");
+
         navigator.geolocation.getCurrentPosition(
-            pos => resolve(pos.coords),
-            err => reject(err),
+            (pos) => {
+                const dist = Math.round(
+                    calcularDistanciaMetros(
+                        pos.coords.latitude,
+                        pos.coords.longitude,
+                        HOLOC_COORDS.lat,
+                        HOLOC_COORDS.lng
+                    )
+                );
+                const raioMax = Number(estado.config.raioMetros) || 800;
+                if (dist <= raioMax) {
+                    resolve(dist);
+                } else {
+                    reject(
+                        new Error(
+                            `Fora da área permitida do HOLOC (${dist}m de distância; máximo permitido: ${raioMax}m).`
+                        )
+                    );
+                }
+            },
+            (err) => {
+                if (err.code === 1) {
+                    reject(new Error("Permissão de localização negada. Ative o GPS para bater o ponto."));
+                } else {
+                    reject(new Error("Não foi possível obter sua localização GPS no momento."));
+                }
+            },
             { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
         );
     });
 }
 
-function exibirFeedbackPonto(mensagem, tipo = 'sucesso') {
-    const box = document.getElementById('mensagemFeedback');
-    if (!box) return;
-    box.textContent = mensagem;
-    box.className = `mensagem-feedback ${tipo}`;
-    box.style.display = 'block';
-}
-
-function exibirAvisoEsquecimento(htmlMensagem) {
-    const box = document.getElementById('avisoEsquecimentoGrande');
-    const texto = document.getElementById('textoAvisoEsquecimento');
-    const barra = document.getElementById('barraProgressoAviso');
-    if (!box || !texto || !barra) return;
-
-    texto.innerHTML = htmlMensagem;
-    box.style.display = 'block';
-
-    barra.style.width = '100%';
-    clearTimeout(timerAvisoEsquecimento);
-    timerAvisoEsquecimento = setTimeout(() => {
-        box.style.display = 'none';
-    }, 5000);
-}
-
 async function registrarPonto(tipo) {
-    const nome = (document.getElementById('nomeFuncionario')?.value || '').trim();
-    const senhaDigitada = (document.getElementById('senhaPonto')?.value || '').trim();
+    const nome = (document.getElementById("nomeFuncionario")?.value || "").replace(/\s+/g, " ").trim();
+    const senhaDigitada = (document.getElementById("senhaPonto")?.value || "").trim();
 
     if (!nome) {
-        exibirFeedbackPonto('Selecione o seu nome na lista antes de registrar o ponto.', 'erro');
+        exibirFeedbackPonto("Por favor, selecione o seu nome na lista antes de registrar.", "erro");
         return;
     }
 
-    if (!senhaDigitada || senhaDigitada !== String(configuracoes.senhaPonto || '').trim()) {
-        exibirFeedbackPonto('Senha de segurança incorreta. Verifique o Caps Lock e tente novamente.', 'erro');
+    if (!senhaDigitada) {
+        exibirFeedbackPonto("Digite a senha de segurança para confirmar o registro.", "erro");
         return;
     }
 
-    exibirFeedbackPonto('Verificando localização GPS no HOLOC...', 'radar-gps');
-
-    try {
-        const coords = await obterPosicaoGPS();
-        const distancia = calcularDistanciaMetros(
-            coords.latitude,
-            coords.longitude,
-            configuracoes.latBase,
-            configuracoes.lngBase
-        );
-
-        if (distancia > configuracoes.raioMetros) {
-            exibirFeedbackPonto(
-                `Você está a ${Math.round(distancia)}m do HOLOC (limite permitido: ${configuracoes.raioMetros}m). Aproxime-se do laboratório para registrar o ponto.`,
-                'erro'
-            );
-            return;
-        }
-
-        await processarRegistroPonto(nome, tipo);
-    } catch (erro) {
-        const msg = erro.code === 1
-            ? 'Permissão de localização negada. Ative o GPS do aparelho para bater o ponto.'
-            : 'Não foi possível obter sua localização GPS. Verifique se o GPS está ativo.';
-        exibirFeedbackPonto(msg, 'erro');
+    if (senhaDigitada !== String(estado.config.senhaPonto || "").trim()) {
+        exibirFeedbackPonto("Senha incorreta! Verifique o Caps Lock e tente novamente.", "erro");
+        return;
     }
-}
 
-async function processarRegistroPonto(nome, tipo) {
-    const { iso: hojeISO, dataBR, hora } = obterDataHoraFortaleza();
-    const chaveNome = normalizarTexto(nome);
-    const registrosHoje = listaRegistros.filter(r => normalizarTexto(r.nome) === chaveNome && r.iso === hojeISO);
-    const registroAbertoHoje = registrosHoje.find(r => !r.saida);
+    const hoje = obterDataHojeISO();
+    const chaveAlvo = normalizarChaveNome(nome);
+    const registrosHojePessoa = Object.entries(estado.registros || {})
+        .map(([id, r]) => ({ id, ...r }))
+        .filter((r) => normalizarChaveNome(r.nome) === chaveAlvo && normalizarDataISO(r.data) === hoje);
 
-    if (tipo === 'Entrada') {
+    const registroAbertoHoje = registrosHojePessoa.find((r) => r.entrada && !r.saida);
+
+    if (tipo === "Entrada") {
         if (registroAbertoHoje) {
             exibirFeedbackPonto(
-                `Você já possui uma entrada em aberto hoje às ${registroAbertoHoje.entrada}. Registre a saída antes de iniciar outro turno.`,
-                'erro'
+                `Você já possui uma entrada em aberto hoje às ${registroAbertoHoje.entrada}. Registre a saída primeiro.`,
+                "erro"
             );
             return;
         }
 
-        await dbRegistros.push({
-            nome,
-            iso: hojeISO,
-            data: dataBR,
-            entrada: hora,
-            saida: '',
-            minutos: 0
-        });
+        try {
+            await verificarGeolocalizacaoHOLOC();
+            const horaAgora = obterHoraAgoraStr();
+            await db.ref("registros").push({
+                nome,
+                equipe: obterEquipeDaPessoaPorNome(nome),
+                data: formatarDataComDiaSemanaBR(hoje),
+                entrada: horaAgora,
+                saida: ""
+            });
 
-        document.getElementById('senhaPonto').value = '';
-        exibirFeedbackPonto(`Entrada registrada para ${nome} às ${hora}.`, 'sucesso');
+            document.getElementById("senhaPonto").value = "";
+            exibirFeedbackPonto(`Entrada de ${nome} registrada com sucesso às ${horaAgora}!`, "sucesso");
+        } catch (err) {
+            exibirFeedbackPonto(err.message || "Erro ao registrar entrada.", "erro");
+        }
         return;
     }
 
-    if (registroAbertoHoje) {
-        const minutos = calcularMinutos(registroAbertoHoje.entrada, hora);
-        await dbRegistros.child(registroAbertoHoje.id).update({
-            saida: hora,
-            minutos
-        });
+    if (tipo === "Saída") {
+        if (!registroAbertoHoje) {
+            const minCred = Number(estado.config.minutosEsquecimento) || 30;
+            saidaPendenteConfirmacao = { nome, data: hoje, minutosCredito: minCred };
 
-        document.getElementById('senhaPonto').value = '';
-        exibirFeedbackPonto(
-            `Saída registrada para ${nome} às ${hora} (Duração: ${formatarMinutosHoras(minutos)}).`,
-            'sucesso'
-        );
-        return;
-    }
+            const textoModal = document.getElementById("textoModalConfirmacaoSaida");
+            if (textoModal) {
+                textoModal.innerHTML = `Não encontramos uma entrada registrada hoje para <strong>${escaparHTML(nome)}</strong>.<br><br>Deseja registrar a saída mesmo assim? Pelas regras do HOLOC, será creditado <strong>${minCred} minutos</strong> de presença.`;
+            }
+            const modal = document.getElementById("modalConfirmacaoSaida");
+            if (modal) modal.classList.add("aberto");
+            return;
+        }
 
-    const minCredito = Number(configuracoes.minutosEsquecimento) || 30;
-    saidaSemEntradaPendente = { nome, hojeISO, dataBR, hora, minCredito };
+        try {
+            await verificarGeolocalizacaoHOLOC();
+            const horaAgora = obterHoraAgoraStr();
+            await db.ref(`registros/${registroAbertoHoje.id}`).update({
+                saida: horaAgora
+            });
 
-    const textoModal = document.getElementById('textoModalConfirmacaoSaida');
-    if (textoModal) {
-        textoModal.innerHTML = `Não encontramos uma <strong>Entrada</strong> aberta hoje para <strong>${escaparHTML(nome)}</strong>.<br><br>Deseja registrar a saída às <strong>${hora}</strong> com crédito automático de <strong>${minCredito} minutos</strong>?`;
-    }
-    const modalSaida = document.getElementById('modalConfirmacaoSaida');
-    if (modalSaida) {
-        modalSaida.classList.add('aberto');
+            document.getElementById("senhaPonto").value = "";
+            exibirFeedbackPonto(`Saída de ${nome} registrada com sucesso às ${horaAgora}!`, "sucesso");
+        } catch (err) {
+            exibirFeedbackPonto(err.message || "Erro ao registrar saída.", "erro");
+        }
     }
 }
 
 function fecharModalConfirmacaoSaida() {
-    saidaSemEntradaPendente = null;
-    const modalSaida = document.getElementById('modalConfirmacaoSaida');
-    if (modalSaida) {
-        modalSaida.classList.remove('aberto');
-    }
+    const modal = document.getElementById("modalConfirmacaoSaida");
+    if (modal) modal.classList.remove("aberto");
+    saidaPendenteConfirmacao = null;
 }
 
 async function confirmarSaidaSemEntrada() {
-    if (!saidaSemEntradaPendente) return;
-    const { nome, hojeISO, dataBR, hora, minCredito } = saidaSemEntradaPendente;
+    if (!saidaPendenteConfirmacao) return;
+    const { nome, data, minutosCredito } = saidaPendenteConfirmacao;
     fecharModalConfirmacaoSaida();
 
-    const segSaida = converterHorarioParaSegundos(hora) || 0;
-    const segEntradaEst = Math.max(0, segSaida - minCredito * 60);
-    const hEst = String(Math.floor(segEntradaEst / 3600)).padStart(2, '0');
-    const mEst = String(Math.floor((segEntradaEst % 3600) / 60)).padStart(2, '0');
-    const sEst = String(segEntradaEst % 60).padStart(2, '0');
-    const entradaEstimada = `${hEst}:${mEst}:${sEst}`;
+    try {
+        await verificarGeolocalizacaoHOLOC();
+        const horaSaida = obterHoraAgoraStr();
+        const segSaida = horaParaSegundos(horaSaida);
+        const segEntradaRetro = Math.max(0, segSaida - minutosCredito * 60);
+        const horaEntradaRetro = segundosParaHora(segEntradaRetro);
 
-    await dbRegistros.push({
-        nome,
-        iso: hojeISO,
-        data: dataBR,
-        entrada: entradaEstimada,
-        saida: hora,
-        minutos: minCredito,
-        autoGerado: true
+        await db.ref("registros").push({
+            nome,
+            equipe: obterEquipeDaPessoaPorNome(nome),
+            data: formatarDataComDiaSemanaBR(data),
+            entrada: horaEntradaRetro,
+            saida: horaSaida,
+            autoSaida: true
+        });
+
+        document.getElementById("senhaPonto").value = "";
+        exibirFeedbackPonto(`Saída sem entrada registrada às ${horaSaida}.`, "sucesso");
+        mostrarAvisoEsquecimentoGrande(nome, minutosCredito);
+    } catch (err) {
+        exibirFeedbackPonto(err.message || "Erro ao confirmar saída.", "erro");
+    }
+}
+
+function mostrarAvisoEsquecimentoGrande(nome, minutosCredito) {
+    const box = document.getElementById("avisoEsquecimentoGrande");
+    const texto = document.getElementById("textoAvisoEsquecimento");
+    const barra = document.getElementById("barraProgressoAviso");
+    if (!box || !texto || !barra) return;
+
+    texto.innerHTML = `<strong>Aviso de Esquecimento:</strong> ${escaparHTML(nome)} registrou saída sem entrada prévia. Foram creditados <strong>${minutosCredito} minutos</strong>. Lembre-se de sempre bater a entrada ao chegar!`;
+    box.style.display = "block";
+
+    barra.style.animation = "none";
+    void barra.offsetWidth;
+    barra.style.animation = "diminuirBarra5s 5s linear forwards";
+
+    if (timerAvisoEsquecimento) clearTimeout(timerAvisoEsquecimento);
+    timerAvisoEsquecimento = setTimeout(() => {
+        box.style.display = "none";
+    }, 5100);
+}
+
+// ==========================================
+// HISTÓRICO PÚBLICO EXPANSÍVEL
+// ==========================================
+function toggleHistoricoPublico() {
+    const btn = document.getElementById("btnToggleHistorico");
+    const container = document.getElementById("containerHistoricoPublico");
+    if (!btn || !container) return;
+
+    const aberto = container.classList.toggle("aberto");
+    btn.classList.toggle("aberto", aberto);
+    btn.setAttribute("aria-expanded", String(aberto));
+}
+
+function atualizarFiltroDiasHistorico() {
+    const sel = document.getElementById("filtroDataHistorico");
+    if (!sel) return;
+
+    const valorAtual = sel.value || "todos";
+    const diasSet = new Set();
+    Object.values(estado.registros || {}).forEach((r) => {
+        const d = normalizarDataISO(r.data);
+        if (d) diasSet.add(d);
     });
 
-    document.getElementById('senhaPonto').value = '';
-    exibirFeedbackPonto(`Saída registrada para ${nome} às ${hora}.`, 'sucesso');
-    exibirAvisoEsquecimento(
-        `<strong>Saída sem entrada registrada:</strong> foram creditados <strong>${minCredito} minutos</strong> para ${escaparHTML(nome)}. Lembre-se de registrar a entrada ao chegar ao HOLOC.`
-    );
-}
+    const diasOrdenados = Array.from(diasSet).sort((a, b) => b.localeCompare(a));
+    sel.innerHTML =
+        '<option value="todos">Todos os Dias</option>' +
+        diasOrdenados
+            .map((d) => `<option value="${d}">${formatarDataBR(d)}</option>`)
+            .join("");
 
-/* ==========================================
-   HISTÓRICO PÚBLICO EXPANSÍVEL
-   ========================================== */
-function toggleHistoricoPublico() {
-    const container = document.getElementById('containerHistoricoPublico');
-    const btn = document.getElementById('btnToggleHistorico');
-    if (!container || !btn) return;
-
-    const aberto = container.classList.toggle('aberto');
-    btn.classList.toggle('aberto', aberto);
-    btn.setAttribute('aria-expanded', String(aberto));
-}
-
-function atualizarSelectDatasHistorico() {
-    const select = document.getElementById('filtroDataHistorico');
-    if (!select) return;
-
-    const valorAtual = select.value;
-    const datasUnicas = [...new Set(listaRegistros.map(r => r.iso).filter(Boolean))]
-        .sort((a, b) => b.localeCompare(a));
-
-    select.innerHTML = [
-        '<option value="todos">Todos os Dias</option>',
-        ...datasUnicas.map(iso => `<option value="${iso}">${formatarDataBR(iso)}</option>`)
-    ].join('');
-
-    if ([...select.options].some(o => o.value === valorAtual)) {
-        select.value = valorAtual;
+    if ([...sel.options].some((o) => o.value === valorAtual)) {
+        sel.value = valorAtual;
     }
 }
 
 function aoMudarDiaEspecificoHistorico() {
-    const dia = document.getElementById('filtroDataHistorico')?.value;
-    if (dia && dia !== 'todos') {
-        const ini = document.getElementById('filtroDataInicio');
-        const fim = document.getElementById('filtroDataFim');
-        if (ini) ini.value = '';
-        if (fim) fim.value = '';
-    }
+    const ini = document.getElementById("filtroDataInicio");
+    const fim = document.getElementById("filtroDataFim");
+    if (ini) ini.value = "";
+    if (fim) fim.value = "";
     atualizarTabelaPrincipal();
 }
 
 function aoMudarIntervaloHistorico() {
-    const ini = document.getElementById('filtroDataInicio')?.value;
-    const fim = document.getElementById('filtroDataFim')?.value;
-    if (ini || fim) {
-        const selDia = document.getElementById('filtroDataHistorico');
-        if (selDia) selDia.value = 'todos';
-    }
+    const selDia = document.getElementById("filtroDataHistorico");
+    if (selDia) selDia.value = "todos";
     atualizarTabelaPrincipal();
 }
 
 function limparFiltrosHistorico() {
-    const busca = document.getElementById('buscaNome');
-    const dia = document.getElementById('filtroDataHistorico');
-    const ini = document.getElementById('filtroDataInicio');
-    const fim = document.getElementById('filtroDataFim');
-    if (busca) busca.value = '';
-    if (dia) dia.value = 'todos';
-    if (ini) ini.value = '';
-    if (fim) fim.value = '';
+    const busca = document.getElementById("buscaNome");
+    const selDia = document.getElementById("filtroDataHistorico");
+    const ini = document.getElementById("filtroDataInicio");
+    const fim = document.getElementById("filtroDataFim");
+
+    if (busca) busca.value = "";
+    if (selDia) selDia.value = "todos";
+    if (ini) ini.value = "";
+    if (fim) fim.value = "";
     atualizarTabelaPrincipal();
 }
 
-function toggleGrupoDiaPublico(iso) {
-    diasFechadosPublico[iso] = !diasFechadosPublico[iso];
+function alternarDiaHistorico(dataISO) {
+    diasExpandidosHistorico[dataISO] = diasExpandidosHistorico[dataISO] === false;
     atualizarTabelaPrincipal();
 }
 
 function atualizarTabelaPrincipal() {
-    const tbody = document.getElementById('tabelaPrincipal');
-    const badgeQtd = document.getElementById('badgeQtdHistoricoPublico');
-    const resumoBox = document.getElementById('resumoFiltroHistorico');
+    const tbody = document.getElementById("tabelaPrincipal");
+    const badgeQtd = document.getElementById("badgeQtdHistoricoPublico");
+    const resumoEl = document.getElementById("resumoFiltroHistorico");
     if (!tbody) return;
 
-    const basePeriodo = obterRegistrosFiltradosPorPeriodo(periodoPublicoSelecionado);
-    const busca = normalizarTexto(document.getElementById('buscaNome')?.value || '');
-    const diaEspecifico = document.getElementById('filtroDataHistorico')?.value || 'todos';
-    const dataInicio = document.getElementById('filtroDataInicio')?.value || '';
-    const dataFim = document.getElementById('filtroDataFim')?.value || '';
+    const filtroPeriodo = obterFiltroPeriodoSelecionado();
+    const termoNome = normalizarTexto(document.getElementById("buscaNome")?.value || "");
+    const diaEspecifico = document.getElementById("filtroDataHistorico")?.value || "todos";
+    const dataIni = normalizarDataISO(document.getElementById("filtroDataInicio")?.value || "");
+    const dataFim = normalizarDataISO(document.getElementById("filtroDataFim")?.value || "");
 
-    const filtrados = basePeriodo.filter(r => {
-        if (busca && !normalizarTexto(r.nome).includes(busca)) return false;
-        if (diaEspecifico !== 'todos' && r.iso !== diaEspecifico) return false;
-        if (dataInicio && (r.iso || '') < dataInicio) return false;
-        if (dataFim && (r.iso || '') > dataFim) return false;
-        return true;
-    });
+    const temFiltroAtivo = Boolean(termoNome || diaEspecifico !== "todos" || dataIni || dataFim);
+
+    const filtrados = Object.values(estado.registros || {})
+        .filter((r) => {
+            if (!registroPertenceAoPeriodo(r, filtroPeriodo)) return false;
+            const d = normalizarDataISO(r.data);
+            if (termoNome && !normalizarTexto(r.nome).includes(termoNome)) return false;
+            if (diaEspecifico !== "todos" && d !== diaEspecifico) return false;
+            if (dataIni && d < dataIni) return false;
+            if (dataFim && d > dataFim) return false;
+            return true;
+        })
+        .sort((a, b) => {
+            const cmpData = normalizarDataISO(b.data).localeCompare(normalizarDataISO(a.data));
+            if (cmpData !== 0) return cmpData;
+            const segA = horaParaSegundos(a.entrada) ?? -1;
+            const segB = horaParaSegundos(b.entrada) ?? -1;
+            return segB - segA;
+        });
 
     if (badgeQtd) badgeQtd.textContent = String(filtrados.length);
 
-    const temFiltroAtivo = Boolean(busca || diaEspecifico !== 'todos' || dataInicio || dataFim);
-    if (resumoBox) {
-        if (temFiltroAtivo) {
-            const totalMin = filtrados.reduce((acc, r) => acc + (r.saida ? (r.minutos || 0) : 0), 0);
-            resumoBox.style.display = 'flex';
-            resumoBox.innerHTML = `
+    if (resumoEl) {
+        if (temFiltroAtivo && filtrados.length > 0) {
+            const totalSeg = filtrados.reduce((acc, r) => acc + calcularSegundosRegistro(r), 0);
+            resumoEl.innerHTML = `
                 <span><strong>${filtrados.length}</strong> registro(s) encontrado(s)</span>
-                <span>Total acumulado: <strong>${formatarMinutosHoras(totalMin)}</strong></span>
+                <span>Tempo acumulado no filtro: <strong>${formatarDuracaoCompacta(totalSeg)}</strong></span>
             `;
+            resumoEl.style.display = "flex";
         } else {
-            resumoBox.style.display = 'none';
+            resumoEl.style.display = "none";
         }
     }
 
-    if (!filtrados.length) {
+    if (filtrados.length === 0) {
         tbody.innerHTML = '<tr><td colspan="3" class="vazio">Nenhum registro encontrado para os filtros atuais.</td></tr>';
         return;
     }
 
-    const gruposPorDia = {};
-    filtrados.forEach(r => {
-        const chave = r.iso || 'Sem data';
-        if (!gruposPorDia[chave]) gruposPorDia[chave] = [];
-        gruposPorDia[chave].push(r);
+    const porDia = {};
+    filtrados.forEach((r) => {
+        const d = normalizarDataISO(r.data);
+        if (!porDia[d]) porDia[d] = [];
+        porDia[d].push(r);
     });
 
-    const diasOrdenados = Object.keys(gruposPorDia).sort((a, b) => b.localeCompare(a));
+    const dias = Object.keys(porDia).sort((a, b) => b.localeCompare(a));
     const mapaEquipes = {};
-    listaFuncionarios.forEach(f => { mapaEquipes[normalizarTexto(f.nome)] = f.equipe; });
+    Object.values(estado.funcionarios || {}).forEach((p) => {
+        if (p.nome) mapaEquipes[normalizarChaveNome(p.nome)] = classificarEquipe(p.equipe);
+    });
 
-    let html = '';
-    diasOrdenados.forEach(iso => {
-        const regsDia = gruposPorDia[iso];
-        const fechado = Boolean(diasFechadosPublico[iso]);
+    let html = "";
+    dias.forEach((dia, idx) => {
+        if (diasExpandidosHistorico[dia] === undefined) {
+            diasExpandidosHistorico[dia] = idx === 0 || temFiltroAtivo;
+        }
+        const aberto = diasExpandidosHistorico[dia];
+        const listaDia = porDia[dia];
+
         html += `
-            <tr class="tr-dia-header" onclick="toggleGrupoDiaPublico('${iso}')">
+            <tr class="tr-dia-header" onclick="alternarDiaHistorico('${dia}')">
                 <td colspan="3">
-                    <span class="toggle-icon ${fechado ? 'fechado' : ''}">▼</span>
-                    ${formatarDataBR(iso)} (${regsDia.length} registro${regsDia.length > 1 ? 's' : ''})
+                    <span class="toggle-icon ${aberto ? "" : "fechado"}">▼</span>
+                    ${formatarDataComDiaSemanaBR(dia)} (${listaDia.length} ${listaDia.length === 1 ? "registro" : "registros"})
                 </td>
             </tr>
         `;
 
-        if (!fechado) {
-            regsDia.forEach(r => {
-                const eq = mapaEquipes[normalizarTexto(r.nome)] || '';
-                const corClasse = eq ? `cor-${obterClasseEquipe(eq)}` : '';
-                const badgeAuto = r.autoGerado ? '<span class="badge-auto" title="Saída sem entrada registrada">Auto</span>' : '';
+        if (aberto) {
+            listaDia.forEach((r) => {
+                const eqClass = mapaEquipes[normalizarChaveNome(r.nome)] || classificarEquipe(r.equipe);
+                const corCls = `cor-${eqClass}`;
                 html += `
                     <tr>
-                        <td style="text-align: left; padding-left: 16px;" class="${corClasse}">
-                            <strong>${escaparHTML(r.nome)}</strong>${badgeAuto}
+                        <td style="text-align: left; padding-left: 16px;" class="${corCls}">
+                            <strong>${escaparHTML((r.nome || "").trim())}</strong>
+                            ${r.autoSaida ? '<span class="badge-auto">Saída s/ entrada</span>' : ""}
                         </td>
-                        <td class="hora">${escaparHTML(r.entrada || '--:--')}</td>
-                        <td class="hora">${r.saida ? escaparHTML(r.saida) : '<span style="color:#2dd4bf;font-weight:600;">Em aberto</span>'}</td>
+                        <td class="hora">${escaparHTML(r.entrada || "--:--")}</td>
+                        <td class="hora">${r.saida ? escaparHTML(r.saida) : '<span class="cor-pesquisa">Em aberto</span>'}</td>
                     </tr>
                 `;
             });
@@ -1325,1009 +1185,1272 @@ function atualizarTabelaPrincipal() {
     tbody.innerHTML = html;
 }
 
-/* ==========================================
-   AUTENTICAÇÃO E PAINEL ADMINISTRATIVO
-   ========================================== */
+// ==========================================
+// CONTROLE DO MODAL E PAINEL ADMINISTRATIVO
+// ==========================================
 function abrirModalAdmin() {
     if (auth.currentUser) {
         mostrarPainelAdmin();
         return;
     }
-    const modal = document.getElementById('modalSenha');
-    const erro = document.getElementById('erroLoginAdmin');
-    if (erro) erro.style.display = 'none';
-    if (modal) modal.classList.add('aberto');
-    setTimeout(() => document.getElementById('inputEmailModal')?.focus(), 60);
+    const modal = document.getElementById("modalSenha");
+    const erro = document.getElementById("erroLoginAdmin");
+    const inputEmail = document.getElementById("inputEmailModal");
+    const inputSenha = document.getElementById("inputSenhaModal");
+
+    if (erro) erro.style.display = "none";
+    if (inputSenha) inputSenha.value = "";
+    if (modal) modal.classList.add("aberto");
+    if (inputEmail) setTimeout(() => inputEmail.focus(), 50);
 }
 
 function fecharModalAdmin() {
-    const modal = document.getElementById('modalSenha');
-    if (modal) modal.classList.remove('aberto');
+    const modal = document.getElementById("modalSenha");
+    if (modal) modal.classList.remove("aberto");
 }
 
 async function verificarSenhaAdmin() {
-    const email = (document.getElementById('inputEmailModal')?.value || '').trim();
-    const senha = (document.getElementById('inputSenhaModal')?.value || '').trim();
-    const erroEl = document.getElementById('erroLoginAdmin');
-    const btn = document.getElementById('btnEntrarAdmin');
+    const email = (document.getElementById("inputEmailModal")?.value || "").trim();
+    const senha = (document.getElementById("inputSenhaModal")?.value || "").trim();
+    const erro = document.getElementById("erroLoginAdmin");
+    const btn = document.getElementById("btnEntrarAdmin");
 
     if (!email || !senha) {
-        if (erroEl) {
-            erroEl.textContent = 'Preencha o e-mail e a senha.';
-            erroEl.style.display = 'block';
+        if (erro) {
+            erro.textContent = "Informe o e-mail e a senha administrativa.";
+            erro.style.display = "block";
         }
         return;
     }
 
-    if (btn) btn.disabled = true;
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Entrando...";
+    }
+
     try {
         await auth.signInWithEmailAndPassword(email, senha);
-        document.getElementById('inputSenhaModal').value = '';
         fecharModalAdmin();
         mostrarPainelAdmin();
-    } catch (e) {
-        if (erroEl) {
-            erroEl.textContent = 'Credenciais inválidas ou acesso não autorizado.';
-            erroEl.style.display = 'block';
+    } catch (err) {
+        if (erro) {
+            erro.textContent = "Credenciais inválidas ou sem permissão de acesso.";
+            erro.style.display = "block";
         }
     } finally {
-        if (btn) btn.disabled = false;
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = "Entrar";
+        }
     }
 }
 
 function mostrarPainelAdmin() {
-    const pub = document.getElementById('areaPublica');
-    const adm = document.getElementById('painelAdmin');
-    const emailEl = document.getElementById('emailAdminLogado');
+    const pub = document.getElementById("areaPublica");
+    const admin = document.getElementById("painelAdmin");
+    const flutuante = document.getElementById("btnFlutuanteIaHoloc");
 
-    if (pub) pub.style.display = 'none';
-    if (adm) adm.style.display = 'block';
-    if (emailEl && auth.currentUser) {
-        emailEl.textContent = auth.currentUser.email || 'Administrador';
-    }
+    if (pub) pub.style.display = "none";
+    if (admin) admin.style.display = "block";
+    if (flutuante) flutuante.style.display = "none";
 
-    const mesInput = document.getElementById('mesRendimentoAdmin');
-    if (mesInput && !mesInput.value) {
-        mesInput.value = obterDataHoraFortaleza().mesAno;
-    }
-
-    atualizarMonitorArmazenamentoFirebase();
     atualizarRendimentoIndividual();
-    reiniciarTimerInatividadeAdmin();
+    atualizarMonitorArmazenamentoFirebase();
 }
 
 function fecharAdmin() {
-    const pub = document.getElementById('areaPublica');
-    const adm = document.getElementById('painelAdmin');
-    if (adm) adm.style.display = 'none';
-    if (pub) pub.style.display = 'block';
-    clearTimeout(timerInatividadeAdmin);
+    const pub = document.getElementById("areaPublica");
+    const admin = document.getElementById("painelAdmin");
+    const flutuante = document.getElementById("btnFlutuanteIaHoloc");
 
-    if (integranteFocoAtual) {
-        integranteFocoAtual = null;
-        atualizarRendimentoIndividual();
-    }
+    if (admin) admin.style.display = "none";
+    if (pub) pub.style.display = "block";
+    if (flutuante) flutuante.style.display = "inline-flex";
 }
 
 async function sairContaAdmin() {
-    await auth.signOut();
-    fecharAdmin();
+    try {
+        await auth.signOut();
+    } finally {
+        fecharAdmin();
+    }
 }
-
-function reiniciarTimerInatividadeAdmin() {
-    clearTimeout(timerInatividadeAdmin);
-    const adm = document.getElementById('painelAdmin');
-    if (!adm || adm.style.display === 'none') return;
-    timerInatividadeAdmin = setTimeout(() => {
-        sairContaAdmin();
-    }, TEMPO_INATIVIDADE_ADMIN_MS);
-}
-
-['mousemove', 'keydown', 'click', 'scroll'].forEach(evt => {
-    document.addEventListener(evt, reiniciarTimerInatividadeAdmin, { passive: true });
-});
 
 function toggleSecaoAdmin(idSecao) {
     const sec = document.getElementById(idSecao);
-    if (!sec) return;
-
-    const ficouFechada = sec.classList.toggle('fechada');
-
-    // Quando minimizar a aba de rendimento individual, volta para a lista de todos
-    if (idSecao === 'secaoRendimentoAdmin' && ficouFechada && integranteFocoAtual) {
-        integranteFocoAtual = null;
-        atualizarRendimentoIndividual();
-    }
+    if (sec) sec.classList.toggle("fechada");
 }
 
 function alternarTodasSecoesAdmin(recolher) {
-    const deveFechar = Boolean(recolher);
-    document.querySelectorAll('#adminSecoesGrid .admin-secao').forEach(sec => {
-        sec.classList.toggle('fechada', deveFechar);
+    document.querySelectorAll(".admin-secao").forEach((sec) => {
+        sec.classList.toggle("fechada", Boolean(recolher));
     });
-
-    if (deveFechar && integranteFocoAtual) {
-        integranteFocoAtual = null;
-        atualizarRendimentoIndividual();
-    }
 }
 
-/* ==========================================
-   RENDIMENTO INDIVIDUAL E METAS (TURNOS DE 3H)
-   ========================================== */
-function obterSemanasDoMes(mesAno) {
-    const [anoStr, mesStr] = mesAno.split('-');
-    const ano = Number(anoStr);
-    const mes = Number(mesStr);
-    const ultimoDia = new Date(ano, mes, 0).getDate();
-
+// ==========================================
+// 1. RENDIMENTO INDIVIDUAL E METAS (VISÃO GERAL + FOCO)
+// ==========================================
+function gerarSemanasDoMes(ano, mes1a12) {
+    const ultimoDia = new Date(ano, mes1a12, 0).getDate();
     const semanas = [];
-    let semanaAtual = { numero: 1, dias: [], diaInicio: 1, diaFim: 1 };
+    let diaInicio = 1;
+    let idx = 1;
 
-    for (let d = 1; d <= ultimoDia; d++) {
-        const dataObj = new Date(ano, mes - 1, d);
-        const iso = `${anoStr}-${mesStr}-${String(d).padStart(2, '0')}`;
-        const diaSemana = dataObj.getDay(); // 0 = Dom, 6 = Sáb
+    while (diaInicio <= ultimoDia) {
+        const dtInicio = new Date(ano, mes1a12 - 1, diaInicio);
+        const diaSemana = dtInicio.getDay(); // 0=Dom, 1=Seg ... 6=Sáb
+        const diasAteDomingo = diaSemana === 0 ? 0 : 7 - diaSemana;
+        const diaFim = Math.min(ultimoDia, diaInicio + diasAteDomingo);
 
-        if (diaSemana === 0 && semanaAtual.dias.length > 0) {
-            semanas.push(semanaAtual);
-            semanaAtual = { numero: semanas.length + 1, dias: [], diaInicio: d, diaFim: d };
-        }
-        semanaAtual.dias.push(iso);
-        semanaAtual.diaFim = d;
-    }
+        const isoInicio = `${ano}-${String(mes1a12).padStart(2, "0")}-${String(diaInicio).padStart(2, "0")}`;
+        const isoFim = `${ano}-${String(mes1a12).padStart(2, "0")}-${String(diaFim).padStart(2, "0")}`;
 
-    if (semanaAtual.dias.length > 0) {
-        semanas.push(semanaAtual);
+        semanas.push({
+            numero: idx,
+            label: `Sem ${idx}`,
+            periodoLabel: `${String(diaInicio).padStart(2, "0")}/${String(mes1a12).padStart(2, "0")} a ${String(diaFim).padStart(2, "0")}/${String(mes1a12).padStart(2, "0")}`,
+            isoInicio,
+            isoFim
+        });
+
+        diaInicio = diaFim + 1;
+        idx++;
     }
 
     return semanas;
 }
 
-function calcularMetricasMensaisIntegrante(pessoa, mesAno) {
-    const chaveNome = normalizarTexto(pessoa.nome);
-    const meta = METAS_SEMANAIS[pessoa.vinculo] || METAS_SEMANAIS.voluntario;
-    const regsMes = listaRegistros.filter(r =>
-        normalizarTexto(r.nome) === chaveNome &&
-        (r.iso || '').startsWith(mesAno) &&
-        r.saida
+function calcularMetricasPessoaNoMes(pessoa, mesYYYYMM) {
+    const [anoStr, mesStr] = mesYYYYMM.split("-");
+    const ano = Number(anoStr);
+    const mes = Number(mesStr);
+
+    const regra = METAS_VINCULO[pessoa.vinculo] || METAS_VINCULO.voluntario;
+    const semanas = gerarSemanasDoMes(ano, mes);
+    const chavePessoa = normalizarChaveNome(pessoa.nome);
+
+    const regsMes = Object.values(estado.registros || {}).filter(
+        (r) =>
+            normalizarChaveNome(r.nome) === chavePessoa &&
+            normalizarDataISO(r.data).startsWith(mesYYYYMM)
     );
 
-    const minutosPorDia = {};
-    let minutosManha = 0;
-    let minutosTarde = 0;
+    const segundosPorDia = {};
+    const diasComManha = new Set();
+    const diasComTarde = new Set();
+    let segundosManha = 0;
+    let segundosTarde = 0;
 
-    regsMes.forEach(r => {
-        const min = r.minutos || 0;
-        minutosPorDia[r.iso] = (minutosPorDia[r.iso] || 0) + min;
+    regsMes.forEach((r) => {
+        const d = normalizarDataISO(r.data);
+        const intervalo = obterIntervaloSegundosRegistro(r);
+        if (!intervalo) return;
 
-        const horaIni = Number((r.entrada || '00:00').split(':')[0]);
-        if (horaIni < 12) {
-            minutosManha += min;
-        } else {
-            minutosTarde += min;
-        }
+        const segTotal = Math.max(0, intervalo.fim - intervalo.ini);
+        segundosPorDia[d] = (segundosPorDia[d] || 0) + segTotal;
+
+        const segM = Math.max(0, Math.min(intervalo.fim, LIMITE_TURNO_SEG) - intervalo.ini);
+        const segT = Math.max(0, intervalo.fim - Math.max(intervalo.ini, LIMITE_TURNO_SEG));
+
+        segundosManha += segM;
+        segundosTarde += segT;
+
+        if (segM >= 15 * 60) diasComManha.add(d);
+        if (segT >= 15 * 60) diasComTarde.add(d);
     });
 
-    const totalMinutos = regsMes.reduce((acc, r) => acc + (r.minutos || 0), 0);
-    const diasComPresenca = Object.keys(minutosPorDia).length;
-    const diasValidos = Object.values(minutosPorDia).filter(m => m >= MINUTOS_DIA_VALIDO).length;
-    const diasParciais = Math.max(0, diasComPresenca - diasValidos);
+    const totalSegundosMes = Object.values(segundosPorDia).reduce((a, b) => a + b, 0);
+    const diasPresenca = Object.keys(segundosPorDia).length;
+    const diasValidos = Object.values(segundosPorDia).filter(
+        (seg) => Math.floor(seg / 60) >= MINUTOS_DIA_VALIDO
+    ).length;
 
-    const semanas = obterSemanasDoMes(mesAno).map(sem => {
-        let minSemana = 0;
-        let diasValidosSemana = 0;
-        sem.dias.forEach(iso => {
-            const minDia = minutosPorDia[iso] || 0;
-            minSemana += minDia;
-            if (minDia >= MINUTOS_DIA_VALIDO) diasValidosSemana++;
+    const limiarTurno = totalSegundosMes >= 3600 ? 1800 : 1;
+    const atuaManha = segundosManha >= limiarTurno;
+    const atuaTarde = segundosTarde >= limiarTurno;
+
+    let perfilTurno = {
+        tipo: "nenhum",
+        label: "Sem turno",
+        cor: "#94a3b8",
+        bg: "rgba(148,163,184,0.12)",
+        borda: "rgba(148,163,184,0.28)"
+    };
+    if (totalSegundosMes > 0) {
+        if (atuaManha && atuaTarde) {
+            perfilTurno = {
+                tipo: "ambos",
+                label: "Manhã e Tarde",
+                cor: "#c084fc",
+                bg: "rgba(192,132,252,0.14)",
+                borda: "rgba(192,132,252,0.35)"
+            };
+        } else if (atuaManha) {
+            perfilTurno = {
+                tipo: "manha",
+                label: "Manhã",
+                cor: "#2dd4bf",
+                bg: "rgba(20,184,166,0.14)",
+                borda: "rgba(45,212,191,0.35)"
+            };
+        } else {
+            perfilTurno = {
+                tipo: "tarde",
+                label: "Tarde",
+                cor: "#818cf8",
+                bg: "rgba(129,140,248,0.14)",
+                borda: "rgba(129,140,248,0.35)"
+            };
+        }
+    }
+
+    const detalhesSemanas = semanas.map((sem) => {
+        let segSem = 0;
+        let diasValidosSem = 0;
+
+        Object.entries(segundosPorDia).forEach(([diaISO, segDia]) => {
+            if (diaISO >= sem.isoInicio && diaISO <= sem.isoFim) {
+                segSem += segDia;
+                if (Math.floor(segDia / 60) >= MINUTOS_DIA_VALIDO) {
+                    diasValidosSem++;
+                }
+            }
         });
-        const cumpriu = minSemana >= meta.minutos || diasValidosSemana >= meta.dias;
+
+        const horasSem = segSem / 3600;
+        const cumpriu = horasSem >= regra.horasSemanais || diasValidosSem >= regra.diasSemanais;
+
         return {
             ...sem,
-            minutos: minSemana,
-            diasValidos: diasValidosSemana,
+            segundos: segSem,
+            horas: horasSem,
+            diasValidos: diasValidosSem,
             cumpriu
         };
     });
 
-    const semanasCumpridas = semanas.filter(s => s.cumpriu).length;
-    const metaMensalEstimadaMin = meta.minutos * semanas.length;
-    const percentualMensal = metaMensalEstimadaMin > 0
-        ? Math.min(100, Math.round((totalMinutos / metaMensalEstimadaMin) * 100))
-        : 0;
+    const semanasCumpridas = detalhesSemanas.filter((s) => s.cumpriu).length;
+    const metaHorasMes = regra.horasSemanais * semanas.length;
+    const percentualMes =
+        metaHorasMes > 0 ? Math.min(100, Math.round((totalSegundosMes / 3600 / metaHorasMes) * 100)) : 0;
 
     return {
-        totalMinutos,
-        totalBatidasConcluidas: regsMes.length,
-        diasComPresenca,
+        regra,
+        totalSegundosMes,
+        horasMes: totalSegundosMes / 3600,
+        metaHorasMes,
+        percentualMes,
+        diasPresenca,
         diasValidos,
-        diasParciais,
-        minutosPorDia,
-        minutosManha,
-        minutosTarde,
-        semanas,
+        segundosPorDia,
+        segundosManha,
+        segundosTarde,
+        diasManhaCount: diasComManha.size,
+        diasTardeCount: diasComTarde.size,
+        perfilTurno,
+        totalBatidas: regsMes.length,
+        semanas: detalhesSemanas,
         semanasCumpridas,
-        meta,
-        metaMensalEstimadaMin,
-        percentualMensal
+        totalSemanas: semanas.length
     };
 }
 
-function atualizarRendimentoIndividual() {
-    const container = document.getElementById('containerRendimentoIndividual');
-    const resumoEl = document.getElementById('resumoGeralRendimento');
-    const badgeMes = document.getElementById('badgeRendimentoAdmin');
-    const badgeAtivos = document.getElementById('badgeRendimentoAtivosAdmin');
-    const barraFiltros = document.getElementById('barraFiltrosRendimento');
-    if (!container) return;
-
-    const mesInput = document.getElementById('mesRendimentoAdmin');
-    const mesSelecionado = mesInput?.value || obterDataHoraFortaleza().mesAno;
-    if (mesInput && !mesInput.value) mesInput.value = mesSelecionado;
-
-    const ativos = listaFuncionarios.filter(f => !f.arquivado);
-    if (badgeAtivos) badgeAtivos.textContent = `${ativos.length} ativos`;
-
-    // Modo Foco Individual
-    if (integranteFocoAtual) {
-        const pessoa = ativos.find(f => f.id === integranteFocoAtual) || listaFuncionarios.find(f => f.id === integranteFocoAtual);
-        if (pessoa) {
-            const mesAlvo = mesFocoAtual || mesSelecionado;
-            if (badgeMes) {
-                const [a, m] = mesAlvo.split('-');
-                badgeMes.textContent = `${m}/${a}`;
-            }
-            if (barraFiltros) barraFiltros.style.display = 'none';
-            if (resumoEl) resumoEl.style.display = 'none';
-            renderizarFocoIntegrante(container, pessoa, mesAlvo);
-            return;
-        }
-        integranteFocoAtual = null;
-    }
-
-    if (badgeMes) {
-        const [a, m] = mesSelecionado.split('-');
-        badgeMes.textContent = `${m}/${a}`;
-    }
-
-    if (barraFiltros) barraFiltros.style.display = 'grid';
-    if (resumoEl) resumoEl.style.display = 'grid';
-
-    const filtroEq = document.getElementById('filtroEquipeRendimento')?.value || 'todas';
-    const filtroVinc = document.getElementById('filtroVinculoRendimento')?.value || 'todos';
-    const busca = normalizarTexto(document.getElementById('buscaRendimentoAdmin')?.value || '');
-
-    const filtrados = ativos.filter(p => {
-        if (filtroEq !== 'todas' && p.equipe !== filtroEq) return false;
-        if (filtroVinc !== 'todos' && p.vinculo !== filtroVinc) return false;
-        if (busca && !normalizarTexto(p.nome).includes(busca)) return false;
-        return true;
-    });
-
-    const analises = filtrados.map(p => ({
-        pessoa: p,
-        metricas: calcularMetricasMensaisIntegrante(p, mesSelecionado)
-    }));
-
-    const totalHorasGeral = analises.reduce((acc, a) => acc + a.metricas.totalMinutos, 0);
-    const totalDiasValidos = analises.reduce((acc, a) => acc + a.metricas.diasValidos, 0);
-    const acima75 = analises.filter(a => a.metricas.percentualMensal >= 75).length;
-
-    if (resumoEl) {
-        resumoEl.innerHTML = `
-            <div class="card-kpi-rendimento">
-                <div class="kpi-titulo">Horas Totais no Mês</div>
-                <div class="kpi-valor">${formatarMinutosHoras(totalHorasGeral)}</div>
-            </div>
-            <div class="card-kpi-rendimento">
-                <div class="kpi-titulo">Turnos Válidos (≥ 3h/dia)</div>
-                <div class="kpi-valor">${totalDiasValidos} dias</div>
-            </div>
-            <div class="card-kpi-rendimento">
-                <div class="kpi-titulo">Integrantes ≥ 75% da Meta</div>
-                <div class="kpi-valor">${acima75} / ${analises.length}</div>
-            </div>
-        `;
-    }
-
-    if (!analises.length) {
-        container.innerHTML = '<p style="color:var(--texto-suave);padding:12px 0;">Nenhum integrante encontrado para os filtros selecionados.</p>';
-        return;
-    }
-
-    const grupos = {};
-    analises.forEach(item => {
-        const eq = item.pessoa.equipe || 'Outros';
-        if (!grupos[eq]) grupos[eq] = [];
-        grupos[eq].push(item);
-    });
-
-    container.innerHTML = `<div class="grupos-rendimento-container">` +
-        Object.entries(grupos).map(([equipe, itens]) => {
-            const classe = obterClasseEquipe(equipe);
-            const cardsHtml = itens.map(({ pessoa, metricas }) => {
-                const statusClasse = metricas.percentualMensal >= 80
-                    ? 'ok'
-                    : (metricas.totalMinutos > 0 ? 'andamento' : 'neutro');
-                return `
-                    <div class="item-integrante-rendimento" onclick="abrirFocoIntegrante('${escaparHTML(pessoa.id)}')">
-                        <div class="bloco-integrante-topo">
-                            <span class="item-integrante-nome cor-${classe}">${escaparHTML(pessoa.nome)}</span>
-                            <span class="tag-vinculo-limpa ${pessoa.vinculo}">
-                                ${pessoa.vinculo === 'bolsista' ? '★ Bolsista' : 'Voluntário'}
-                            </span>
-                        </div>
-                        <div class="bloco-horas-linha">
-                            <span class="bloco-horas-valor">${formatarMinutosHoras(metricas.totalMinutos)}</span>
-                            <span class="bloco-horas-meta">Meta: ${metricas.meta.label}</span>
-                        </div>
-                        <div class="bloco-barra-trilho">
-                            <div class="bloco-barra-fill ${statusClasse}" style="width: ${metricas.percentualMensal}%;"></div>
-                        </div>
-                        <div class="bloco-integrante-rodape">
-                            <span class="status-limpo ${statusClasse === 'neutro' ? '' : statusClasse}">
-                                <span class="ponto-status"></span>
-                                ${metricas.semanasCumpridas}/${metricas.semanas.length} sem. cumpridas
-                            </span>
-                            <span>${metricas.diasValidos} dias ≥3h</span>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            return `
-                <div>
-                    <div class="grupo-equipe-header">
-                        <span class="cor-${classe}">${escaparHTML(equipe)}</span>
-                        <span class="grupo-equipe-qtd">${itens.length}</span>
-                    </div>
-                    <div class="grid-blocos-rendimento">${cardsHtml}</div>
-                </div>
-            `;
-        }).join('') +
-    `</div>`;
-}
-
-function abrirFocoIntegrante(pessoaId) {
-    integranteFocoAtual = pessoaId;
-    mesFocoAtual = document.getElementById('mesRendimentoAdmin')?.value || obterDataHoraFortaleza().mesAno;
+function abrirFocoRendimento(pessoaId) {
+    pessoaFocoRendimento = pessoaId;
     atualizarRendimentoIndividual();
 }
 
 function voltarListaRendimento() {
-    integranteFocoAtual = null;
+    pessoaFocoRendimento = null;
     atualizarRendimentoIndividual();
 }
 
-function navegarMesFoco(delta) {
-    const base = mesFocoAtual || obterDataHoraFortaleza().mesAno;
-    const [ano, mes] = base.split('-').map(Number);
-    const d = new Date(ano, mes - 1 + delta, 1);
-    mesFocoAtual = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+function navegarMesFoco(deltaMeses) {
+    const inputMes = document.getElementById("mesRendimentoAdmin");
+    if (!inputMes || !inputMes.value) return;
+    const [ano, mes] = inputMes.value.split("-").map(Number);
+    const dt = new Date(ano, mes - 1 + deltaMeses, 1);
+    inputMes.value = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
     atualizarRendimentoIndividual();
 }
 
-function renderizarFocoIntegrante(container, pessoa, mesAno) {
-    const m = calcularMetricasMensaisIntegrante(pessoa, mesAno);
-    const [anoStr, mesStr] = mesAno.split('-');
-    const hojeISO = obterDataHoraFortaleza().iso;
-    const metaHorasSem = Math.floor(m.meta.minutos / 60);
+function atualizarRendimentoIndividual() {
+    const container = document.getElementById("containerRendimentoIndividual");
+    const resumoGeralEl = document.getElementById("resumoGeralRendimento");
+    const barraFiltros = document.getElementById("barraFiltrosRendimento");
+    const badgeMes = document.getElementById("badgeRendimentoAdmin");
+    const badgeAtivos = document.getElementById("badgeRendimentoAtivosAdmin");
 
-    const totalTurno = m.minutosManha + m.minutosTarde;
-    const pctManha = totalTurno > 0 ? Math.round((m.minutosManha / totalTurno) * 100) : 0;
-    const pctTarde = totalTurno > 0 ? (100 - pctManha) : 0;
+    if (!container) return;
 
-    // Calendário do mês
-    const primeiroDiaSemana = new Date(Number(anoStr), Number(mesStr) - 1, 1).getDay();
-    const totalDiasMes = new Date(Number(anoStr), Number(mesStr), 0).getDate();
-    let celulasCal = Array(primeiroDiaSemana).fill('<div></div>').join('');
-    for (let d = 1; d <= totalDiasMes; d++) {
-        const iso = `${anoStr}-${mesStr}-${String(d).padStart(2, '0')}`;
-        const minDia = m.minutosPorDia[iso] || 0;
-        const cls = minDia >= MINUTOS_DIA_VALIDO ? 'valido' : (minDia > 0 ? 'curto' : '');
-        const clsHoje = iso === hojeISO ? 'hoje' : '';
-        celulasCal += `<div class="celula-dia-cal ${cls} ${clsHoje}" title="${formatarDataBR(iso)}: ${formatarHorasMinutosMinusculo(minDia)}">${d}</div>`;
+    const mesYYYYMM = document.getElementById("mesRendimentoAdmin")?.value || obterDataHojeISO().slice(0, 7);
+    const [anoStr, mesStr] = mesYYYYMM.split("-");
+    if (badgeMes) badgeMes.textContent = `${mesStr}/${anoStr}`;
+
+    const todasAtivas = obterPessoasAtivasOrdenadas();
+    if (badgeAtivos) badgeAtivos.textContent = `${todasAtivas.length} ativos`;
+
+    if (pessoaFocoRendimento && estado.funcionarios[pessoaFocoRendimento]) {
+        if (barraFiltros) barraFiltros.style.display = "none";
+        if (resumoGeralEl) resumoGeralEl.style.display = "none";
+        renderizarPainelFocoIndividual(
+            { id: pessoaFocoRendimento, ...estado.funcionarios[pessoaFocoRendimento] },
+            mesYYYYMM,
+            container
+        );
+        return;
     }
 
-    // Barras semanais com linha da meta
-    const maxMinSem = Math.max(m.meta.minutos * 1.25, ...m.semanas.map(s => s.minutos), 60);
-    const pctLinhaMeta = Math.min(90, Math.max(18, Math.round((m.meta.minutos / maxMinSem) * 100)));
+    pessoaFocoRendimento = null;
+    if (barraFiltros) barraFiltros.style.display = "grid";
+    if (resumoGeralEl) resumoGeralEl.style.display = "grid";
 
-    const barrasHtml = m.semanas.map(s => {
-        const hPct = s.minutos > 0 ? Math.min(100, Math.max(6, Math.round((s.minutos / maxMinSem) * 100))) : 3;
-        const cor = s.cumpriu ? '#2dd4bf' : '#f59e0b';
-        return `
-            <div class="coluna-barra-item">
-                <span class="barra-valor-topo">${formatarHorasMinutosMinusculo(s.minutos)}</span>
-                <div class="barra-trilho">
-                    <div class="barra-preenchimento" data-altura="${hPct}%" style="height: 0%; background: ${cor};"></div>
-                </div>
+    const filtroEquipe = document.getElementById("filtroEquipeRendimento")?.value || "todas";
+    const filtroVinculo = document.getElementById("filtroVinculoRendimento")?.value || "todos";
+    const buscaNome = normalizarTexto(document.getElementById("buscaRendimentoAdmin")?.value || "");
+
+    const filtradas = todasAtivas.filter((p) => {
+        if (filtroEquipe !== "todas" && normalizarTexto(p.equipe) !== normalizarTexto(filtroEquipe)) return false;
+        if (filtroVinculo !== "todos" && (p.vinculo || "voluntario") !== filtroVinculo) return false;
+        if (buscaNome && !normalizarTexto(p.nome).includes(buscaNome)) return false;
+        return true;
+    });
+
+    const analises = filtradas.map((p) => ({
+        pessoa: p,
+        metricas: calcularMetricasPessoaNoMes(p, mesYYYYMM)
+    }));
+
+    const totalSegundosTodos = analises.reduce((acc, a) => acc + a.metricas.totalSegundosMes, 0);
+    const totalDiasValidosTodos = analises.reduce((acc, a) => acc + a.metricas.diasValidos, 0);
+    const dentroDaMeta = analises.filter(
+        (a) => a.metricas.semanasCumpridas >= Math.max(1, Math.floor(a.metricas.totalSemanas / 2))
+    ).length;
+
+    if (resumoGeralEl) {
+        resumoGeralEl.innerHTML = `
+            <div class="card-kpi-rendimento">
+                <div class="kpi-titulo">Carga Horária Total (${mesStr}/${anoStr})</div>
+                <div class="kpi-valor">${formatarDuracaoCompacta(totalSegundosTodos)}</div>
+            </div>
+            <div class="card-kpi-rendimento">
+                <div class="kpi-titulo">Dias Válidos (≥ 3h/dia)</div>
+                <div class="kpi-valor">${totalDiasValidosTodos} dias</div>
+            </div>
+            <div class="card-kpi-rendimento">
+                <div class="kpi-titulo">Ritmo Semanal Consistente</div>
+                <div class="kpi-valor">${dentroDaMeta} / ${analises.length}</div>
             </div>
         `;
-    }).join('');
+    }
 
-    const eixoXHtml = m.semanas.map(s =>
-        `<span class="${s.cumpriu ? 'sem-destaque' : ''}">Sem ${s.numero}</span>`
-    ).join('');
+    if (analises.length === 0) {
+        container.innerHTML = '<p class="vazio-coluna-dropdown">Nenhum integrante corresponde aos filtros selecionados.</p>';
+        return;
+    }
 
-    const nomeEquipePill = normalizarTexto(pessoa.equipe).startsWith('equipe')
-        ? pessoa.equipe
-        : `Equipe de ${pessoa.equipe}`;
+    const grupos = {};
+    analises.forEach((item) => {
+        const eq = item.pessoa.equipe || "Outras Equipes";
+        if (!grupos[eq]) grupos[eq] = [];
+        grupos[eq].push(item);
+    });
 
-    const labelVinculoPill = pessoa.vinculo === 'bolsista'
-        ? '★ Bolsista (12h ou 4 dias/sem)'
-        : 'Voluntário (6h ou 2 dias/sem)';
+    container.innerHTML = `<div class="grupos-rendimento-container">${Object.entries(grupos)
+        .map(([equipe, lista]) => {
+            const tipo = classificarEquipe(equipe);
+            const cardsHTML = lista
+                .map(({ pessoa, metricas }) => {
+                    const clsStatus =
+                        metricas.percentualMes >= 100
+                            ? "ok"
+                            : metricas.totalSegundosMes > 0
+                              ? "andamento"
+                              : "neutro";
+
+                    const labelStatus =
+                        metricas.percentualMes >= 100
+                            ? "Meta atingida"
+                            : `${metricas.semanasCumpridas}/${metricas.totalSemanas} sem. OK`;
+
+                    const pt = metricas.perfilTurno;
+
+                    return `
+                        <article class="item-integrante-rendimento equipe-${tipo}" onclick="abrirFocoRendimento('${pessoa.id}')">
+                            <div class="bloco-integrante-topo">
+                                <div class="item-integrante-nome">${escaparHTML(pessoa.nome)}</div>
+                                <span class="tag-vinculo-limpa ${pessoa.vinculo === "bolsista" ? "bolsista" : "voluntario"}">
+                                    ${metricas.regra.label}
+                                </span>
+                            </div>
+
+                            <div class="bloco-horas-linha">
+                                <span class="bloco-horas-valor">${formatarDuracaoCompacta(metricas.totalSegundosMes)}</span>
+                                <span class="bloco-horas-meta">Meta: ${metricas.metaHorasMes}h/mês</span>
+                            </div>
+
+                            <div class="bloco-barra-trilho">
+                                <div class="bloco-barra-fill ${clsStatus}" style="width: ${metricas.percentualMes}%;"></div>
+                            </div>
+
+                            <div class="bloco-integrante-rodape">
+                                <span style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                    <span>${metricas.diasValidos} dia(s)</span>
+                                    <span style="font-size: 0.69rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: ${pt.cor}; background: ${pt.bg}; border: 1px solid ${pt.borda};">
+                                        ${pt.label}
+                                    </span>
+                                </span>
+                                <span class="bloco-rodape-dir">
+                                    <span class="status-limpo ${clsStatus}">
+                                        <span class="ponto-status"></span>
+                                        ${labelStatus}
+                                    </span>
+                                    <svg class="seta-card-detalhe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                        <polyline points="9 18 15 12 9 6"></polyline>
+                                    </svg>
+                                </span>
+                            </div>
+                        </article>
+                    `;
+                })
+                .join("");
+
+            return `
+                <div>
+                    <div class="grupo-equipe-header">
+                        <span class="cor-${tipo}">${escaparHTML(equipe)}</span>
+                        <span class="grupo-equipe-qtd">${lista.length} ${lista.length === 1 ? "integrante" : "integrantes"}</span>
+                    </div>
+                    <div class="grid-blocos-rendimento">${cardsHTML}</div>
+                </div>
+            `;
+        })
+        .join("")}</div>`;
+}
+
+function renderizarPainelFocoIndividual(pessoa, mesYYYYMM, container) {
+    const [anoStr, mesStr] = mesYYYYMM.split("-");
+    const ano = Number(anoStr);
+    const mes = Number(mesStr);
+    const metricas = calcularMetricasPessoaNoMes(pessoa, mesYYYYMM);
+    const pt = metricas.perfilTurno;
+
+    const maxHorasGrafico = Math.max(
+        metricas.regra.horasSemanais * 1.25,
+        ...metricas.semanas.map((s) => s.horas)
+    );
+    const pctLinhaMeta = Math.min(95, Math.round((metricas.regra.horasSemanais / maxHorasGrafico) * 100));
+
+    const barrasHTML = metricas.semanas
+        .map((sem) => {
+            const pctAltura = Math.min(100, Math.round((sem.horas / maxHorasGrafico) * 100));
+            const corBarra = sem.cumpriu
+                ? "linear-gradient(180deg, #2dd4bf, #14b8a6)"
+                : "linear-gradient(180deg, #fbbf24, #d97706)";
+            return `
+                <div class="coluna-barra-item">
+                    <span class="barra-valor-topo">${sem.horas.toFixed(1)}h</span>
+                    <div class="barra-trilho">
+                        <div class="barra-preenchimento" style="height: ${pctAltura}%; background: ${corBarra};"></div>
+                    </div>
+                </div>
+            `;
+        })
+        .join("");
+
+    const eixoXHTML = metricas.semanas
+        .map((sem) => `<span class="${sem.cumpriu ? "" : "sem-destaque"}">${sem.label}</span>`)
+        .join("");
+
+    const primeiroDiaSemana = new Date(ano, mes - 1, 1).getDay();
+    const totalDiasMes = new Date(ano, mes, 0).getDate();
+    const hojeISO = obterDataHojeISO();
+
+    let celulasCalHTML = "";
+    for (let i = 0; i < primeiroDiaSemana; i++) {
+        celulasCalHTML += "<div></div>";
+    }
+    for (let dia = 1; dia <= totalDiasMes; dia++) {
+        const diaISO = `${anoStr}-${mesStr}-${String(dia).padStart(2, "0")}`;
+        const segDia = metricas.segundosPorDia[diaISO] || 0;
+        const minDia = Math.floor(segDia / 60);
+
+        let cls = "";
+        let title = `${formatarDataBR(diaISO)}: Sem registro`;
+        if (minDia >= MINUTOS_DIA_VALIDO) {
+            cls = "valido";
+            title = `${formatarDataBR(diaISO)}: ${formatarDuracaoCompacta(segDia)} (Dia válido ≥ 3h)`;
+        } else if (segDia > 0) {
+            cls = "curto";
+            title = `${formatarDataBR(diaISO)}: ${formatarDuracaoCompacta(segDia)} (Abaixo de 3h)`;
+        }
+        if (diaISO === hojeISO) cls += " hoje";
+
+        celulasCalHTML += `<div class="celula-dia-cal ${cls.trim()}" title="${title}">${dia}</div>`;
+    }
+
+    const totalTurnosSeg = metricas.segundosManha + metricas.segundosTarde;
+    const pctManha = totalTurnosSeg > 0 ? Math.round((metricas.segundosManha / totalTurnosSeg) * 100) : 50;
+    const pctTarde = totalTurnosSeg > 0 ? 100 - pctManha : 50;
+
+    const semanasMiniHTML = metricas.semanas
+        .map(
+            (sem) => `
+            <div class="card-semana-mini ${sem.cumpriu ? "cumprida" : ""}">
+                <div class="semana-mini-titulo">${sem.label} (${sem.periodoLabel})</div>
+                <div class="semana-mini-sub">
+                    ${formatarDuracaoCompacta(sem.segundos)} • ${sem.diasValidos} dia(s) válido(s) —
+                    <strong>${sem.cumpriu ? "Meta cumprida" : "Pendente"}</strong>
+                </div>
+            </div>
+        `
+        )
+        .join("");
 
     container.innerHTML = `
-        <div class="foco-voltar-row animar-entrada-foco animar-delay-1">
+        <div class="foco-voltar-row animar-entrada-foco">
             <button type="button" class="btn-voltar-lista-rendimento" onclick="voltarListaRendimento()">
-                <svg class="ico-svg seta-voltar-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="15 18 9 12 15 6"></polyline>
+                <svg class="seta-voltar-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
                 </svg>
-                <span>Voltar à lista geral</span>
+                <span>Voltar para Lista Geral</span>
             </button>
         </div>
 
         <div class="foco-header-bar animar-entrada-foco animar-delay-1">
             <div class="foco-pessoa-info">
                 <span class="foco-pessoa-nome">${escaparHTML(pessoa.nome)}</span>
-                <span class="foco-pill-meta">${escaparHTML(nomeEquipePill)}</span>
-                <span class="foco-pill-meta">${labelVinculoPill}</span>
+                <span class="foco-pill-meta">${escaparHTML(pessoa.equipe || "Equipe")}</span>
+                <span class="foco-pill-meta">${metricas.regra.label} • Meta: ${metricas.regra.horasSemanais}h ou ${metricas.regra.diasSemanais} dias/sem</span>
+                <span class="foco-pill-meta" style="color: ${pt.cor}; background: ${pt.bg}; border-color: ${pt.borda};">
+                    Turno: ${pt.label}
+                </span>
             </div>
+
             <div class="foco-seletor-mes">
-                <button type="button" class="btn-nav-mes" onclick="navegarMesFoco(-1)" title="Mês anterior">‹</button>
+                <button type="button" class="btn-nav-mes" onclick="navegarMesFoco(-1)" title="Mês anterior">◀</button>
                 <span class="foco-mes-badge">${mesStr}/${anoStr}</span>
-                <button type="button" class="btn-nav-mes" onclick="navegarMesFoco(1)" title="Próximo mês">›</button>
+                <button type="button" class="btn-nav-mes" onclick="navegarMesFoco(1)" title="Próximo mês">▶</button>
             </div>
         </div>
 
         <div class="foco-kpis-grid animar-entrada-foco animar-delay-2">
             <div class="card-foco-kpi">
-                <div class="foco-kpi-label">Carga Horária no Mês</div>
-                <div class="foco-kpi-principal teal">${formatarHorasMinutosMinusculo(m.totalMinutos)}</div>
-                <div class="foco-kpi-sub">Referência mensal: ${formatarHorasMinutosMinusculo(m.metaMensalEstimadaMin)}</div>
+                <div class="foco-kpi-label">Horas Acumuladas no Mês</div>
+                <div class="foco-kpi-principal teal">${formatarDuracaoCompacta(metricas.totalSegundosMes)}</div>
+                <div class="foco-kpi-sub">${metricas.percentualMes}% da meta mensal (${metricas.metaHorasMes}h)</div>
             </div>
             <div class="card-foco-kpi">
-                <div class="foco-kpi-label">Dias Válidos (≥ 3h)</div>
-                <div class="foco-kpi-principal amber">${m.diasValidos} dia(s)</div>
-                <div class="foco-kpi-sub">${m.diasParciais} dia(s) parcial(is) &lt; 3h</div>
+                <div class="foco-kpi-label">Dias Válidos (Turno ≥ 3h)</div>
+                <div class="foco-kpi-principal amber">${metricas.diasValidos} dia(s)</div>
+                <div class="foco-kpi-sub">De ${metricas.diasPresenca} dia(s) com registro no mês</div>
             </div>
             <div class="card-foco-kpi">
-                <div class="foco-kpi-label">Semanas na Meta</div>
-                <div class="foco-kpi-principal white">${m.semanasCumpridas}/${m.semanas.length}</div>
-                <div class="foco-kpi-sub">Meta: ${metaHorasSem}h ou ${m.meta.dias} dias ≥ 3h</div>
+                <div class="foco-kpi-label">Semanas com Meta Cumprida</div>
+                <div class="foco-kpi-principal white">${metricas.semanasCumpridas} / ${metricas.totalSemanas}</div>
+                <div class="foco-kpi-sub">Critério: ≥ ${metricas.regra.horasSemanais}h ou ≥ ${metricas.regra.diasSemanais} dias válidos</div>
             </div>
         </div>
 
         <div class="foco-graficos-grid animar-entrada-foco animar-delay-3">
             <div class="card-grafico-foco">
                 <div class="grafico-titulo-row">
-                    <span>Desempenho por Semana</span>
-                    <span class="grafico-titulo-meta">Meta: ${metaHorasSem}h/sem</span>
+                    <span>Evolução Semanal de Horas</span>
+                    <span class="grafico-titulo-meta">Meta semanal: ${metricas.regra.horasSemanais}h</span>
                 </div>
                 <div class="grafico-barras-area">
                     <div class="linha-meta-grafico" style="bottom: ${pctLinhaMeta}%;">
-                        <span>Meta (${metaHorasSem}h)</span>
+                        <span>Meta ${metricas.regra.horasSemanais}h</span>
                     </div>
-                    ${barrasHtml}
+                    ${barrasHTML}
                 </div>
-                <div class="grafico-eixo-x">${eixoXHtml}</div>
+                <div class="grafico-eixo-x">${eixoXHTML}</div>
             </div>
 
             <div class="card-calendario-foco">
                 <div class="grafico-titulo-row">
-                    <span>Frequência Diária (${mesStr}/${anoStr})</span>
+                    <span>Calendário de Frequência</span>
+                    <span class="grafico-titulo-meta">${mesStr}/${anoStr}</span>
                 </div>
-                <div class="calendario-dias-semana">
+                <div class="calendario-dias-semana" style="margin-bottom: 6px;">
                     <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
                 </div>
-                <div class="calendario-grid-mes" style="margin-top:8px;">${celulasCal}</div>
+                <div class="calendario-grid-mes">${celulasCalHTML}</div>
                 <div class="legenda-calendario-foco">
-                    <span><i class="quadrado-legenda" style="background:rgba(20,184,166,0.35);border:1px solid #2dd4bf;"></i>Dia válido (≥ 3h)</span>
-                    <span><i class="quadrado-legenda" style="background:rgba(245,158,11,0.35);border:1px solid #fbbf24;"></i>Turno curto (&lt; 3h)</span>
+                    <span><i class="quadrado-legenda" style="background: rgba(20,184,166,0.4); border: 1px solid #2dd4bf;"></i> Dia válido (≥ 3h)</span>
+                    <span><i class="quadrado-legenda" style="background: rgba(245,158,11,0.35); border: 1px solid #fbbf24;"></i> Parcial (&lt; 3h)</span>
                 </div>
             </div>
         </div>
 
         <div class="foco-insights-grid animar-entrada-foco animar-delay-4">
             <div class="card-resumo-foco">
-                <div class="grafico-titulo-row"><span>Distribuição por Turno</span></div>
+                <div class="grafico-titulo-row">
+                    <span>Distribuição por Turno</span>
+                    <span style="font-size: 0.74rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; color: ${pt.cor}; background: ${pt.bg}; border: 1px solid ${pt.borda};">
+                        ${pt.label}
+                    </span>
+                </div>
                 <div class="linha-detalhe-foco">
-                    <span>Manhã (09h–12h): <strong>${formatarHorasMinutosMinusculo(m.minutosManha)}</strong></span>
-                    <span>Tarde (13h–16h): <strong>${formatarHorasMinutosMinusculo(m.minutosTarde)}</strong></span>
+                    <span>Manhã (09h–12h): <strong>${formatarDuracaoCompacta(metricas.segundosManha)} (${pctManha}%)</strong> • ${metricas.diasManhaCount} dia(s)</span>
+                    <span>Tarde (13h–16h): <strong>${formatarDuracaoCompacta(metricas.segundosTarde)} (${pctTarde}%)</strong> • ${metricas.diasTardeCount} dia(s)</span>
                 </div>
                 <div class="barra-turno-split">
-                    <div class="turno-manha-fill" data-largura="${pctManha}%" style="width: 0%;"></div>
-                    <div class="turno-tarde-fill" data-largura="${pctTarde}%" style="width: 0%;"></div>
+                    <div class="turno-manha-fill" style="width: ${pctManha}%;"></div>
+                    <div class="turno-tarde-fill" style="width: ${pctTarde}%;"></div>
                 </div>
                 <div class="linha-batidas-rodape">
-                    <span>Total de batidas concluídas no mês:</span>
-                    <strong>${m.totalBatidasConcluidas}</strong>
+                    <span>Total de registros no mês</span>
+                    <strong>${metricas.totalBatidas}</strong>
                 </div>
             </div>
 
             <div class="card-resumo-foco">
-                <div class="grafico-titulo-row"><span>Detalhamento Semanal</span></div>
-                <div class="grid-semanas-detalhe">
-                    ${m.semanas.map(s => `
-                        <div class="card-semana-mini ${s.cumpriu ? 'cumprida' : ''}">
-                            <div class="semana-mini-titulo">Semana ${s.numero} (dias ${s.diaInicio}–${s.diaFim})</div>
-                            <div class="semana-mini-sub">Acumulado: <strong>${formatarHorasMinutosMinusculo(s.minutos)}</strong> • ${s.diasValidos} dia(s) ≥ 3h</div>
-                        </div>
-                    `).join('')}
+                <div class="grafico-titulo-row">
+                    <span>Detalhamento por Semana</span>
                 </div>
+                <div class="grid-semanas-detalhe">${semanasMiniHTML}</div>
             </div>
         </div>
     `;
-
-    // Dispara as animações suaves das barras e do progresso de turno logo após inserir no DOM
-    requestAnimationFrame(() => {
-        container.querySelectorAll('.barra-preenchimento[data-altura]').forEach(el => {
-            el.style.height = el.dataset.altura;
-        });
-        container.querySelectorAll('[data-largura]').forEach(el => {
-            el.style.width = el.dataset.largura;
-        });
-    });
 }
 
-/* ==========================================
-   CRUD ADMIN: PERÍODOS, EQUIPES, INTEGRANTES E REGISTROS
-   ========================================== */
+// ==========================================
+// 2. PERÍODOS ACADÊMICOS (CRUD ADMIN)
+// ==========================================
 async function iniciarNovoPeriodo() {
-    const nome = (document.getElementById('nomeNovoPeriodoAdmin')?.value || '').trim();
-    const inicio = document.getElementById('dataNovoPeriodoAdmin')?.value || obterDataHoraFortaleza().iso;
+    const nome = (document.getElementById("nomeNovoPeriodoAdmin")?.value || "").trim();
+    const dataInicio = normalizarDataISO(document.getElementById("dataNovoPeriodoAdmin")?.value || "");
 
-    if (!nome) {
-        alert('Informe o nome do período acadêmico.');
+    if (!nome || !dataInicio) {
+        alert("Informe o nome do período (ex: 2026.2) e a data de início.");
         return;
     }
 
-    const updates = {};
-    listaPeriodos.forEach(p => {
-        updates[`${p.id}/ativo`] = false;
+    await db.ref("periodos").push({
+        nome,
+        dataInicio,
+        ativo: true
     });
-    const novaChave = dbPeriodos.push().key;
-    updates[novaChave] = { nome, inicio, ativo: true };
 
-    await dbPeriodos.update(updates);
-    document.getElementById('nomeNovoPeriodoAdmin').value = '';
+    document.getElementById("nomeNovoPeriodoAdmin").value = "";
 }
 
-async function ativarPeriodo(id) {
-    const updates = {};
-    listaPeriodos.forEach(p => {
-        updates[`${p.id}/ativo`] = (p.id === id);
-    });
-    await dbPeriodos.update(updates);
-}
-
-async function excluirPeriodo(id) {
-    if (!confirm('Deseja remover este marco de período? Os registros de ponto não serão apagados.')) return;
-    await dbPeriodos.child(id).remove();
+async function excluirPeriodoAdmin(id) {
+    if (!confirm("Deseja remover este marco de período acadêmico?")) return;
+    await db.ref(`periodos/${id}`).remove();
 }
 
 function renderizarPeriodosAdmin() {
-    const el = document.getElementById('listaPeriodosAdmin');
-    if (!el) return;
+    const listaEl = document.getElementById("listaPeriodosAdmin");
+    const badgeEl = document.getElementById("badgePeriodoAtivoAdmin");
+    const periodos = obterListaPeriodosOrdenada();
 
-    if (!listaPeriodos.length) {
-        el.innerHTML = '<p style="color:var(--texto-suave);font-size:0.84rem;">Nenhum período cadastrado.</p>';
+    if (badgeEl) {
+        badgeEl.textContent = periodos.length > 0 ? `Atual: ${periodos[0].nome}` : "Geral (sem marcos)";
+    }
+
+    if (!listaEl) return;
+    if (periodos.length === 0) {
+        listaEl.innerHTML = '<div class="vazio-coluna-dropdown">Nenhum período acadêmico cadastrado.</div>';
         return;
     }
 
-    el.innerHTML = listaPeriodos.map(p => `
-        <div class="item-periodo-admin">
-            <div>
-                <strong>${escaparHTML(p.nome)}</strong> • Início: ${formatarDataBR(p.inicio)}
-                ${p.ativo ? '<span class="badge-periodo-atual">Ativo</span>' : ''}
+    listaEl.innerHTML = periodos
+        .map(
+            (p, idx) => `
+            <div class="item-periodo-admin">
+                <div>
+                    <strong>${escaparHTML(p.nome)}</strong> • Início em ${formatarDataBR(p.dataInicio)}
+                    ${idx === 0 ? '<span class="badge-periodo-atual">Período Mais Recente</span>' : ""}
+                </div>
+                <button type="button" class="btn-del" onclick="excluirPeriodoAdmin('${p.id}')">Remover</button>
             </div>
-            <div style="display:flex;gap:6px;">
-                ${!p.ativo ? `<button type="button" class="btn-edit" onclick="ativarPeriodo('${escaparHTML(p.id)}')">Ativar</button>` : ''}
-                <button type="button" class="btn-del" onclick="excluirPeriodo('${escaparHTML(p.id)}')">Excluir</button>
-            </div>
-        </div>
-    `).join('');
+        `
+        )
+        .join("");
 }
 
-function atualizarSelectsCategorias() {
-    const selNovaPessoa = document.getElementById('novaEquipaPessoa');
-    const selFiltroRend = document.getElementById('filtroEquipeRendimento');
-
-    if (selNovaPessoa) {
-        selNovaPessoa.innerHTML = listaCategorias
-            .map(c => `<option value="${escaparHTML(c)}">${escaparHTML(c)}</option>`)
-            .join('');
-    }
-    if (selFiltroRend) {
-        const atual = selFiltroRend.value;
-        selFiltroRend.innerHTML = '<option value="todas">Todas as Equipes</option>' +
-            listaCategorias.map(c => `<option value="${escaparHTML(c)}">${escaparHTML(c)}</option>`).join('');
-        if ([...selFiltroRend.options].some(o => o.value === atual)) selFiltroRend.value = atual;
-    }
+// ==========================================
+// 3. EQUIPES E CATEGORIAS
+// ==========================================
+function ehCategoriaProtegida(nomeCat) {
+    const norm = normalizarTexto(nomeCat);
+    return norm === "extensao" || norm === "equipe de extensao" || norm === "pesquisa" || norm === "equipe de pesquisa";
 }
 
 async function adicionarNovaCategoria() {
-    const input = document.getElementById('novaCategoriaNome');
-    const nome = (input?.value || '').trim();
+    const input = document.getElementById("novaCategoriaNome");
+    const nome = (input?.value || "").trim();
     if (!nome) return;
 
-    if (listaCategorias.some(c => normalizarTexto(c) === normalizarTexto(nome))) {
-        alert('Esta categoria já existe.');
+    if (estado.categorias.some((c) => normalizarTexto(c) === normalizarTexto(nome))) {
+        alert("Esta equipe já está cadastrada.");
         return;
     }
 
-    const novaLista = [...listaCategorias, nome];
-    await dbCategorias.set(novaLista);
-    input.value = '';
+    await db.ref("categorias").push({ nome });
+    if (input) input.value = "";
 }
 
-async function excluirCategoria(nome) {
-    if (!confirm(`Remover a equipe "${nome}"?`)) return;
-    const novaLista = listaCategorias.filter(c => c !== nome);
-    await dbCategorias.set(novaLista.length ? novaLista : ['Extensão', 'Pesquisa']);
+async function removerCategoria(idCat, nomeCat) {
+    if (ehCategoriaProtegida(nomeCat)) {
+        alert("As equipes principais (Extensão e Pesquisa) não podem ser removidas.");
+        return;
+    }
+    if (!confirm(`Remover a equipe "${nomeCat}"?`)) return;
+
+    const item = estado.categoriasItens.find((c) => c.id === idCat);
+    if (item && item.isArray) {
+        const restantes = estado.categoriasItens.filter((c) => c.id !== idCat).map((c) => c.nome);
+        await db.ref("categorias").set(restantes);
+    } else {
+        await db.ref(`categorias/${idCat}`).remove();
+    }
 }
 
 function renderizarCategoriasAdmin() {
-    const el = document.getElementById('listaCategoriasAdmin');
-    const badge = document.getElementById('badgeQtdCategorias');
-    if (badge) badge.textContent = `${listaCategorias.length} categorias`;
-    if (!el) return;
+    const wrap = document.getElementById("listaCategoriasAdmin");
+    const badge = document.getElementById("badgeQtdCategorias");
+    if (badge) badge.textContent = `${estado.categoriasItens.length} categorias`;
+    if (!wrap) return;
 
-    el.innerHTML = listaCategorias.map(c => `
-        <span class="tag-cat">
-            <span>${escaparHTML(c)}</span>
-            <button type="button" onclick="excluirCategoria('${escaparHTML(c)}')" title="Remover">✕</button>
-        </span>
-    `).join('');
+    wrap.innerHTML = estado.categoriasItens
+        .map((cat) => {
+            const protegida = ehCategoriaProtegida(cat.nome);
+            return `
+                <span class="tag-cat">
+                    <span>${escaparHTML(cat.nome)}</span>
+                    ${protegida ? "" : `<button type="button" onclick="removerCategoria('${escaparHTML(cat.id).replace(/'/g, "\\'")}', '${escaparHTML(cat.nome).replace(/'/g, "\\'")}')" title="Remover">✕</button>`}
+                </span>
+            `;
+        })
+        .join("");
 }
 
+function atualizarSelectsEquipes() {
+    const selNovaPessoa = document.getElementById("novaEquipaPessoa");
+    const selFiltroRend = document.getElementById("filtroEquipeRendimento");
+
+    if (selNovaPessoa) {
+        const atual = selNovaPessoa.value;
+        selNovaPessoa.innerHTML = estado.categorias
+            .map((c) => `<option value="${escaparHTML(c)}">${escaparHTML(c)}</option>`)
+            .join("");
+        if (estado.categorias.includes(atual)) selNovaPessoa.value = atual;
+    }
+
+    if (selFiltroRend) {
+        const atual = selFiltroRend.value || "todas";
+        selFiltroRend.innerHTML =
+            '<option value="todas">Todas as Equipes</option>' +
+            estado.categorias
+                .map((c) => `<option value="${escaparHTML(c)}">${escaparHTML(c)}</option>`)
+                .join("");
+        if ([...selFiltroRend.options].some((o) => o.value === atual)) {
+            selFiltroRend.value = atual;
+        }
+    }
+}
+
+// ==========================================
+// 4 & 5. INTEGRANTES ATIVOS E ARQUIVADOS
+// ==========================================
 async function adicionarNovaPessoa() {
-    const nome = (document.getElementById('novoNomePessoa')?.value || '').trim();
-    const equipe = document.getElementById('novaEquipaPessoa')?.value || 'Extensão';
-    const vinculo = document.getElementById('novoVinculoPessoa')?.value || 'voluntario';
+    const nome = (document.getElementById("novoNomePessoa")?.value || "").replace(/\s+/g, " ").trim();
+    const equipe = document.getElementById("novaEquipaPessoa")?.value || estado.categorias[0] || "Equipe de Extensão";
+    const vinculo = document.getElementById("novoVinculoPessoa")?.value || "voluntario";
 
     if (!nome) {
-        alert('Digite o nome completo do integrante.');
+        alert("Digite o nome completo do integrante.");
         return;
     }
 
-    await dbFuncionarios.push({
+    await db.ref("funcionarios").push({
         nome,
         equipe,
         vinculo,
+        bolsista: vinculo === "bolsista",
         arquivado: false
     });
 
-    document.getElementById('novoNomePessoa').value = '';
+    document.getElementById("novoNomePessoa").value = "";
 }
 
-function iniciarEdicaoPessoa(id) {
-    pessoaEmEdicaoId = id;
-    renderizarTabelasPessoasAdmin();
+async function atualizarCampoPessoa(id, campo, valor) {
+    const limpo = campo === "nome" ? String(valor || "").replace(/\s+/g, " ").trim() : valor;
+    await db.ref(`funcionarios/${id}/${campo}`).set(limpo);
+    if (campo === "vinculo") {
+        await db.ref(`funcionarios/${id}/bolsista`).set(limpo === "bolsista");
+    }
 }
 
-function cancelarEdicaoPessoa() {
-    pessoaEmEdicaoId = null;
-    renderizarTabelasPessoasAdmin();
+async function alternarArquivoPessoa(id, arquivar) {
+    await db.ref(`funcionarios/${id}/arquivado`).set(Boolean(arquivar));
 }
 
-async function salvarEdicaoPessoa(id) {
-    const nome = (document.getElementById(`editNome_${id}`)?.value || '').trim();
-    const equipe = document.getElementById(`editEquipe_${id}`)?.value || 'Extensão';
-    const vinculo = document.getElementById(`editVinculo_${id}`)?.value || 'voluntario';
-
-    if (!nome) return;
-    await dbFuncionarios.child(id).update({ nome, equipe, vinculo });
-    pessoaEmEdicaoId = null;
+async function excluirPessoaPermanente(id, nome) {
+    if (!confirm(`Excluir permanentemente "${nome}" do cadastro? Os registros de ponto antigos serão mantidos.`)) return;
+    await db.ref(`funcionarios/${id}`).remove();
 }
 
-async function alternarArquivamentoPessoa(id, arquivar) {
-    await dbFuncionarios.child(id).update({ arquivado: Boolean(arquivar) });
-}
+function renderizarPessoasAdmin() {
+    const tbodyAtivos = document.getElementById("tabelaGerirPessoas");
+    const tbodyArq = document.getElementById("tabelaArquivadosAdmin");
+    const badgeAtivos = document.getElementById("badgeQtdPessoas");
+    const badgeArq = document.getElementById("badgeQtdArquivados");
+    const selManual = document.getElementById("adminNomeFuncionario");
 
-async function excluirPessoa(id, nome) {
-    if (!confirm(`Excluir permanentemente "${nome}" do cadastro?`)) return;
-    await dbFuncionarios.child(id).remove();
-}
+    const todas = Object.entries(estado.funcionarios || {})
+        .map(([id, p]) => ({ id, ...p }))
+        .sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
 
-function renderizarTabelasPessoasAdmin() {
-    const tbodyAtivos = document.getElementById('tabelaGerirPessoas');
-    const tbodyArq = document.getElementById('tabelaArquivadosAdmin');
-    const badgeAtivos = document.getElementById('badgeQtdPessoas');
-    const badgeArq = document.getElementById('badgeQtdArquivados');
+    const ativas = todas.filter((p) => !p.arquivado);
+    const arquivadas = todas.filter((p) => p.arquivado);
 
-    const ativos = listaFuncionarios.filter(f => !f.arquivado);
-    const arquivados = listaFuncionarios.filter(f => f.arquivado);
+    if (badgeAtivos) badgeAtivos.textContent = `${ativas.length} ativos`;
+    if (badgeArq) badgeArq.textContent = `${arquivadas.length} arquivados`;
 
-    if (badgeAtivos) badgeAtivos.textContent = `${ativos.length} ativos`;
-    if (badgeArq) badgeArq.textContent = `${arquivados.length} arquivados`;
+    if (selManual) {
+        const atual = selManual.value;
+        selManual.innerHTML = ativas
+            .map((p) => `<option value="${escaparHTML(p.nome)}">${escaparHTML(p.nome)}</option>`)
+            .join("");
+        if ([...selManual.options].some((o) => o.value === atual)) {
+            selManual.value = atual;
+        }
+    }
 
     if (tbodyAtivos) {
-        if (!ativos.length) {
+        if (ativas.length === 0) {
             tbodyAtivos.innerHTML = '<tr><td colspan="4" class="vazio">Nenhum integrante ativo.</td></tr>';
         } else {
-            tbodyAtivos.innerHTML = ativos.map(p => {
-                if (pessoaEmEdicaoId === p.id) {
-                    const optsEq = listaCategorias.map(c =>
-                        `<option value="${escaparHTML(c)}" ${c === p.equipe ? 'selected' : ''}>${escaparHTML(c)}</option>`
-                    ).join('');
+            tbodyAtivos.innerHTML = ativas
+                .map((p) => {
+                    const opcoesEq = estado.categorias.some((c) => normalizarTexto(c) === normalizarTexto(p.equipe))
+                        ? estado.categorias
+                        : [...estado.categorias, p.equipe].filter(Boolean);
+
                     return `
                         <tr>
-                            <td style="text-align:left;"><input type="text" id="editNome_${p.id}" class="input-nome-inline" value="${escaparHTML(p.nome)}"></td>
-                            <td><select id="editEquipe_${p.id}">${optsEq}</select></td>
+                            <td style="text-align: left;">
+                                <input
+                                    type="text"
+                                    class="input-nome-inline"
+                                    value="${escaparHTML(p.nome)}"
+                                    onchange="atualizarCampoPessoa('${p.id}', 'nome', this.value.trim())"
+                                >
+                            </td>
                             <td>
-                                <select id="editVinculo_${p.id}">
-                                    <option value="voluntario" ${p.vinculo === 'voluntario' ? 'selected' : ''}>Voluntário</option>
-                                    <option value="bolsista" ${p.vinculo === 'bolsista' ? 'selected' : ''}>Bolsista</option>
+                                <select onchange="atualizarCampoPessoa('${p.id}', 'equipe', this.value)">
+                                    ${opcoesEq
+                                        .map(
+                                            (c) =>
+                                                `<option value="${escaparHTML(c)}" ${normalizarTexto(p.equipe) === normalizarTexto(c) ? "selected" : ""}>${escaparHTML(c)}</option>`
+                                        )
+                                        .join("")}
                                 </select>
                             </td>
-                            <td style="display:flex;gap:6px;justify-content:center;">
-                                <button type="button" class="btn-edit" onclick="salvarEdicaoPessoa('${p.id}')">Salvar</button>
-                                <button type="button" class="btn-del" onclick="cancelarEdicaoPessoa()">Cancelar</button>
+                            <td>
+                                <select onchange="atualizarCampoPessoa('${p.id}', 'vinculo', this.value)">
+                                    <option value="voluntario" ${p.vinculo !== "bolsista" ? "selected" : ""}>Voluntário (6h/sem)</option>
+                                    <option value="bolsista" ${p.vinculo === "bolsista" ? "selected" : ""}>Bolsista (12h/sem)</option>
+                                </select>
+                            </td>
+                            <td>
+                                <button type="button" class="btn-archive" onclick="alternarArquivoPessoa('${p.id}', true)">Arquivar</button>
+                                <button type="button" class="btn-del" onclick="excluirPessoaPermanente('${p.id}', '${escaparHTML(p.nome).replace(/'/g, "\\'")}')">Excluir</button>
                             </td>
                         </tr>
                     `;
-                }
-
-                return `
-                    <tr>
-                        <td style="text-align:left;"><strong>${escaparHTML(p.nome)}</strong></td>
-                        <td>${escaparHTML(p.equipe)}</td>
-                        <td>${p.vinculo === 'bolsista' ? '★ Bolsista' : 'Voluntário'}</td>
-                        <td style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
-                            <button type="button" class="btn-edit" onclick="iniciarEdicaoPessoa('${p.id}')">Editar</button>
-                            <button type="button" class="btn-archive" onclick="alternarArquivamentoPessoa('${p.id}', true)">Arquivar</button>
-                            <button type="button" class="btn-del" onclick="excluirPessoa('${p.id}', '${escaparHTML(p.nome)}')">Excluir</button>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+                })
+                .join("");
         }
     }
 
     if (tbodyArq) {
-        if (!arquivados.length) {
+        if (arquivadas.length === 0) {
             tbodyArq.innerHTML = '<tr><td colspan="4" class="vazio">Nenhum integrante arquivado.</td></tr>';
         } else {
-            tbodyArq.innerHTML = arquivados.map(p => `
-                <tr>
-                    <td style="text-align:left;">${escaparHTML(p.nome)} <span class="badge-arquivado">Arquivado</span></td>
-                    <td>${escaparHTML(p.equipe)}</td>
-                    <td>${p.vinculo === 'bolsista' ? '★ Bolsista' : 'Voluntário'}</td>
-                    <td style="display:flex;gap:6px;justify-content:center;">
-                        <button type="button" class="btn-reativar" onclick="alternarArquivamentoPessoa('${p.id}', false)">Reativar</button>
-                        <button type="button" class="btn-del" onclick="excluirPessoa('${p.id}', '${escaparHTML(p.nome)}')">Excluir</button>
-                    </td>
-                </tr>
-            `).join('');
+            tbodyArq.innerHTML = arquivadas
+                .map(
+                    (p) => `
+                    <tr>
+                        <td style="text-align: left;">
+                            <strong>${escaparHTML(p.nome)}</strong>
+                            <span class="badge-arquivado">Arquivado</span>
+                        </td>
+                        <td>${escaparHTML(p.equipe || "-")}</td>
+                        <td>${p.vinculo === "bolsista" ? "Bolsista" : "Voluntário"}</td>
+                        <td>
+                            <button type="button" class="btn-reativar" onclick="alternarArquivoPessoa('${p.id}', false)">Reativar</button>
+                            <button type="button" class="btn-del" onclick="excluirPessoaPermanente('${p.id}', '${escaparHTML(p.nome).replace(/'/g, "\\'")}')">Excluir</button>
+                        </td>
+                    </tr>
+                `
+                )
+                .join("");
         }
     }
 }
 
-function atualizarSelectsFuncionariosAdmin() {
-    const sel = document.getElementById('adminNomeFuncionario');
-    if (!sel) return;
-    const ativos = listaFuncionarios.filter(f => !f.arquivado);
-    sel.innerHTML = ativos
-        .map(p => `<option value="${escaparHTML(p.nome)}">${escaparHTML(p.nome)} (${escaparHTML(p.equipe)})</option>`)
-        .join('');
-}
-
+// ==========================================
+// 6. REGISTROS DE PONTO E EXPORTAÇÃO EXCEL
+// ==========================================
 async function adicionarRegistroManual() {
-    const nome = document.getElementById('adminNomeFuncionario')?.value || '';
-    const iso = document.getElementById('adminData')?.value || '';
-    const ent = document.getElementById('adminEntrada')?.value || '';
-    const sai = document.getElementById('adminSaida')?.value || '';
+    const nome = (document.getElementById("adminNomeFuncionario")?.value || "").replace(/\s+/g, " ").trim();
+    const dataISO = normalizarDataISO(document.getElementById("adminData")?.value || "");
+    const entrada = (document.getElementById("adminEntrada")?.value || "").trim();
+    const saida = (document.getElementById("adminSaida")?.value || "").trim();
 
-    if (!nome || !iso || !ent) {
-        alert('Selecione o integrante, a data e o horário de entrada.');
+    if (!nome || !dataISO || !entrada) {
+        alert("Preencha integrante, data e horário de entrada.");
         return;
     }
 
-    const entradaFmt = ent.length === 5 ? `${ent}:00` : ent;
-    const saidaFmt = sai ? (sai.length === 5 ? `${sai}:00` : sai) : '';
-    const minutos = saidaFmt ? calcularMinutos(entradaFmt, saidaFmt) : 0;
-
-    await dbRegistros.push({
+    await db.ref("registros").push({
         nome,
-        iso,
-        data: formatarDataBR(iso),
-        entrada: entradaFmt,
-        saida: saidaFmt,
-        minutos
+        equipe: obterEquipeDaPessoaPorNome(nome),
+        data: formatarDataComDiaSemanaBR(dataISO),
+        entrada: entrada.length === 5 ? `${entrada}:00` : entrada,
+        saida: saida ? (saida.length === 5 ? `${saida}:00` : saida) : ""
     });
 
-    document.getElementById('adminEntrada').value = '';
-    document.getElementById('adminSaida').value = '';
+    document.getElementById("adminEntrada").value = "";
+    document.getElementById("adminSaida").value = "";
 }
 
-async function excluirRegistro(id) {
-    if (!confirm('Deseja excluir este registro de ponto?')) return;
-    await dbRegistros.child(id).remove();
+async function editarRegistroAdmin(id) {
+    const reg = estado.registros[id];
+    if (!reg) return;
+
+    const novaEntrada = prompt(`Editar horário de ENTRADA de ${reg.nome} (${formatarDataBR(reg.data)}):`, reg.entrada || "");
+    if (novaEntrada === null) return;
+
+    const novaSaida = prompt(`Editar horário de SAÍDA de ${reg.nome} (deixe vazio se em aberto):`, reg.saida || "");
+    if (novaSaida === null) return;
+
+    await db.ref(`registros/${id}`).update({
+        entrada: novaEntrada.trim(),
+        saida: novaSaida.trim()
+    });
+}
+
+async function excluirRegistroAdmin(id) {
+    if (!confirm("Excluir este registro de ponto?")) return;
+    await db.ref(`registros/${id}`).remove();
 }
 
 function atualizarTabelaAdmin() {
-    const tbody = document.getElementById('tabelaAdmin');
-    const badge = document.getElementById('badgeQtdRegistros');
-    if (badge) badge.textContent = `${listaRegistros.length} registros`;
+    const tbody = document.getElementById("tabelaAdmin");
+    const badge = document.getElementById("badgeQtdRegistros");
+    const termo = normalizarTexto(document.getElementById("buscaNomeAdmin")?.value || "");
+
+    const todos = Object.entries(estado.registros || {})
+        .map(([id, r]) => ({ id, ...r }))
+        .sort((a, b) => {
+            const cmp = normalizarDataISO(b.data).localeCompare(normalizarDataISO(a.data));
+            if (cmp !== 0) return cmp;
+            const segA = horaParaSegundos(a.entrada) ?? -1;
+            const segB = horaParaSegundos(b.entrada) ?? -1;
+            return segB - segA;
+        });
+
+    if (badge) badge.textContent = `${todos.length} registros`;
     if (!tbody) return;
 
-    const busca = normalizarTexto(document.getElementById('buscaNomeAdmin')?.value || '');
-    const filtrados = busca
-        ? listaRegistros.filter(r => normalizarTexto(r.nome).includes(busca))
-        : listaRegistros;
+    const filtrados = todos.filter((r) => !termo || normalizarTexto(r.nome).includes(termo));
 
-    if (!filtrados.length) {
+    if (filtrados.length === 0) {
         tbody.innerHTML = '<tr><td colspan="5" class="vazio">Nenhum registro encontrado.</td></tr>';
         return;
     }
 
-    tbody.innerHTML = filtrados.slice(0, 200).map(r => `
-        <tr>
-            <td style="text-align:left;padding-left:16px;"><strong>${escaparHTML(r.nome)}</strong></td>
-            <td>${formatarDataBR(r.iso)}</td>
-            <td class="hora">${escaparHTML(r.entrada || '--:--')}</td>
-            <td class="hora">${r.saida ? escaparHTML(r.saida) : 'Em aberto'}</td>
-            <td><button type="button" class="btn-del" onclick="excluirRegistro('${escaparHTML(r.id)}')">Excluir</button></td>
-        </tr>
-    `).join('');
+    tbody.innerHTML = filtrados
+        .slice(0, 150)
+        .map(
+            (r) => `
+            <tr>
+                <td style="text-align: left; padding-left: 16px;"><strong>${escaparHTML((r.nome || "").trim())}</strong></td>
+                <td>${formatarDataBR(r.data)}</td>
+                <td class="hora">${escaparHTML(r.entrada || "--:--")}</td>
+                <td class="hora">${r.saida ? escaparHTML(r.saida) : '<span class="cor-pesquisa">Em aberto</span>'}</td>
+                <td>
+                    <button type="button" class="btn-edit" onclick="editarRegistroAdmin('${r.id}')">Editar</button>
+                    <button type="button" class="btn-del" onclick="excluirRegistroAdmin('${r.id}')">Excluir</button>
+                </td>
+            </tr>
+        `
+        )
+        .join("");
 }
 
-async function limparHistorico() {
-    if (!confirm('Isso fará o download de um backup JSON e apagará TODOS os registros de ponto. Continuar?')) return;
-
-    const blob = new Blob([JSON.stringify(snapshotBrutoRegistros || {}, null, 2)], { type: 'application/json' });
-    if (typeof saveAs === 'function') {
-        saveAs(blob, `backup-holoc-ponto-${obterDataHoraFortaleza().iso}.json`);
-    }
-
-    await dbRegistros.remove();
-}
-
-/* ==========================================
-   EXPORTAÇÃO EXCEL (.XLSX)
-   ========================================== */
 async function exportarExcelFormatado() {
-    if (typeof ExcelJS === 'undefined') {
-        alert('Biblioteca ExcelJS ainda carregando. Tente novamente em alguns segundos.');
+    if (typeof ExcelJS === "undefined" || typeof saveAs === "undefined") {
+        alert("Bibliotecas de exportação Excel ainda carregando. Tente novamente em instantes.");
         return;
     }
 
-    const periodoId = document.getElementById('selectPeriodoExcel')?.value || 'todos';
-    const regs = obterRegistrosFiltradosPorPeriodo(periodoId);
-    const periodoObj = listaPeriodos.find(p => p.id === periodoId);
-    const nomePeriodo = periodoObj ? periodoObj.nome : 'Geral';
+    const sel = document.getElementById("selectPeriodoExcel");
+    const periodoId = sel ? sel.value : "todos";
+    let filtroPeriodo = null;
+
+    if (periodoId !== "todos") {
+        const periodos = obterListaPeriodosOrdenada();
+        const idx = periodos.findIndex((p) => p.id === periodoId);
+        if (idx !== -1) {
+            filtroPeriodo = {
+                nome: periodos[idx].nome,
+                dataInicio: periodos[idx].dataInicio,
+                dataFimExclusiva: idx > 0 ? periodos[idx - 1].dataInicio : null
+            };
+        }
+    }
+
+    const regs = Object.values(estado.registros || {})
+        .filter((r) => registroPertenceAoPeriodo(r, filtroPeriodo))
+        .sort((a, b) => {
+            const cmp = normalizarDataISO(a.data).localeCompare(normalizarDataISO(b.data));
+            if (cmp !== 0) return cmp;
+            const segA = horaParaSegundos(a.entrada) ?? -1;
+            const segB = horaParaSegundos(b.entrada) ?? -1;
+            return segA - segB;
+        });
 
     const wb = new ExcelJS.Workbook();
-    const wsResumo = wb.addWorksheet('Resumo de Horas');
-    const wsDetalhe = wb.addWorksheet('Registros Detalhados');
+    wb.creator = "HOLOC UFMA";
 
+    const wsResumo = wb.addWorksheet("Resumo por Integrante");
     wsResumo.columns = [
-        { header: 'Integrante', key: 'nome', width: 34 },
-        { header: 'Equipe', key: 'equipe', width: 18 },
-        { header: 'Vínculo', key: 'vinculo', width: 15 },
-        { header: 'Total Acumulado', key: 'horas', width: 18 },
-        { header: 'Minutos Totais', key: 'minutos', width: 16 }
+        { header: "Integrante", key: "nome", width: 34 },
+        { header: "Equipe", key: "equipe", width: 22 },
+        { header: "Vínculo", key: "vinculo", width: 16 },
+        { header: "Total de Horas", key: "horas", width: 18 },
+        { header: "Registros", key: "qtd", width: 14 }
     ];
 
-    const mapaMin = {};
-    regs.forEach(r => {
-        if (!r.saida) return;
-        const k = normalizarTexto(r.nome);
-        mapaMin[k] = (mapaMin[k] || 0) + (r.minutos || 0);
+    wsResumo.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+    wsResumo.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0D9488" } };
+
+    const mapaPessoas = {};
+    Object.values(estado.funcionarios || {}).forEach((p) => {
+        if (p.nome) mapaPessoas[normalizarChaveNome(p.nome)] = p;
     });
 
-    listaFuncionarios.filter(f => !f.arquivado).forEach(f => {
-        const min = mapaMin[normalizarTexto(f.nome)] || 0;
-        wsResumo.addRow({
-            nome: f.nome,
-            equipe: f.equipe,
-            vinculo: f.vinculo === 'bolsista' ? 'Bolsista' : 'Voluntário',
-            horas: formatarMinutosHoras(min),
-            minutos: min
+    const agrupado = {};
+    regs.forEach((r) => {
+        const chave = normalizarChaveNome(r.nome);
+        const p = mapaPessoas[chave];
+        const nomeExibicao = p ? p.nome : (r.nome || "").trim();
+        if (!agrupado[chave]) {
+            agrupado[chave] = { nome: nomeExibicao, seg: 0, qtd: 0, pessoa: p || {}, equipeReg: r.equipe || "-" };
+        }
+        agrupado[chave].seg += calcularSegundosRegistro(r);
+        agrupado[chave].qtd += 1;
+    });
+
+    Object.values(agrupado)
+        .sort((a, b) => b.seg - a.seg)
+        .forEach((info) => {
+            wsResumo.addRow({
+                nome: info.nome,
+                equipe: info.pessoa.equipe || info.equipeReg || "-",
+                vinculo: info.pessoa.vinculo === "bolsista" ? "Bolsista" : "Voluntário",
+                horas: formatarDuracaoCompacta(info.seg),
+                qtd: info.qtd
+            });
         });
-    });
 
-    wsDetalhe.columns = [
-        { header: 'Data', key: 'data', width: 14 },
-        { header: 'Integrante', key: 'nome', width: 34 },
-        { header: 'Entrada', key: 'entrada', width: 14 },
-        { header: 'Saída', key: 'saida', width: 14 },
-        { header: 'Duração', key: 'duracao', width: 14 }
+    const wsDet = wb.addWorksheet("Registros Detalhados");
+    wsDet.columns = [
+        { header: "Data", key: "data", width: 14 },
+        { header: "Integrante", key: "nome", width: 34 },
+        { header: "Equipe", key: "equipe", width: 22 },
+        { header: "Entrada", key: "entrada", width: 14 },
+        { header: "Saída", key: "saida", width: 14 },
+        { header: "Duração", key: "duracao", width: 16 },
+        { header: "Observação", key: "obs", width: 22 }
     ];
 
-    regs.forEach(r => {
-        wsDetalhe.addRow({
-            data: formatarDataBR(r.iso),
-            nome: r.nome,
-            entrada: r.entrada || '',
-            saida: r.saida || 'Em aberto',
-            duracao: r.saida ? formatarMinutosHoras(r.minutos) : '-'
+    wsDet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+    wsDet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E293B" } };
+
+    regs.forEach((r) => {
+        wsDet.addRow({
+            data: formatarDataBR(r.data),
+            nome: (r.nome || "").trim(),
+            equipe: r.equipe || obterEquipeDaPessoaPorNome(r.nome),
+            entrada: r.entrada || "",
+            saida: r.saida || "Em aberto",
+            duracao: formatarDuracaoCompacta(calcularSegundosRegistro(r)),
+            obs: r.autoSaida ? "Saída sem entrada" : "Normal"
         });
     });
 
     const buffer = await wb.xlsx.writeBuffer();
-    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    saveAs(blob, `HOLOC-Ponto-${nomePeriodo.replace(/\s+/g, '_')}.xlsx`);
+    const sufixo = filtroPeriodo ? filtroPeriodo.nome.replace(/[^a-zA-Z0-9_-]/g, "_") : "Geral";
+    saveAs(new Blob([buffer]), `HOLOC_Ponto_${sufixo}_${obterDataHojeISO()}.xlsx`);
 }
 
-/* ==========================================
-   CONFIGURAÇÕES DE SEGURANÇA E GPS
-   ========================================== */
-function atualizarCamposConfigAdmin() {
-    const senhaEl = document.getElementById('novaSenhaPontoAdmin');
-    const dicaEl = document.getElementById('novaDicaSenhaAdmin');
-    const minEl = document.getElementById('selectMinutosEsquecimento');
-    const raioEl = document.getElementById('inputRaioMetrosAdmin');
-    const badgeRaio = document.getElementById('badgeRaioAdmin');
-    const badgeTempo = document.getElementById('badgeTempoEsquecimentoAdmin');
+async function limparHistorico() {
+    const dadosBackup = JSON.stringify(estado.registros || {}, null, 2);
+    const blob = new Blob([dadosBackup], { type: "application/json" });
+    saveAs(blob, `Backup_HOLOC_Registros_${obterDataHojeISO()}.json`);
 
-    if (senhaEl) senhaEl.value = configuracoes.senhaPonto || '';
-    if (dicaEl) dicaEl.value = configuracoes.dicaSenha || '';
-    if (minEl) minEl.value = String(configuracoes.minutosEsquecimento || 30);
-    if (raioEl) raioEl.value = String(configuracoes.raioMetros || 800);
-    if (badgeRaio) badgeRaio.textContent = `Raio: ${configuracoes.raioMetros || 800}m`;
-    if (badgeTempo) badgeTempo.textContent = `Esquecimento: ${configuracoes.minutosEsquecimento || 30} min`;
-}
-
-async function salvarNovasSenhas() {
-    const senhaPonto = (document.getElementById('novaSenhaPontoAdmin')?.value || '').trim();
-    const dicaSenha = (document.getElementById('novaDicaSenhaAdmin')?.value || '').trim();
-    const minutosEsquecimento = Number(document.getElementById('selectMinutosEsquecimento')?.value) || 30;
-    const raioMetros = Number(document.getElementById('inputRaioMetrosAdmin')?.value) || 800;
-
-    if (!senhaPonto) {
-        alert('A senha do ponto não pode ficar vazia.');
+    if (!confirm("O backup JSON foi baixado. Deseja realmente ZERAR todos os registros de ponto do banco de dados?")) {
         return;
     }
 
-    await dbConfig.update({
+    await db.ref("registros").remove();
+    alert("Registros zerados com sucesso.");
+}
+
+// ==========================================
+// 7. CONFIGURAÇÕES, GPS E STORAGE FIREBASE
+// ==========================================
+function atualizarCamposConfigAdmin() {
+    const inputSenha = document.getElementById("novaSenhaPontoAdmin");
+    const inputDica = document.getElementById("novaDicaSenhaAdmin");
+    const selMin = document.getElementById("selectMinutosEsquecimento");
+    const inputRaio = document.getElementById("inputRaioMetrosAdmin");
+    const badgeRaio = document.getElementById("badgeRaioAdmin");
+    const badgeTempo = document.getElementById("badgeTempoEsquecimentoAdmin");
+    const campoPublicoSenha = document.getElementById("senhaPonto");
+
+    if (inputSenha) inputSenha.value = estado.config.senhaPonto || "";
+    if (inputDica) inputDica.value = estado.config.dicaSenha || "";
+    if (selMin) selMin.value = String(estado.config.minutosEsquecimento || 30);
+    if (inputRaio) inputRaio.value = String(estado.config.raioMetros || 800);
+    if (badgeRaio) badgeRaio.textContent = `Raio: ${estado.config.raioMetros || 800}m`;
+    if (badgeTempo) badgeTempo.textContent = `Esquecimento: ${estado.config.minutosEsquecimento || 30} min`;
+    if (campoPublicoSenha && estado.config.dicaSenha) {
+        campoPublicoSenha.placeholder = estado.config.dicaSenha;
+    }
+}
+
+async function salvarNovasSenhas() {
+    const senhaPonto = (document.getElementById("novaSenhaPontoAdmin")?.value || "").trim();
+    const dicaSenha = (document.getElementById("novaDicaSenhaAdmin")?.value || "").trim();
+    const minutosEsquecimento = Number(document.getElementById("selectMinutosEsquecimento")?.value || 30);
+    const raioMetros = Number(document.getElementById("inputRaioMetrosAdmin")?.value || 800);
+
+    if (!senhaPonto) {
+        alert("A senha do ponto não pode ficar em branco.");
+        return;
+    }
+
+    await db.ref("configuracoes").update({
         senhaPonto,
-        dicaSenha: dicaSenha || 'A MESMA SENHA DOS COMPUTADORES',
+        dicaSenha,
         minutosEsquecimento,
         raioMetros
     });
 
-    alert('Configurações salvas com sucesso!');
+    alert("Configurações atualizadas com sucesso!");
 }
 
-async function testarLocalizacaoAdmin() {
-    const resEl = document.getElementById('resultadoTesteGPS');
+function testarLocalizacaoAdmin() {
+    const resEl = document.getElementById("resultadoTesteGPS");
     if (!resEl) return;
 
-    resEl.style.display = 'block';
-    resEl.className = 'resultado-teste-gps';
-    resEl.textContent = 'Obtendo coordenadas GPS...';
+    if (!navigator.geolocation) {
+        resEl.className = "resultado-teste-gps fora";
+        resEl.textContent = "Geolocalização não suportada neste navegador.";
+        resEl.style.display = "block";
+        return;
+    }
 
+    resEl.className = "resultado-teste-gps dentro";
+    resEl.textContent = "Obtendo coordenadas GPS atuais...";
+    resEl.style.display = "block";
+
+    navigator.geolocation.getCurrentPosition(
+        (pos) => {
+            const dist = Math.round(
+                calcularDistanciaMetros(
+                    pos.coords.latitude,
+                    pos.coords.longitude,
+                    HOLOC_COORDS.lat,
+                    HOLOC_COORDS.lng
+                )
+            );
+            const raio = Number(estado.config.raioMetros) || 800;
+            const dentro = dist <= raio;
+
+            resEl.className = `resultado-teste-gps ${dentro ? "dentro" : "fora"}`;
+            resEl.textContent = dentro
+                ? `Dentro da área permitida! Distância até o HOLOC: ${dist}m (limite: ${raio}m).`
+                : `Fora da área permitida! Distância até o HOLOC: ${dist}m (limite: ${raio}m).`;
+        },
+        () => {
+            resEl.className = "resultado-teste-gps fora";
+            resEl.textContent = "Não foi possível obter sua posição GPS.";
+        },
+        { enableHighAccuracy: true, timeout: 12000 }
+    );
+}
+
+function formatarBytes(bytes) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
+    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+async function lerTamanhoNoFirebase(caminho) {
     try {
-        const coords = await obterPosicaoGPS();
-        const dist = calcularDistanciaMetros(
-            coords.latitude,
-            coords.longitude,
-            configuracoes.latBase,
-            configuracoes.lngBase
-        );
-        const dentro = dist <= configuracoes.raioMetros;
-        resEl.classList.add(dentro ? 'dentro' : 'fora');
-        resEl.textContent = `Distância até o HOLOC: ${Math.round(dist)}m (Limite: ${configuracoes.raioMetros}m) — ${dentro ? 'Dentro da área permitida' : 'Fora do raio permitido'}.`;
-    } catch (e) {
-        resEl.classList.add('fora');
-        resEl.textContent = 'Não foi possível capturar o GPS neste dispositivo.';
+        const snap = await db.ref(caminho).once("value");
+        const val = snap.val();
+        if (!val) return 0;
+        return new TextEncoder().encode(JSON.stringify(val)).length;
+    } catch (_) {
+        return 0;
     }
 }
 
-/* ==========================================
-   INICIALIZAÇÃO
-   ========================================== */
-window.addEventListener('DOMContentLoaded', () => {
-    iniciarListenersFirebase();
+async function atualizarMonitorArmazenamentoFirebase() {
+    const resumoEl = document.getElementById("resumoStorageTotal");
+    const segPonto = document.getElementById("segStoragePonto");
+    const segIA = document.getElementById("segStorageIA");
+    const segLivre = document.getElementById("segStorageLivre");
+    const legPonto = document.getElementById("legendaStoragePonto");
+    const legIA = document.getElementById("legendaStorageIA");
+    const legLivre = document.getElementById("legendaStorageLivre");
 
-    auth.onAuthStateChanged(user => {
-        if (user) {
-            const emailEl = document.getElementById('emailAdminLogado');
-            if (emailEl) emailEl.textContent = user.email || 'Administrador';
+    if (resumoEl) resumoEl.textContent = "Calculando...";
+
+    try {
+        const nosPonto = ["funcionarios", "categorias", "periodos", "configuracoes", "registros", "eventos"];
+        const nosIA = ["ia_holoc", "ia_holoc_secreto"];
+
+        const [tamanhosPonto, tamanhosIA] = await Promise.all([
+            Promise.all(nosPonto.map(lerTamanhoNoFirebase)),
+            Promise.all(nosIA.map(lerTamanhoNoFirebase))
+        ]);
+
+        const bytesPonto = tamanhosPonto.reduce((acc, b) => acc + b, 0);
+        const bytesIA = tamanhosIA.reduce((acc, b) => acc + b, 0);
+
+        const limiteSpark = 1024 * 1024 * 1024; // 1 GB
+        const totalUsado = bytesPonto + bytesIA;
+        const livre = Math.max(0, limiteSpark - totalUsado);
+
+        const pctPonto = (bytesPonto / limiteSpark) * 100;
+        const pctIA = (bytesIA / limiteSpark) * 100;
+        const pctLivre = Math.max(0, 100 - pctPonto - pctIA);
+
+        if (resumoEl) {
+            resumoEl.textContent = `${formatarBytes(totalUsado)} / 1,00 GB (${(pctPonto + pctIA).toFixed(3)}%)`;
         }
-    });
-});
+        if (segPonto) segPonto.style.width = `${Math.max(pctPonto, bytesPonto > 0 ? 0.6 : 0)}%`;
+        if (segIA) segIA.style.width = `${Math.max(pctIA, bytesIA > 0 ? 0.6 : 0)}%`;
+        if (segLivre) segLivre.style.width = `${pctLivre}%`;
+
+        if (legPonto) legPonto.textContent = `Sistema de Ponto: ${formatarBytes(bytesPonto)} (${pctPonto.toFixed(3)}%)`;
+        if (legIA) legIA.textContent = `IA do HOLOC: ${formatarBytes(bytesIA)} (${pctIA.toFixed(3)}%)`;
+        if (legLivre) legLivre.textContent = `Disponível: ${formatarBytes(livre)} (${pctLivre.toFixed(2)}%)`;
+    } catch (err) {
+        if (resumoEl) resumoEl.textContent = "Indisponível";
+    }
+}

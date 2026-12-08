@@ -169,6 +169,9 @@
                             placeholder="A MESMA SENHA DOS COMPUTADORES"
                             autocomplete="off"
                         >
+                        <div id="avisoCapsLock" class="aviso-caps-lock" style="display: none;">
+                            Tecla Caps Lock (Fixa) ativada
+                        </div>
                     </div>
 
                     <div class="botoes-ponto-grid">
@@ -714,6 +717,24 @@
             </div>
         </div>
     </div>
+
+    <!-- Botão Flutuante: IA do HOLOC -->
+    <a
+        id="btnFlutuanteIaHoloc"
+        href="https://assistente-virtual-holoc.vercel.app/"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn-flutuante-ia-holoc"
+        title="Abrir Assistente Virtual IA do HOLOC"
+    >
+        <span class="ia-holoc-orb" aria-hidden="true">
+            <svg class="ico-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"></path>
+                <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"></path>
+            </svg>
+        </span>
+        <span class="ia-holoc-texto">IA do HOLOC</span>
+    </a>
 
     <!-- Firebase SDK (Compat) + ExcelJS + FileSaver -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
