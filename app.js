@@ -394,6 +394,13 @@ function formatarMinutosHoras(minutosTotal) {
     return `${String(h).padStart(2, '0')}H${String(m).padStart(2, '0')}M`;
 }
 
+function formatarHorasMinutosMinusculo(minutosTotal) {
+    const min = Math.max(0, Math.round(Number(minutosTotal) || 0));
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return `${String(h).padStart(2, '0')}h${String(m).padStart(2, '0')}`;
+}
+
 function obterClasseEquipe(equipe) {
     const norm = normalizarTexto(equipe);
     if (norm.includes('extensao')) return 'extensao';
@@ -898,7 +905,6 @@ function toggleDropdownNome(forcarEstado) {
     trigger.classList.toggle('aberto', abrir);
     trigger.setAttribute('aria-expanded', String(abrir));
 
-    // Sincroniza a animação das colunas laterais: sobem ao abrir a bandeja e descem ao fechar
     if (gridPrincipal) {
         gridPrincipal.classList.toggle('bandeja-aberta', abrir);
     }
@@ -1396,6 +1402,11 @@ function fecharAdmin() {
     if (adm) adm.style.display = 'none';
     if (pub) pub.style.display = 'block';
     clearTimeout(timerInatividadeAdmin);
+
+    if (integranteFocoAtual) {
+        integranteFocoAtual = null;
+        atualizarRendimentoIndividual();
+    }
 }
 
 async function sairContaAdmin() {
@@ -1418,13 +1429,27 @@ function reiniciarTimerInatividadeAdmin() {
 
 function toggleSecaoAdmin(idSecao) {
     const sec = document.getElementById(idSecao);
-    if (sec) sec.classList.toggle('fechada');
+    if (!sec) return;
+
+    const ficouFechada = sec.classList.toggle('fechada');
+
+    // Quando minimizar a aba de rendimento individual, volta para a lista de todos
+    if (idSecao === 'secaoRendimentoAdmin' && ficouFechada && integranteFocoAtual) {
+        integranteFocoAtual = null;
+        atualizarRendimentoIndividual();
+    }
 }
 
 function alternarTodasSecoesAdmin(recolher) {
+    const deveFechar = Boolean(recolher);
     document.querySelectorAll('#adminSecoesGrid .admin-secao').forEach(sec => {
-        sec.classList.toggle('fechada', Boolean(recolher));
+        sec.classList.toggle('fechada', deveFechar);
     });
+
+    if (deveFechar && integranteFocoAtual) {
+        integranteFocoAtual = null;
+        atualizarRendimentoIndividual();
+    }
 }
 
 /* ==========================================
@@ -1437,7 +1462,7 @@ function obterSemanasDoMes(mesAno) {
     const ultimoDia = new Date(ano, mes, 0).getDate();
 
     const semanas = [];
-    let semanaAtual = { numero: 1, dias: [] };
+    let semanaAtual = { numero: 1, dias: [], diaInicio: 1, diaFim: 1 };
 
     for (let d = 1; d <= ultimoDia; d++) {
         const dataObj = new Date(ano, mes - 1, d);
@@ -1446,9 +1471,10 @@ function obterSemanasDoMes(mesAno) {
 
         if (diaSemana === 0 && semanaAtual.dias.length > 0) {
             semanas.push(semanaAtual);
-            semanaAtual = { numero: semanas.length + 1, dias: [] };
+            semanaAtual = { numero: semanas.length + 1, dias: [], diaInicio: d, diaFim: d };
         }
         semanaAtual.dias.push(iso);
+        semanaAtual.diaFim = d;
     }
 
     if (semanaAtual.dias.length > 0) {
@@ -1486,6 +1512,7 @@ function calcularMetricasMensaisIntegrante(pessoa, mesAno) {
     const totalMinutos = regsMes.reduce((acc, r) => acc + (r.minutos || 0), 0);
     const diasComPresenca = Object.keys(minutosPorDia).length;
     const diasValidos = Object.values(minutosPorDia).filter(m => m >= MINUTOS_DIA_VALIDO).length;
+    const diasParciais = Math.max(0, diasComPresenca - diasValidos);
 
     const semanas = obterSemanasDoMes(mesAno).map(sem => {
         let minSemana = 0;
@@ -1512,8 +1539,10 @@ function calcularMetricasMensaisIntegrante(pessoa, mesAno) {
 
     return {
         totalMinutos,
+        totalBatidasConcluidas: regsMes.length,
         diasComPresenca,
         diasValidos,
+        diasParciais,
         minutosPorDia,
         minutosManha,
         minutosTarde,
@@ -1537,11 +1566,6 @@ function atualizarRendimentoIndividual() {
     const mesSelecionado = mesInput?.value || obterDataHoraFortaleza().mesAno;
     if (mesInput && !mesInput.value) mesInput.value = mesSelecionado;
 
-    if (badgeMes) {
-        const [a, m] = mesSelecionado.split('-');
-        badgeMes.textContent = `${m}/${a}`;
-    }
-
     const ativos = listaFuncionarios.filter(f => !f.arquivado);
     if (badgeAtivos) badgeAtivos.textContent = `${ativos.length} ativos`;
 
@@ -1549,12 +1573,22 @@ function atualizarRendimentoIndividual() {
     if (integranteFocoAtual) {
         const pessoa = ativos.find(f => f.id === integranteFocoAtual) || listaFuncionarios.find(f => f.id === integranteFocoAtual);
         if (pessoa) {
+            const mesAlvo = mesFocoAtual || mesSelecionado;
+            if (badgeMes) {
+                const [a, m] = mesAlvo.split('-');
+                badgeMes.textContent = `${m}/${a}`;
+            }
             if (barraFiltros) barraFiltros.style.display = 'none';
             if (resumoEl) resumoEl.style.display = 'none';
-            renderizarFocoIntegrante(container, pessoa, mesFocoAtual || mesSelecionado);
+            renderizarFocoIntegrante(container, pessoa, mesAlvo);
             return;
         }
         integranteFocoAtual = null;
+    }
+
+    if (badgeMes) {
+        const [a, m] = mesSelecionado.split('-');
+        badgeMes.textContent = `${m}/${a}`;
     }
 
     if (barraFiltros) barraFiltros.style.display = 'grid';
@@ -1678,10 +1712,11 @@ function renderizarFocoIntegrante(container, pessoa, mesAno) {
     const m = calcularMetricasMensaisIntegrante(pessoa, mesAno);
     const [anoStr, mesStr] = mesAno.split('-');
     const hojeISO = obterDataHoraFortaleza().iso;
+    const metaHorasSem = Math.floor(m.meta.minutos / 60);
 
     const totalTurno = m.minutosManha + m.minutosTarde;
-    const pctManha = totalTurno > 0 ? Math.round((m.minutosManha / totalTurno) * 100) : 50;
-    const pctTarde = 100 - pctManha;
+    const pctManha = totalTurno > 0 ? Math.round((m.minutosManha / totalTurno) * 100) : 0;
+    const pctTarde = totalTurno > 0 ? (100 - pctManha) : 0;
 
     // Calendário do mês
     const primeiroDiaSemana = new Date(Number(anoStr), Number(mesStr) - 1, 1).getDay();
@@ -1692,65 +1727,91 @@ function renderizarFocoIntegrante(container, pessoa, mesAno) {
         const minDia = m.minutosPorDia[iso] || 0;
         const cls = minDia >= MINUTOS_DIA_VALIDO ? 'valido' : (minDia > 0 ? 'curto' : '');
         const clsHoje = iso === hojeISO ? 'hoje' : '';
-        celulasCal += `<div class="celula-dia-cal ${cls} ${clsHoje}" title="${formatarDataBR(iso)}: ${formatarMinutosHoras(minDia)}">${d}</div>`;
+        celulasCal += `<div class="celula-dia-cal ${cls} ${clsHoje}" title="${formatarDataBR(iso)}: ${formatarHorasMinutosMinusculo(minDia)}">${d}</div>`;
     }
 
-    // Barras semanais
-    const maxMinSem = Math.max(m.meta.minutos, ...m.semanas.map(s => s.minutos), 1);
+    // Barras semanais com linha da meta
+    const maxMinSem = Math.max(m.meta.minutos * 1.25, ...m.semanas.map(s => s.minutos), 60);
+    const pctLinhaMeta = Math.min(90, Math.max(18, Math.round((m.meta.minutos / maxMinSem) * 100)));
+
     const barrasHtml = m.semanas.map(s => {
-        const hPct = Math.round((s.minutos / maxMinSem) * 100);
-        const cor = s.cumpriu ? '#10b981' : '#f59e0b';
+        const hPct = s.minutos > 0 ? Math.min(100, Math.max(6, Math.round((s.minutos / maxMinSem) * 100))) : 3;
+        const cor = s.cumpriu ? '#2dd4bf' : '#f59e0b';
         return `
             <div class="coluna-barra-item">
-                <span class="barra-valor-topo">${Math.floor(s.minutos / 60)}h</span>
-                <div class="barra-trilho" style="height: 75px;">
-                    <div class="barra-preenchimento" style="height: ${hPct}%; background: ${cor};"></div>
+                <span class="barra-valor-topo">${formatarHorasMinutosMinusculo(s.minutos)}</span>
+                <div class="barra-trilho">
+                    <div class="barra-preenchimento" data-altura="${hPct}%" style="height: 0%; background: ${cor};"></div>
                 </div>
             </div>
         `;
     }).join('');
 
-    const eixoXHtml = m.semanas.map(s => `<span>Sem ${s.numero}</span>`).join('');
+    const eixoXHtml = m.semanas.map(s =>
+        `<span class="${s.cumpriu ? 'sem-destaque' : ''}">Sem ${s.numero}</span>`
+    ).join('');
+
+    const nomeEquipePill = normalizarTexto(pessoa.equipe).startsWith('equipe')
+        ? pessoa.equipe
+        : `Equipe de ${pessoa.equipe}`;
+
+    const labelVinculoPill = pessoa.vinculo === 'bolsista'
+        ? '★ Bolsista (12h ou 4 dias/sem)'
+        : 'Voluntário (6h ou 2 dias/sem)';
 
     container.innerHTML = `
-        <div class="foco-header-bar">
+        <div class="foco-voltar-row animar-entrada-foco animar-delay-1">
+            <button type="button" class="btn-voltar-lista-rendimento" onclick="voltarListaRendimento()">
+                <svg class="ico-svg seta-voltar-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+                <span>Voltar à lista geral</span>
+            </button>
+        </div>
+
+        <div class="foco-header-bar animar-entrada-foco animar-delay-1">
             <div class="foco-pessoa-info">
-                <button type="button" class="btn-voltar-lista-rendimento" onclick="voltarListaRendimento()">← Voltar</button>
                 <span class="foco-pessoa-nome">${escaparHTML(pessoa.nome)}</span>
-                <span class="foco-pill-meta">${escaparHTML(pessoa.equipe)} • ${pessoa.vinculo === 'bolsista' ? '★ Bolsista (12h/sem)' : 'Voluntário (6h/sem)'}</span>
+                <span class="foco-pill-meta">${escaparHTML(nomeEquipePill)}</span>
+                <span class="foco-pill-meta">${labelVinculoPill}</span>
             </div>
             <div class="foco-seletor-mes">
-                <button type="button" class="btn-nav-mes" onclick="navegarMesFoco(-1)">◀</button>
-                <strong>${mesStr}/${anoStr}</strong>
-                <button type="button" class="btn-nav-mes" onclick="navegarMesFoco(1)">▶</button>
+                <button type="button" class="btn-nav-mes" onclick="navegarMesFoco(-1)" title="Mês anterior">‹</button>
+                <span class="foco-mes-badge">${mesStr}/${anoStr}</span>
+                <button type="button" class="btn-nav-mes" onclick="navegarMesFoco(1)" title="Próximo mês">›</button>
             </div>
         </div>
 
-        <div class="foco-kpis-grid">
+        <div class="foco-kpis-grid animar-entrada-foco animar-delay-2">
             <div class="card-foco-kpi">
-                <div class="foco-kpi-label">Acumulado no Mês</div>
-                <div class="foco-kpi-principal">${formatarMinutosHoras(m.totalMinutos)}</div>
-                <div class="foco-kpi-sub">${m.percentualMensal}% da estimativa mensal</div>
+                <div class="foco-kpi-label">Carga Horária no Mês</div>
+                <div class="foco-kpi-principal teal">${formatarHorasMinutosMinusculo(m.totalMinutos)}</div>
+                <div class="foco-kpi-sub">Referência mensal: ${formatarHorasMinutosMinusculo(m.metaMensalEstimadaMin)}</div>
             </div>
             <div class="card-foco-kpi">
-                <div class="foco-kpi-label">Dias Válidos (≥ 3h/dia)</div>
-                <div class="foco-kpi-principal">${m.diasValidos} dias</div>
-                <div class="foco-kpi-sub">${m.diasComPresenca} dia(s) com registro no total</div>
+                <div class="foco-kpi-label">Dias Válidos (≥ 3h)</div>
+                <div class="foco-kpi-principal amber">${m.diasValidos} dia(s)</div>
+                <div class="foco-kpi-sub">${m.diasParciais} dia(s) parcial(is) &lt; 3h</div>
             </div>
             <div class="card-foco-kpi">
-                <div class="foco-kpi-label">Metas Semanais Cumpridas</div>
-                <div class="foco-kpi-principal">${m.semanasCumpridas} / ${m.semanas.length}</div>
-                <div class="foco-kpi-sub">Meta: ${m.meta.label}</div>
+                <div class="foco-kpi-label">Semanas na Meta</div>
+                <div class="foco-kpi-principal white">${m.semanasCumpridas}/${m.semanas.length}</div>
+                <div class="foco-kpi-sub">Meta: ${metaHorasSem}h ou ${m.meta.dias} dias ≥ 3h</div>
             </div>
         </div>
 
-        <div class="foco-graficos-grid">
+        <div class="foco-graficos-grid animar-entrada-foco animar-delay-3">
             <div class="card-grafico-foco">
                 <div class="grafico-titulo-row">
-                    <span>Evolução Semanal</span>
-                    <span>Meta: ${Math.floor(m.meta.minutos / 60)}h/sem</span>
+                    <span>Desempenho por Semana</span>
+                    <span class="grafico-titulo-meta">Meta: ${metaHorasSem}h/sem</span>
                 </div>
-                <div class="grafico-barras-area">${barrasHtml}</div>
+                <div class="grafico-barras-area">
+                    <div class="linha-meta-grafico" style="bottom: ${pctLinhaMeta}%;">
+                        <span>Meta (${metaHorasSem}h)</span>
+                    </div>
+                    ${barrasHtml}
+                </div>
                 <div class="grafico-eixo-x">${eixoXHtml}</div>
             </div>
 
@@ -1761,39 +1822,54 @@ function renderizarFocoIntegrante(container, pessoa, mesAno) {
                 <div class="calendario-dias-semana">
                     <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
                 </div>
-                <div class="calendario-grid-mes" style="margin-top:6px;">${celulasCal}</div>
+                <div class="calendario-grid-mes" style="margin-top:8px;">${celulasCal}</div>
                 <div class="legenda-calendario-foco">
-                    <span><i class="quadrado-legenda" style="background:rgba(16,185,129,0.5);"></i>≥ 3h (Válido)</span>
-                    <span><i class="quadrado-legenda" style="background:rgba(245,158,11,0.5);"></i>&lt; 3h</span>
+                    <span><i class="quadrado-legenda" style="background:rgba(20,184,166,0.35);border:1px solid #2dd4bf;"></i>Dia válido (≥ 3h)</span>
+                    <span><i class="quadrado-legenda" style="background:rgba(245,158,11,0.35);border:1px solid #fbbf24;"></i>Turno curto (&lt; 3h)</span>
                 </div>
             </div>
         </div>
 
-        <div class="foco-insights-grid">
+        <div class="foco-insights-grid animar-entrada-foco animar-delay-4">
             <div class="card-resumo-foco">
-                <div class="grafico-titulo-row"><span>Distribuição por Turno (09h–12h / 13h–16h)</span></div>
-                <div class="barra-turno-split">
-                    <div class="turno-manha-fill" style="width:${pctManha}%;"></div>
-                    <div class="turno-tarde-fill" style="width:${pctTarde}%;"></div>
-                </div>
+                <div class="grafico-titulo-row"><span>Distribuição por Turno</span></div>
                 <div class="linha-detalhe-foco">
-                    <span>Manhã: <strong>${formatarMinutosHoras(m.minutosManha)}</strong></span>
-                    <span>Tarde: <strong>${formatarMinutosHoras(m.minutosTarde)}</strong></span>
+                    <span>Manhã (09h–12h): <strong>${formatarHorasMinutosMinusculo(m.minutosManha)}</strong></span>
+                    <span>Tarde (13h–16h): <strong>${formatarHorasMinutosMinusculo(m.minutosTarde)}</strong></span>
+                </div>
+                <div class="barra-turno-split">
+                    <div class="turno-manha-fill" data-largura="${pctManha}%" style="width: 0%;"></div>
+                    <div class="turno-tarde-fill" data-largura="${pctTarde}%" style="width: 0%;"></div>
+                </div>
+                <div class="linha-batidas-rodape">
+                    <span>Total de batidas concluídas no mês:</span>
+                    <strong>${m.totalBatidasConcluidas}</strong>
                 </div>
             </div>
 
             <div class="card-resumo-foco">
-                <div class="grafico-titulo-row"><span>Detalhamento por Semana</span></div>
+                <div class="grafico-titulo-row"><span>Detalhamento Semanal</span></div>
                 <div class="grid-semanas-detalhe">
                     ${m.semanas.map(s => `
-                        <div class="card-semana-mini">
-                            Semana ${s.numero}: <strong>${formatarMinutosHoras(s.minutos)}</strong> • ${s.diasValidos} dia(s) ≥3h — ${s.cumpriu ? '✅ Meta atingida' : '⏳ Em andamento'}
+                        <div class="card-semana-mini ${s.cumpriu ? 'cumprida' : ''}">
+                            <div class="semana-mini-titulo">Semana ${s.numero} (dias ${s.diaInicio}–${s.diaFim})</div>
+                            <div class="semana-mini-sub">Acumulado: <strong>${formatarHorasMinutosMinusculo(s.minutos)}</strong> • ${s.diasValidos} dia(s) ≥ 3h</div>
                         </div>
                     `).join('')}
                 </div>
             </div>
         </div>
     `;
+
+    // Dispara as animações suaves das barras e do progresso de turno logo após inserir no DOM
+    requestAnimationFrame(() => {
+        container.querySelectorAll('.barra-preenchimento[data-altura]').forEach(el => {
+            el.style.height = el.dataset.altura;
+        });
+        container.querySelectorAll('[data-largura]').forEach(el => {
+            el.style.width = el.dataset.largura;
+        });
+    });
 }
 
 /* ==========================================
