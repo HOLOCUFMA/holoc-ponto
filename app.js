@@ -56,6 +56,7 @@ let listaFuncionarios = [];
 let listaCategorias = ['Extensão', 'Pesquisa', 'Visitantes'];
 let listaPeriodos = [];
 let listaRegistros = [];
+let snapshotBrutoRegistros = null;
 
 let configuracoes = {
     senhaPonto: 'holoc2026',
@@ -110,6 +111,14 @@ function normalizarTexto(texto) {
         .trim();
 }
 
+function resolverVinculoFuncionario(f) {
+    if (!f || typeof f !== 'object') return 'voluntario';
+    if (f.bolsista === true || f.isBolsista === true) return 'bolsista';
+    const raw = normalizarTexto(f.vinculo || f.tipo || f.cargo || f.categoriaVinculo || '');
+    if (raw.includes('bolsista')) return 'bolsista';
+    return 'voluntario';
+}
+
 function obterDataHoraFortaleza(dataBase = new Date()) {
     const partes = new Intl.DateTimeFormat('en-CA', {
         timeZone: FUSO_HORARIO,
@@ -136,48 +145,221 @@ function obterDataHoraFortaleza(dataBase = new Date()) {
     return { iso, dataBR, hora, mesAno };
 }
 
-function extrairISODoRegistro(raw, grupoFallback = '') {
-    const candidatos = [raw?.iso, raw?.dataISO, raw?.data, grupoFallback];
-    for (const c of candidatos) {
-        if (!c) continue;
-        const limpo = String(c).trim();
-        const mISO = limpo.match(/^(\d{4})-(\d{2})-(\d{2})/);
-        if (mISO) return `${mISO[1]}-${mISO[2]}-${mISO[3]}`;
+function extrairISODoRegistro(raw, chavesAncestrais = []) {
+    const candidatos = [
+        raw?.iso,
+        raw?.dataISO,
+        raw?.data_iso,
+        raw?.data,
+        raw?.date,
+        raw?.dia,
+        ...chavesAncestrais
+    ];
 
-        const mBR = limpo.match(/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})/);
-        if (mBR) return `${mBR[3]}-${mBR[2]}-${mBR[1]}`;
+    for (const c of candidatos) {
+        if (c === null || c === undefined || c === '') continue;
+
+        if (typeof c === 'number' && c > 1000000000) {
+            const ms = c < 100000000000 ? c * 1000 : c;
+            return obterDataHoraFortaleza(new Date(ms)).iso;
+        }
+
+        const limpo = String(c).trim();
+
+        const mISO = limpo.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+        if (mISO) {
+            return `${mISO[1]}-${mISO[2].padStart(2, '0')}-${mISO[3].padStart(2, '0')}`;
+        }
+
+        const mBR = limpo.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+        if (mBR) {
+            const ano = mBR[3].length === 2 ? `20${mBR[3]}` : mBR[3];
+            return `${ano}-${mBR[2].padStart(2, '0')}-${mBR[1].padStart(2, '0')}`;
+        }
     }
+
+    const ts = raw?.timestamp || raw?.createdAt || raw?.dataHora || raw?.horaRegistro;
+    if (typeof ts === 'number' && ts > 1000000000) {
+        const ms = ts < 100000000000 ? ts * 1000 : ts;
+        return obterDataHoraFortaleza(new Date(ms)).iso;
+    }
+
     return '';
 }
 
-function normalizarSnapshotRegistros(val) {
+function extrairHoraDeCampo(valor) {
+    if (valor === null || valor === undefined || valor === '') return '';
+    if (typeof valor === 'number' && valor > 1000000000) {
+        const ms = valor < 100000000000 ? valor * 1000 : valor;
+        return obterDataHoraFortaleza(new Date(ms)).hora;
+    }
+    const str = String(valor).trim();
+    if (!str || str === '-' || normalizarTexto(str) === 'em aberto') return '';
+    const matchHora = str.match(/(\d{1,2}:\d{2}(?::\d{2})?)/);
+    if (matchHora) {
+        const partes = matchHora[1].split(':');
+        const h = partes[0].padStart(2, '0');
+        const m = partes[1].padStart(2, '0');
+        const s = (partes[2] || '00').padStart(2, '0');
+        return `${h}:${m}:${s}`;
+    }
+    return str;
+}
+
+function ehObjetoRegistroFolha(obj) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
+    const chaves = Object.keys(obj);
+    const indicadores = [
+        'nome', 'funcionario', 'integrante', 'pessoa', 'usuario', 'colaborador',
+        'funcionarioId', 'idFuncionario', 'pessoaId',
+        'entrada', 'horaEntrada', 'hora_entrada', 'checkin',
+        'saida', 'horaSaida', 'hora_saida', 'checkout',
+        'hora', 'horario', 'tipo', 'acao', 'minutos', 'duracao'
+    ];
+    return chaves.some(k => indicadores.includes(k));
+}
+
+function coletarFolhasRegistros(no, caminho = [], acumulador = []) {
+    if (!no || typeof no !== 'object') return acumulador;
+
+    if (ehObjetoRegistroFolha(no)) {
+        acumulador.push({
+            id: caminho.join('/'),
+            chavesAncestrais: caminho.slice(0, -1),
+            raw: no
+        });
+        return acumulador;
+    }
+
+    if (caminho.length >= 4) return acumulador;
+
+    Object.entries(no).forEach(([chave, filho]) => {
+        if (filho && typeof filho === 'object') {
+            coletarFolhasRegistros(filho, [...caminho, chave], acumulador);
+        }
+    });
+
+    return acumulador;
+}
+
+function processarRegistrosBrutos(val) {
     if (!val || typeof val !== 'object') return [];
-    const resultados = [];
 
-    Object.entries(val).forEach(([chave, item]) => {
-        if (!item || typeof item !== 'object') return;
+    const mapaIdParaNome = {};
+    listaFuncionarios.forEach(f => {
+        mapaIdParaNome[f.id] = f.nome;
+    });
 
-        if ('nome' in item || 'entrada' in item || 'funcionario' in item || 'integrante' in item) {
-            resultados.push({ id: chave, grupoData: '', raw: item });
+    const folhas = coletarFolhasRegistros(val);
+    const registrosCompletos = [];
+    const batidasIndividuais = [];
+
+    folhas.forEach(({ id, chavesAncestrais, raw }) => {
+        const idRef = raw.funcionarioId || raw.idFuncionario || raw.pessoaId || raw.uid || '';
+        let nome = String(
+            raw.nome || raw.funcionario || raw.integrante || raw.pessoa || raw.usuario || raw.colaborador || ''
+        ).trim();
+
+        if (!nome && idRef && mapaIdParaNome[idRef]) {
+            nome = mapaIdParaNome[idRef];
+        }
+        if (!nome) {
+            const ancestralPessoa = chavesAncestrais.find(c => mapaIdParaNome[c]);
+            if (ancestralPessoa) nome = mapaIdParaNome[ancestralPessoa];
+        }
+
+        const iso = extrairISODoRegistro(raw, chavesAncestrais);
+
+        // Verifica se é batida individual (ex: { nome, data, hora, tipo: 'Entrada' })
+        if (raw.tipo && !raw.entrada && !raw.horaEntrada && !raw.hora_entrada) {
+            const horaBatida = extrairHoraDeCampo(raw.hora || raw.horario || raw.timestamp);
+            const tipoNorm = normalizarTexto(raw.tipo);
+            batidasIndividuais.push({
+                id,
+                nome,
+                iso,
+                hora: horaBatida,
+                isSaida: tipoNorm.includes('saida'),
+                autoGerado: Boolean(raw.autoGerado)
+            });
             return;
         }
 
-        Object.entries(item).forEach(([subChave, subItem]) => {
-            if (
-                subItem &&
-                typeof subItem === 'object' &&
-                ('nome' in subItem || 'entrada' in subItem || 'funcionario' in subItem || 'integrante' in subItem)
-            ) {
-                resultados.push({
-                    id: `${chave}/${subChave}`,
-                    grupoData: chave,
-                    raw: subItem
-                });
-            }
+        const entrada = extrairHoraDeCampo(raw.entrada || raw.horaEntrada || raw.hora_entrada || raw.checkin || raw.hora);
+        const saida = extrairHoraDeCampo(raw.saida || raw.horaSaida || raw.hora_saida || raw.checkout);
+
+        const minBruto = Number(raw.minutos ?? raw.duracaoMinutos ?? raw.duracao ?? 0);
+        const minutos = saida
+            ? (minBruto > 0 ? minBruto : calcularMinutos(entrada, saida))
+            : 0;
+
+        if (!nome && !entrada) return;
+
+        registrosCompletos.push({
+            id,
+            nome,
+            iso,
+            data: raw.data || formatarDataBR(iso),
+            entrada,
+            saida,
+            minutos,
+            autoGerado: Boolean(raw.autoGerado)
         });
     });
 
-    return resultados;
+    // Pareia batidas individuais caso o banco tenha salvo Entrada e Saída como documentos separados
+    if (batidasIndividuais.length > 0) {
+        batidasIndividuais.sort((a, b) => {
+            const c1 = (a.iso || '').localeCompare(b.iso || '');
+            if (c1 !== 0) return c1;
+            return (a.hora || '').localeCompare(b.hora || '');
+        });
+
+        const abertos = {};
+        batidasIndividuais.forEach(b => {
+            const chave = `${normalizarTexto(b.nome)}__${b.iso}`;
+            if (!b.isSaida) {
+                if (abertos[chave]) {
+                    registrosCompletos.push(abertos[chave]);
+                }
+                abertos[chave] = {
+                    id: b.id,
+                    nome: b.nome,
+                    iso: b.iso,
+                    data: formatarDataBR(b.iso),
+                    entrada: b.hora,
+                    saida: '',
+                    minutos: 0,
+                    autoGerado: b.autoGerado
+                };
+            } else if (abertos[chave]) {
+                const reg = abertos[chave];
+                reg.saida = b.hora;
+                reg.minutos = calcularMinutos(reg.entrada, b.hora);
+                registrosCompletos.push(reg);
+                delete abertos[chave];
+            } else {
+                registrosCompletos.push({
+                    id: b.id,
+                    nome: b.nome,
+                    iso: b.iso,
+                    data: formatarDataBR(b.iso),
+                    entrada: b.hora,
+                    saida: b.hora,
+                    minutos: Number(configuracoes.minutosEsquecimento) || 30,
+                    autoGerado: true
+                });
+            }
+        });
+
+        Object.values(abertos).forEach(reg => registrosCompletos.push(reg));
+    }
+
+    return registrosCompletos.sort((a, b) => {
+        const cmpData = (b.iso || '').localeCompare(a.iso || '');
+        if (cmpData !== 0) return cmpData;
+        return (b.entrada || '').localeCompare(a.entrada || '');
+    });
 }
 
 function formatarDataBR(iso) {
@@ -363,6 +545,12 @@ function alternarAbaPrincipal(aba) {
 /* ==========================================
    LISTENERS EM TEMPO REAL (FIREBASE)
    ========================================== */
+function reconstruirRegistrosEAtualizar() {
+    listaRegistros = processarRegistrosBrutos(snapshotBrutoRegistros);
+    atualizarSelectDatasHistorico();
+    atualizarTudoInterface();
+}
+
 function iniciarListenersFirebase() {
     dbConfig.on('value', snapshot => {
         const val = snapshot.val() || {};
@@ -431,9 +619,14 @@ function iniciarListenersFirebase() {
             id,
             nome: String(f.nome || '').trim(),
             equipe: String(f.equipe || 'Extensão').trim(),
-            vinculo: f.vinculo || 'voluntario',
+            vinculo: resolverVinculoFuncionario(f),
             arquivado: Boolean(f.arquivado)
         })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+        if (snapshotBrutoRegistros) {
+            listaRegistros = processarRegistrosBrutos(snapshotBrutoRegistros);
+            atualizarSelectDatasHistorico();
+        }
 
         atualizarDropdownNomes();
         atualizarSelectsFuncionariosAdmin();
@@ -442,42 +635,27 @@ function iniciarListenersFirebase() {
         agendarAtualizacaoStorageAdmin();
     });
 
-    dbRegistros.on('value', snapshot => {
-        const val = snapshot.val() || {};
-        const itensNormalizados = normalizarSnapshotRegistros(val);
+    dbRegistros.on('value', async snapshot => {
+        let val = snapshot.val();
 
-        listaRegistros = itensNormalizados.map(({ id, grupoData, raw }) => {
-            const nome = String(raw.nome || raw.funcionario || raw.integrante || '').trim();
-            const iso = extrairISODoRegistro(raw, grupoData);
-            const entrada = String(raw.entrada || raw.horaEntrada || '').trim();
-            const saidaBruta = String(raw.saida || raw.horaSaida || '').trim();
-            const saida = (!saidaBruta || saidaBruta === '-' || normalizarTexto(saidaBruta) === 'em aberto')
-                ? ''
-                : saidaBruta;
+        // Fallback caso os registros estejam em outro nó na raiz (ex: 'pontos' ou 'historico')
+        if (!val) {
+            const nosAlternativos = ['pontos', 'ponto', 'historico', 'batidas', 'registros_ponto'];
+            for (const nomeNo of nosAlternativos) {
+                try {
+                    const snapAlt = await db.ref(nomeNo).once('value');
+                    if (snapAlt.exists()) {
+                        val = snapAlt.val();
+                        break;
+                    }
+                } catch (_) {
+                    // Ignora
+                }
+            }
+        }
 
-            const minutosSalvos = Number(raw.minutos ?? raw.duracaoMinutos ?? 0);
-            const minutosCalculados = saida
-                ? (minutosSalvos > 0 ? minutosSalvos : calcularMinutos(entrada, saida))
-                : 0;
-
-            return {
-                id,
-                nome,
-                iso,
-                data: raw.data || formatarDataBR(iso),
-                entrada,
-                saida,
-                minutos: minutosCalculados,
-                autoGerado: Boolean(raw.autoGerado)
-            };
-        }).sort((a, b) => {
-            const cmpData = (b.iso || '').localeCompare(a.iso || '');
-            if (cmpData !== 0) return cmpData;
-            return (b.entrada || '').localeCompare(a.entrada || '');
-        });
-
-        atualizarSelectDatasHistorico();
-        atualizarTudoInterface();
+        snapshotBrutoRegistros = val || {};
+        reconstruirRegistrosEAtualizar();
         agendarAtualizacaoStorageAdmin();
     });
 
@@ -750,6 +928,18 @@ function atualizarDropdownNomes() {
     if (elPesq) elPesq.innerHTML = renderOpcoes(pesq, 'pesquisa');
     if (elOutros) elOutros.innerHTML = renderOpcoes(outros, 'outros');
     if (boxOutros) boxOutros.style.display = outros.length ? 'block' : 'none';
+
+    if (selecionadoAtual) {
+        const pessoaSel = listaFuncionarios.find(f => f.nome === selecionadoAtual);
+        const tagEl = document.getElementById('tagEquipeSelecionada');
+        if (pessoaSel && tagEl) {
+            const classe = obterClasseEquipe(pessoaSel.equipe);
+            tagEl.textContent = pessoaSel.vinculo === 'bolsista'
+                ? `${pessoaSel.equipe} • Bolsista`
+                : pessoaSel.equipe;
+            tagEl.className = `seletor-nome-tag-equipe tag-${classe}`;
+        }
+    }
 }
 
 function toggleDropdownNome(forcarEstado) {
@@ -2173,7 +2363,14 @@ function atualizarSelectsCategorias() {
     const selNovaPessoa = document.getElementById('novaEquipaPessoa');
     const selFiltroRend = document.getElementById('filtroEquipeRendimento');
 
-    const opcoes = listaCategorias
+    const categoriasUnicas = [
+        ...new Set([
+            ...listaCategorias,
+            ...listaFuncionarios.filter(f => !f.arquivado && f.equipe).map(f => f.equipe)
+        ])
+    ];
+
+    const opcoes = categoriasUnicas
         .map(cat => `<option value="${escaparHTML(cat)}">${escaparHTML(cat)}</option>`)
         .join('');
 
@@ -2259,6 +2456,7 @@ async function adicionarNovaPessoa() {
         nome,
         equipe,
         vinculo,
+        bolsista: vinculo === 'bolsista',
         arquivado: false
     });
 
@@ -2271,7 +2469,12 @@ async function salvarEdicaoPessoa(id) {
     const vinculo = document.getElementById(`editVinculo_${id}`)?.value || 'voluntario';
 
     if (!nome) return;
-    await dbFuncionarios.child(id).update({ nome, equipe, vinculo });
+    await dbFuncionarios.child(id).update({
+        nome,
+        equipe,
+        vinculo,
+        bolsista: vinculo === 'bolsista'
+    });
 }
 
 async function arquivarPessoa(id, arquivar) {
@@ -2300,7 +2503,8 @@ function renderizarTabelasPessoasAdmin() {
             tbodyAtivos.innerHTML = '<tr><td colspan="4" class="vazio">Nenhum integrante ativo.</td></tr>';
         } else {
             tbodyAtivos.innerHTML = ativos.map(p => {
-                const optsCat = listaCategorias.map(c =>
+                const catsPessoa = [...new Set([...listaCategorias, p.equipe].filter(Boolean))];
+                const optsCat = catsPessoa.map(c =>
                     `<option value="${escaparHTML(c)}" ${c === p.equipe ? 'selected' : ''}>${escaparHTML(c)}</option>`
                 ).join('');
                 return `
@@ -2309,10 +2513,10 @@ function renderizarTabelasPessoasAdmin() {
                             <input type="text" id="editNome_${p.id}" class="input-nome-inline" value="${escaparHTML(p.nome)}">
                         </td>
                         <td>
-                            <select id="editEquipe_${p.id}">${optsCat}</select>
+                            <select id="editEquipe_${p.id}" onchange="salvarEdicaoPessoa('${p.id}')">${optsCat}</select>
                         </td>
                         <td>
-                            <select id="editVinculo_${p.id}">
+                            <select id="editVinculo_${p.id}" onchange="salvarEdicaoPessoa('${p.id}')">
                                 <option value="bolsista" ${p.vinculo === 'bolsista' ? 'selected' : ''}>Bolsista</option>
                                 <option value="voluntario" ${p.vinculo !== 'bolsista' ? 'selected' : ''}>Voluntário</option>
                             </select>
