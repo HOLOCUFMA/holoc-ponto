@@ -422,7 +422,7 @@ function obterEquipeDaPessoaPorNome(nome) {
 // ==========================================
 function abrirProjetoEventos(event) {
     if (event) event.preventDefault();
-    window.open("https://eventos-holoc.vercel.app/", "_blank", "noopener,noreferrer");
+    window.open("https://holoc-eventos.vercel.app/", "_blank", "noopener,noreferrer");
 }
 
 // ==========================================
