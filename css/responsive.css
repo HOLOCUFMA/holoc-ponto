@@ -1,0 +1,63 @@
+/* ==========================================
+   RESPONSIVIDADE - HOLOC PONTO UFMA
+   ========================================== */
+@media (max-width: 1120px) {
+    .grid-superior-ponto {
+        grid-template-columns: 1fr;
+    }
+
+    .foco-graficos-grid,
+    .foco-insights-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 820px) {
+    .grid-dois-quadros,
+    .grid-duas-colunas-admin,
+    .filtros-historico-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-admin-grid,
+    .form-admin-grid.form-registro-manual {
+        grid-template-columns: 1fr;
+    }
+
+    .filtros-rendimento-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .resumo-geral-rendimento,
+    .foco-kpis-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .modal-caixa.modal-grande,
+    .modal-caixa.modal-extra-grande {
+        max-width: 96vw;
+    }
+
+    .folha-declaracao-a4 {
+        padding: 20px 22px;
+        font-size: 10.5pt;
+    }
+}
+
+@media (max-width: 520px) {
+    .filtros-rendimento-grid,
+    .botoes-batida-grid,
+    .linha-dupla-inputs {
+        grid-template-columns: 1fr;
+    }
+
+    .acoes-individuais-bar,
+    .decl-cabecalho-institucional {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .decl-instituicao-texto {
+        text-align: left;
+    }
+}

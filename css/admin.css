@@ -1,0 +1,1236 @@
+/* ==========================================
+   PAINEL ADMINISTRATIVO, RENDIMENTO E DECLARAÇÃO
+   HOLOC UFMA
+   ========================================== */
+
+/* Cabeçalho e Abas do Painel Admin */
+.acoes-header-admin {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.btn-sair-admin {
+    background: var(--danger-bg);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    color: var(--danger-claro);
+    border-radius: var(--radius-sm);
+    padding: 7px 13px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.btn-sair-admin:hover {
+    background: rgba(239, 68, 68, 0.24);
+    border-color: rgba(248, 113, 113, 0.6);
+}
+
+.admin-tabs-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 12px 22px;
+    background: rgba(11, 16, 27, 0.72);
+    border-bottom: 1px solid var(--borda-sutil);
+}
+
+.admin-tab-btn {
+    background: var(--bg-card-elevado);
+    border: 1px solid var(--borda-sutil);
+    color: var(--texto-secundario);
+    border-radius: var(--radius-sm);
+    padding: 8px 14px;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.admin-tab-btn:hover {
+    border-color: var(--borda-hover);
+    color: var(--texto-principal);
+}
+
+.admin-tab-btn.ativo {
+    background: var(--pesquisa-bg);
+    border-color: var(--pesquisa-borda);
+    color: var(--pesquisa-claro);
+}
+
+.admin-tab-painel {
+    display: none;
+}
+
+.admin-tab-painel.ativo {
+    display: block;
+}
+
+/* Formulários e Inputs Administrativos */
+.form-login-admin {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.erro-login-msg {
+    background: var(--danger-bg);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    color: #fca5a5;
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-size: 0.81rem;
+    font-weight: 600;
+}
+
+.btn-admin-primary {
+    background: linear-gradient(135deg, #10b981, #0d9488);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 10px 16px;
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #ffffff;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: filter 0.18s ease, transform 0.15s ease;
+}
+
+.btn-admin-primary:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+.btn-bloco-total {
+    width: 100%;
+    padding: 11px 16px;
+}
+
+.form-admin-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 0.95fr 1.1fr auto;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.form-registro-manual {
+    grid-template-columns: 1.4fr 1fr 0.9fr 0.9fr auto;
+}
+
+.barra-busca-admin {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.barra-busca-admin input {
+    flex: 1;
+    min-width: 210px;
+}
+
+.form-admin-grid input,
+.form-admin-grid select,
+.barra-busca-admin input,
+.form-admin-empilhado input,
+.form-admin-empilhado select,
+.tabela-registros input,
+.tabela-registros select,
+.campo-inline-decl select {
+    background: var(--bg-input);
+    border: 1px solid var(--borda-sutil);
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+    color: var(--texto-principal);
+    font-family: inherit;
+    font-size: 0.84rem;
+    outline: none;
+    transition: border-color 0.18s ease;
+}
+
+.form-admin-grid input:focus,
+.form-admin-grid select:focus,
+.barra-busca-admin input:focus,
+.form-admin-empilhado input:focus,
+.form-admin-empilhado select:focus,
+.tabela-registros input:focus,
+.tabela-registros select:focus,
+.campo-inline-decl select:focus {
+    border-color: var(--pesquisa-claro);
+}
+
+/* ==========================================
+   BOTÕES COLORIDOS DE AÇÃO NAS TABELAS ADMIN
+   ========================================== */
+.btn-edit,
+.btn-archive,
+.btn-reativar,
+.btn-del {
+    border-radius: 7px;
+    padding: 6px 11px;
+    font-family: inherit;
+    font-size: 0.77rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+}
+
+/* Salvar -> Verde-água / Teal */
+.btn-edit {
+    background: rgba(20, 184, 166, 0.14);
+    border: 1px solid rgba(45, 212, 191, 0.38);
+    color: #2dd4bf;
+}
+
+.btn-edit:hover {
+    background: rgba(20, 184, 166, 0.26);
+    border-color: #2dd4bf;
+    color: #99f6e4;
+}
+
+/* Arquivar -> Âmbar / Dourado */
+.btn-archive {
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(251, 191, 36, 0.38);
+    color: #fbbf24;
+}
+
+.btn-archive:hover {
+    background: rgba(245, 158, 11, 0.26);
+    border-color: #fbbf24;
+    color: #fde68a;
+}
+
+/* Reativar / Ativar -> Azul-celeste */
+.btn-reativar {
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    color: #38bdf8;
+}
+
+.btn-reativar:hover {
+    background: rgba(56, 189, 248, 0.26);
+    border-color: #38bdf8;
+    color: #bae6fd;
+}
+
+/* Excluir / Revogar / Remover -> Vermelho */
+.btn-del {
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(248, 113, 113, 0.38);
+    color: #f87171;
+}
+
+.btn-del:hover {
+    background: rgba(239, 68, 68, 0.26);
+    border-color: #f87171;
+    color: #fecaca;
+}
+
+/* Badges de Status na Administração */
+.badge-periodo-atual,
+.badge-terminal-atual {
+    display: inline-block;
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(52, 211, 153, 0.38);
+    color: #6ee7b7;
+    font-size: 0.73rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    margin-left: 6px;
+}
+
+.badge-arquivado {
+    display: inline-block;
+    background: rgba(148, 163, 184, 0.12);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    color: var(--texto-suave);
+    font-size: 0.73rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+}
+
+/* ==========================================
+   BLOCOS DE CONFIGURAÇÃO (PERÍODOS, GPS, AUDITORIA)
+   ========================================== */
+.grid-duas-colunas-admin {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+}
+
+.bloco-config-admin {
+    background: var(--bg-card-elevado);
+    border: 1px solid var(--borda-sutil);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bloco-config-admin h3 {
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: var(--texto-principal);
+}
+
+.form-admin-empilhado {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.linha-dupla-inputs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.checkbox-linha-admin {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--texto-secundario);
+    cursor: pointer;
+}
+
+.checkbox-linha-admin input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--pesquisa-principal);
+}
+
+.divisor-sutil {
+    border: none;
+    border-top: 1px solid var(--borda-sutil);
+    margin: 4px 0;
+}
+
+.texto-ajuda-admin {
+    font-size: 0.8rem;
+    color: var(--texto-suave);
+    line-height: 1.45;
+}
+
+.lista-cards-config {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.item-periodo-admin,
+.card-config-item,
+.item-terminal-admin {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--borda-sutil);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 0.83rem;
+}
+
+/* Medidor de Uso do Firebase Spark (1 GB) */
+.card-uso-firebase {
+    margin-top: 18px;
+    background: var(--bg-card-elevado);
+    border: 1px solid var(--borda-sutil);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.uso-firebase-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.uso-firebase-titulo {
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: var(--texto-principal);
+}
+
+.uso-firebase-direita {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.uso-firebase-valor {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--pesquisa-claro);
+    font-variant-numeric: tabular-nums;
+}
+
+.btn-atualizar-firebase {
+    background: var(--bg-card);
+    border: 1px solid var(--borda-hover);
+    color: var(--texto-secundario);
+    border-radius: 7px;
+    padding: 5px 11px;
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.btn-atualizar-firebase:hover:not(:disabled) {
+    border-color: var(--pesquisa-borda);
+    color: var(--pesquisa-claro);
+}
+
+.uso-firebase-barra {
+    width: 100%;
+    height: 9px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid var(--borda-sutil);
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+}
+
+.uso-firebase-seg-ponto {
+    height: 100%;
+    background: var(--pesquisa-principal);
+    transition: width 0.3s ease;
+}
+
+.uso-firebase-seg-ia {
+    height: 100%;
+    background: var(--extensao-principal);
+    transition: width 0.3s ease;
+}
+
+.uso-firebase-legenda {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.77rem;
+    color: var(--texto-suave);
+}
+
+/* Correção do botão Atualizar Logs na aba Auditoria */
+#tabAuditoria #btnAtualizarAuditoria {
+    flex: 0 0 auto;
+    width: auto;
+    padding: 8px 14px;
+}
+
+.lista-logs-auditoria {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.item-auditoria-admin {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: var(--bg-card-elevado);
+    border: 1px solid var(--borda-sutil);
+    border-radius: var(--radius-sm);
+    padding: 10px 13px;
+    font-size: 0.83rem;
+}
+
+/* ==========================================
+   PAINEL DE RENDIMENTO E METAS
+   ========================================== */
+.filtros-rendimento-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.campo-filtro-rend {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.campo-filtro-rend label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--texto-suave);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.campo-filtro-rend input,
+.campo-filtro-rend select {
+    background: var(--bg-input);
+    border: 1px solid var(--borda-sutil);
+    border-radius: var(--radius-sm);
+    padding: 8px 11px;
+    color: var(--texto-principal);
+    font-family: inherit;
+    font-size: 0.83rem;
+    outline: none;
+}
+
+.campo-filtro-rend input:focus,
+.campo-filtro-rend select:focus {
+    border-color: var(--pesquisa-claro);
+}
+
+.banner-periodo-restante {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: rgba(20, 184, 166, 0.1);
+    border: 1px solid rgba(45, 212, 191, 0.28);
+    border-radius: var(--radius-sm);
+    padding: 9px 14px;
+    margin-bottom: 14px;
+    font-size: 0.81rem;
+    color: var(--texto-secundario);
+}
+
+.banner-periodo-restante strong {
+    color: var(--pesquisa-claro);
+}
+
+.resumo-geral-rendimento {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.card-kpi-rendimento {
+    background: var(--bg-card-elevado);
+    border: 1px solid var(--borda-sutil);
+    border-radius: var(--radius-md);
+    padding: 13px 16px;
+}
+
+.kpi-titulo {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--texto-suave);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.kpi-valor {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--texto-principal);
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+}
+
+.grupos-rendimento-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.grupo-equipe-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--borda-sutil);
+    font-size: 0.92rem;
+    font-weight: 800;
+}
+
+.grupo-equipe-qtd {
+    font-size: 0.76rem;
+    color: var(--texto-suave);
+    font-weight: 600;
+}
+
+.grid-blocos-rendimento {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+}
+
+.item-integrante-rendimento {
+    background: var(--bg-card-elevado);
+    border: 1px solid var(--borda-sutil);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: transform 0.16s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.item-integrante-rendimento:hover {
+    transform: translateY(-2px);
+    border-color: var(--borda-hover);
+    box-shadow: 0 10px 24px rgba(2, 6, 23, 0.45);
+}
+
+.item-integrante-rendimento.equipe-extensao { border-left: 3px solid var(--extensao-principal); }
+.item-integrante-rendimento.equipe-pesquisa { border-left: 3px solid var(--pesquisa-principal); }
+.item-integrante-rendimento.equipe-outros { border-left: 3px solid var(--outros-claro); }
+
+.bloco-integrante-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.item-integrante-nome {
+    font-size: 0.89rem;
+    font-weight: 700;
+    color: var(--texto-principal);
+    line-height: 1.3;
+}
+
+.tag-vinculo-limpa {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.tag-vinculo-limpa.bolsista {
+    background: var(--pesquisa-bg);
+    border: 1px solid var(--pesquisa-borda);
+    color: var(--pesquisa-claro);
+}
+
+.tag-vinculo-limpa.voluntario {
+    background: var(--extensao-bg);
+    border: 1px solid var(--extensao-borda);
+    color: var(--extensao-claro);
+}
+
+.bloco-horas-linha {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.bloco-horas-valor {
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: var(--texto-principal);
+    font-variant-numeric: tabular-nums;
+}
+
+.bloco-horas-meta {
+    font-size: 0.75rem;
+    color: var(--texto-suave);
+}
+
+.bloco-barra-trilho {
+    width: 100%;
+    height: 7px;
+    background: rgba(15, 23, 42, 0.85);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.bloco-barra-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+
+.bloco-barra-fill.ok { background: var(--pesquisa-principal); }
+.bloco-barra-fill.andamento { background: var(--extensao-principal); }
+.bloco-barra-fill.neutro { background: #475569; }
+
+.bloco-integrante-rodape {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+}
+
+.badge-turno-card {
+    font-size: 0.71rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid var(--borda-sutil);
+    color: var(--texto-suave);
+}
+
+.badge-turno-card.manha {
+    background: rgba(56, 189, 248, 0.13);
+    border-color: rgba(56, 189, 248, 0.32);
+    color: #7dd3fc;
+}
+
+.badge-turno-card.tarde {
+    background: rgba(245, 158, 11, 0.13);
+    border-color: rgba(251, 191, 36, 0.32);
+    color: #fcd34d;
+}
+
+.badge-turno-card.integral {
+    background: rgba(192, 132, 252, 0.14);
+    border-color: rgba(192, 132, 252, 0.34);
+    color: #d8b4fe;
+}
+
+.bloco-rodape-dir {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.badge-semanas-ok {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid var(--borda-sutil);
+    color: var(--texto-suave);
+}
+
+.badge-semanas-ok .ponto-status {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #64748b;
+}
+
+.badge-semanas-ok.ok {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(52, 211, 153, 0.35);
+    color: #6ee7b7;
+}
+
+.badge-semanas-ok.ok .ponto-status {
+    background: #10b981;
+}
+
+.badge-semanas-ok.andamento {
+    background: var(--extensao-bg);
+    border-color: var(--extensao-borda);
+    color: var(--extensao-claro);
+}
+
+.badge-semanas-ok.andamento .ponto-status {
+    background: var(--extensao-principal);
+}
+
+.seta-card-detalhe {
+    width: 15px;
+    height: 15px;
+    color: var(--texto-suave);
+}
+
+/* Foco Individual do Integrante */
+.foco-voltar-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.btn-voltar-lista-rendimento {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-card-elevado);
+    border: 1px solid var(--borda-hover);
+    color: var(--texto-principal);
+    border-radius: var(--radius-sm);
+    padding: 7px 13px;
+    font-family: inherit;
+    font-size: 0.81rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.seta-voltar-ico {
+    width: 16px;
+    height: 16px;
+}
+
+.foco-header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    background: var(--bg-card-elevado);
+    border: 1px solid var(--borda-sutil);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    margin-bottom: 14px;
+}
+
+.foco-pessoa-info {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.foco-pessoa-nome {
+    font-size: 1.05rem;
+    font-weight: 800;
+    margin-right: 4px;
+}
+
+.foco-pill-meta {
+    font-size: 0.74rem;
+    font-weight: 600;
+    background: var(--bg-card);
+    border: 1px solid var(--borda-sutil);
+    color: var(--texto-secundario);
+    padding: 3px 9px;
+    border-radius: 999px;
+}
+
+.foco-seletor-mes {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-nav-mes {
+    background: var(--bg-card);
+    border: 1px solid var(--borda-hover);
+    color: var(--texto-principal);
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.foco-mes-badge {
+    font-size: 0.84rem;
+    font-weight: 700;
+    min-width: 130px;
+    text-align: center;
+}
+
+.foco-kpis-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.card-foco-kpi {
+    background: var(--bg-card-elevado);
+    border: 1px solid var(--borda-sutil);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+}
+
+.foco-kpi-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--texto-suave);
+    text-transform: uppercase;
+}
+
+.foco-kpi-principal {
+    font-size: 1.35rem;
+    font-weight: 900;
+    margin: 4px 0;
+}
+
+.foco-kpi-principal.teal { color: var(--pesquisa-claro); }
+.foco-kpi-principal.amber { color: var(--extensao-claro); }
+.foco-kpi-principal.white { color: var(--texto-principal); }
+
+.foco-kpi-sub {
+    font-size: 0.76rem;
+    color: var(--texto-suave);
+}
+
+.foco-graficos-grid,
+.foco-insights-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.card-grafico-foco,
+.card-calendario-foco,
+.card-resumo-foco {
+    background: var(--bg-card-elevado);
+    border: 1px solid var(--borda-sutil);
+    border-radius: var(--radius-md);
+    padding: 15px 16px;
+}
+
+.grafico-titulo-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    font-weight: 800;
+    margin-bottom: 12px;
+}
+
+.grafico-titulo-meta {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--texto-suave);
+}
+
+.grafico-barras-area {
+    position: relative;
+    height: 155px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    gap: 10px;
+    padding-top: 18px;
+    border-bottom: 1px solid var(--borda-sutil);
+}
+
+.linha-meta-grafico {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px dashed rgba(45, 212, 191, 0.55);
+    pointer-events: none;
+}
+
+.linha-meta-grafico span {
+    position: absolute;
+    right: 4px;
+    top: -17px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--pesquisa-claro);
+}
+
+.coluna-barra-item {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+.barra-valor-topo {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--texto-secundario);
+}
+
+.barra-trilho {
+    width: 100%;
+    max-width: 34px;
+    height: 112px;
+    background: rgba(15, 23, 42, 0.6);
+    border-radius: 6px 6px 0 0;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+}
+
+.barra-preenchimento {
+    width: 100%;
+    border-radius: 6px 6px 0 0;
+    transition: height 0.3s ease;
+}
+
+.grafico-eixo-x {
+    display: flex;
+    justify-content: space-around;
+    gap: 10px;
+    margin-top: 7px;
+    font-size: 0.73rem;
+    font-weight: 600;
+    color: var(--texto-suave);
+}
+
+.grafico-eixo-x .sem-destaque {
+    color: var(--pesquisa-claro);
+    font-weight: 800;
+}
+
+.calendario-dias-semana,
+.calendario-grid-mes {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+    text-align: center;
+}
+
+.calendario-dias-semana span {
+    font-size: 0.69rem;
+    font-weight: 700;
+    color: var(--texto-suave);
+}
+
+.celula-dia-cal {
+    padding: 6px 2px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid transparent;
+    color: var(--texto-suave);
+}
+
+.celula-dia-cal.valido {
+    background: rgba(20, 184, 166, 0.25);
+    border-color: var(--pesquisa-borda);
+    color: var(--pesquisa-claro);
+    font-weight: 800;
+}
+
+.celula-dia-cal.curto {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: var(--extensao-borda);
+    color: var(--extensao-claro);
+    font-weight: 700;
+}
+
+.celula-dia-cal.hoje {
+    box-shadow: 0 0 0 1px #ffffff;
+}
+
+.legenda-calendario-foco {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    font-size: 0.73rem;
+    color: var(--texto-suave);
+}
+
+.legenda-calendario-foco span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.quadrado-legenda {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+}
+
+.linha-detalhe-foco,
+.linha-batidas-rodape {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: var(--texto-secundario);
+}
+
+.barra-turno-split {
+    width: 100%;
+    height: 10px;
+    background: rgba(15, 23, 42, 0.85);
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    margin: 10px 0;
+}
+
+.turno-manha-fill {
+    height: 100%;
+    background: #38bdf8;
+}
+
+.turno-tarde-fill {
+    height: 100%;
+    background: var(--extensao-principal);
+}
+
+.grid-semanas-detalhe {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: 8px;
+}
+
+.card-semana-mini {
+    background: var(--bg-card);
+    border: 1px solid var(--borda-sutil);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+}
+
+.card-semana-mini.cumprida {
+    border-color: var(--pesquisa-borda);
+    background: rgba(20, 184, 166, 0.08);
+}
+
+.semana-mini-titulo {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--texto-principal);
+}
+
+.semana-mini-sub {
+    font-size: 0.72rem;
+    color: var(--texto-suave);
+    margin-top: 2px;
+}
+
+/* ==========================================
+   MODAL DECLARAÇÃO OFICIAL
+   ========================================== */
+.barra-controles-declaracao {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.campo-inline-decl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.83rem;
+    font-weight: 700;
+}
+
+.folha-declaracao-a4 {
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 10px;
+    padding: 32px 36px;
+    line-height: 1.6;
+}
+
+.decl-cabecalho-institucional {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid #cbd5e1;
+    margin-bottom: 18px;
+}
+
+.decl-logo {
+    width: 56px;
+    height: auto;
+}
+
+.decl-instituicao-texto {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.82rem;
+    color: #334155;
+}
+
+.decl-titulo-documento {
+    text-align: center;
+    font-size: 1.05rem;
+    font-weight: 800;
+    margin: 16px 0;
+    letter-spacing: 0.03em;
+}
+
+.decl-paragrafo-corpo {
+    text-align: justify;
+    font-size: 0.9rem;
+    margin-bottom: 16px;
+}
+
+.decl-tabela-registros {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+    margin-bottom: 22px;
+}
+
+.decl-tabela-registros th,
+.decl-tabela-registros td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 8px;
+    text-align: center;
+}
+
+.decl-tabela-registros th {
+    background: #f1f5f9;
+    font-weight: 700;
+}
+
+.decl-rodape-assinatura {
+    margin-top: 24px;
+    text-align: center;
+}
+
+.decl-local-data {
+    text-align: right;
+    font-size: 0.86rem;
+    margin-bottom: 34px;
+}
+
+.decl-linha-assinatura {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 280px;
+    font-size: 0.85rem;
+}
+
+.traco-assinatura {
+    width: 100%;
+    border-top: 1px solid #0f172a;
+    margin-bottom: 6px;
+}
+
+.decl-codigo-autenticidade {
+    margin-top: 20px;
+    font-size: 0.74rem;
+    color: #475569;
+}

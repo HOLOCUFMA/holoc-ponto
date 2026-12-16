@@ -1,0 +1,807 @@
+// ==========================================
+// MÓDULO DE RENDIMENTO INDIVIDUAL E METAS - HOLOC UFMA
+// ==========================================
+import {
+    escaparHtml,
+    formatarDataBr,
+    obterDataLocalIso,
+    formatarMinutosEmHoras,
+    calcularMinutosRegistro,
+    normalizarTexto
+} from "../utils/helpers.js";
+
+// Regras operacionais oficiais do HOLOC (Dezembro/2026)
+const MINUTOS_DIA_VALIDO = 180;      // 3h mínimas para validar o dia
+const META_BOLSISTA_SEMANA = 720;    // 12h/semana (4 dias válidos)
+const META_VOLUNTARIO_SEMANA = 360;  // 6h/semana (2 dias válidos)
+const DIAS_BOLSISTA_SEMANA = 4;
+const DIAS_VOLUNTARIO_SEMANA = 2;
+
+let mesRendimentoAdmin = obterDataLocalIso().slice(0, 7);
+let focoIntegranteAdminId = "";
+let mesRendimentoPublico = obterDataLocalIso().slice(0, 7);
+let funcionarioPublicoAtualId = "";
+
+export function obterMetasVinculo(func) {
+    const isBolsista = (func?.vinculo || func?.tipo || "").toLowerCase() === "bolsista";
+    return {
+        isBolsista,
+        rotuloVinculo: isBolsista ? "Bolsista" : "Voluntário",
+        minutosSemanaMeta: isBolsista ? META_BOLSISTA_SEMANA : META_VOLUNTARIO_SEMANA,
+        diasSemanaMeta: isBolsista ? DIAS_BOLSISTA_SEMANA : DIAS_VOLUNTARIO_SEMANA,
+        horasSemanaTexto: isBolsista ? "12h/sem" : "6h/sem"
+    };
+}
+
+function classificarTurnoPredominante(minutosManha, minutosTarde) {
+    const temManha = minutosManha >= 30;
+    const temTarde = minutosTarde >= 30;
+
+    if (temManha && temTarde) {
+        return { rotulo: "Manhã e Tarde", classe: "integral" };
+    }
+    if (temManha || (minutosManha > 0 && minutosManha >= minutosTarde)) {
+        return { rotulo: "Manhã", classe: "manha" };
+    }
+    if (temTarde || minutosTarde > 0) {
+        return { rotulo: "Tarde", classe: "tarde" };
+    }
+    return { rotulo: "Sem turno", classe: "neutro" };
+}
+export function calcularMetricasMensaisIntegrante(funcId, mesIso, estado) {
+    const func = estado.funcionarios?.[funcId];
+    const metas = obterMetasVinculo(func);
+    const [anoStr, mesStr] = (mesIso || obterDataLocalIso().slice(0, 7)).split("-");
+    const ano = parseInt(anoStr, 10);
+    const mes = parseInt(mesStr, 10);
+    const totalDiasMes = new Date(ano, mes, 0).getDate();
+    const primeiroDiaSemana = new Date(ano, mes - 1, 1).getDay();
+
+    const registrosMes = Object.values(estado.registros || {}).filter((r) => {
+        return r && r.funcionarioId === funcId && r.data && r.data.startsWith(`${anoStr}-${mesStr}`) && r.horaEntrada && r.horaSaida;
+    });
+
+    const minutosPorDia = {};
+    let minutosTotais = 0;
+    let minutosManha = 0;
+    let minutosTarde = 0;
+    let totalBatidas = 0;
+
+    registrosMes.forEach((r) => {
+        const mins = calcularMinutosRegistro(r);
+        if (mins <= 0) return;
+
+        totalBatidas += 1;
+        minutosTotais += mins;
+        minutosPorDia[r.data] = (minutosPorDia[r.data] || 0) + mins;
+
+        const [hEnt, mEnt] = r.horaEntrada.split(":").map(Number);
+        const [hSai, mSai] = r.horaSaida.split(":").map(Number);
+        const entTotal = (hEnt || 0) * 60 + (mEnt || 0);
+        const saiTotal = (hSai || 0) * 60 + (mSai || 0);
+        const corteMeioDia = 12 * 60;
+
+        minutosManha += Math.max(0, Math.min(saiTotal, corteMeioDia) - entTotal);
+        minutosTarde += Math.max(0, saiTotal - Math.max(entTotal, corteMeioDia));
+    });
+    // Agrupa os dias do mês em semanas de calendário
+    const semanasMap = new Map();
+    let diasValidosTotal = 0;
+    let diasCurtosTotal = 0;
+
+    for (let dia = 1; dia <= totalDiasMes; dia++) {
+        const diaPad = String(dia).padStart(2, "0");
+        const dataIso = `${anoStr}-${mesStr}-${diaPad}`;
+        const minsDia = minutosPorDia[dataIso] || 0;
+
+        if (minsDia >= MINUTOS_DIA_VALIDO) {
+            diasValidosTotal += 1;
+        } else if (minsDia > 0) {
+            diasCurtosTotal += 1;
+        }
+
+        const indiceSemana = Math.floor((dia - 1 + primeiroDiaSemana) / 7) + 1;
+        if (!semanasMap.has(indiceSemana)) {
+            semanasMap.set(indiceSemana, {
+                numero: indiceSemana,
+                diaInicio: diaPad,
+                diaFim: diaPad,
+                minutos: 0,
+                diasValidos: 0
+            });
+        }
+        const sem = semanasMap.get(indiceSemana);
+        sem.diaFim = diaPad;
+        sem.minutos += minsDia;
+        if (minsDia >= MINUTOS_DIA_VALIDO) {
+            sem.diasValidos += 1;
+        }
+    }
+
+    const semanas = Array.from(semanasMap.values()).map((s) => ({
+        ...s,
+        metaCumprida: s.minutos >= metas.minutosSemanaMeta && s.diasValidos >= metas.diasSemanaMeta
+    }));
+
+    const metaMensalEstimada = metas.minutosSemanaMeta * 4;
+    const percentualMensal = metaMensalEstimada > 0
+        ? Math.min(100, Math.round((minutosTotais / metaMensalEstimada) * 100))
+        : 0;
+
+    const turnoInfo = classificarTurnoPredominante(minutosManha, minutosTarde);
+
+    return {
+        anoStr,
+        mesStr,
+        totalDiasMes,
+        primeiroDiaSemana,
+        metas,
+        minutosPorDia,
+        minutosTotais,
+        minutosManha,
+        minutosTarde,
+        turnoInfo,
+        totalBatidas,
+        diasValidosTotal,
+        diasCurtosTotal,
+        semanas,
+        metaMensalEstimada,
+        percentualMensal
+    };
+}
+// ==========================================
+// CÁLCULO DE SEMANAS RESTANTES DO PERÍODO ATIVO
+// ==========================================
+function calcularResumoPeriodoAtivo(estado) {
+    const periodoId = estado?.configuracoes?.periodoAtivoId || "";
+    const periodo = periodoId ? estado?.periodos?.[periodoId] : null;
+    if (!periodo || !periodo.dataFim) return null;
+
+    const hojeIso = obterDataLocalIso();
+    const dataHoje = new Date(`${hojeIso}T00:00:00`);
+    const dataFim = new Date(`${periodo.dataFim}T00:00:00`);
+
+    if (Number.isNaN(dataHoje.getTime()) || Number.isNaN(dataFim.getTime())) {
+        return null;
+    }
+
+    const diffMs = dataFim.getTime() - dataHoje.getTime();
+    const diasRestantes = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    const semanasRestantes = diasRestantes > 0 ? Math.ceil(diasRestantes / 7) : 0;
+
+    return {
+        nome: periodo.nome || "Período Ativo",
+        dataInicio: periodo.dataInicio || "",
+        dataFim: periodo.dataFim,
+        diasRestantes,
+        semanasRestantes,
+        encerrado: diasRestantes < 0
+    };
+}
+
+// ==========================================
+// VISÃO GERAL DE RENDIMENTO NO PAINEL ADMIN
+// ==========================================
+let filtroTextoAdmin = "";
+let filtroEquipeAdmin = "";
+let filtroVinculoAdmin = "";
+let filtroMetaAdmin = "";
+export function renderizarPainelRendimentoAdmin(estado, containerId = "adminRendimentoContainer") {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    // Se um integrante específico foi aberto, exibe o painel de foco individual
+    if (focoIntegranteAdminId && estado.funcionarios?.[focoIntegranteAdminId]) {
+        renderizarFocoIntegrante(focoIntegranteAdminId, mesRendimentoAdmin, estado, containerId, true);
+        return;
+    }
+    focoIntegranteAdminId = "";
+
+    const ativos = Object.entries(estado.funcionarios || {})
+        .map(([id, f]) => ({ id, ...f }))
+        .filter((f) => f.ativo !== false);
+
+    // Coleta equipes disponíveis para o seletor de filtro
+    const equipesSet = new Set(["Extensão", "Pesquisa"]);
+    ativos.forEach((f) => {
+        if (f.categoria) equipesSet.add(f.categoria.trim());
+    });
+
+    const baseFiltrados = ativos.filter((f) => {
+        const metas = obterMetasVinculo(f);
+        if (filtroTextoAdmin && !normalizarTexto(f.nome || "").includes(normalizarTexto(filtroTextoAdmin))) {
+            return false;
+        }
+        if (filtroEquipeAdmin && (f.categoria || "Extensão").trim() !== filtroEquipeAdmin) {
+            return false;
+        }
+        if (filtroVinculoAdmin === "bolsista" && !metas.isBolsista) return false;
+        if (filtroVinculoAdmin === "voluntario" && metas.isBolsista) return false;
+        return true;
+    });
+
+    // Calcula métricas individuais e aplica o filtro rápido de meta semanal
+    const cardsDados = baseFiltrados
+        .map((func) => {
+            const metricas = calcularMetricasMensaisIntegrante(func.id, mesRendimentoAdmin, estado);
+            const semanasComAtividade = metricas.semanas.filter((s) => s.minutos > 0 || s.metaCumprida);
+            const ultimaSemana = semanasComAtividade.length > 0
+                ? semanasComAtividade[semanasComAtividade.length - 1]
+                : metricas.semanas[0];
+
+            return { func, metricas, ultimaSemana };
+        })
+        .filter(({ ultimaSemana }) => {
+            if (filtroMetaAdmin === "meta_ok") return Boolean(ultimaSemana?.metaCumprida);
+            if (filtroMetaAdmin === "pendente") return !ultimaSemana?.metaCumprida;
+            return true;
+        });
+
+    let somaMinutosTodos = 0;
+    let totalDiasValidosTodos = 0;
+    let totalMetaCumpridaAtual = 0;
+
+    cardsDados.forEach(({ metricas, ultimaSemana }) => {
+        somaMinutosTodos += metricas.minutosTotais;
+        totalDiasValidosTodos += metricas.diasValidosTotal;
+        if (ultimaSemana?.metaCumprida) {
+            totalMetaCumpridaAtual += 1;
+        }
+    });
+    const opcoesEquipeHtml = `<option value="">Todas as equipes</option>` +
+        Array.from(equipesSet).map((eq) =>
+            `<option value="${escaparHtml(eq)}" ${filtroEquipeAdmin === eq ? "selected" : ""}>${escaparHtml(eq)}</option>`
+        ).join("");
+
+    // Agrupa os cards por equipe
+    const grupos = new Map();
+    grupos.set("Extensão", []);
+    grupos.set("Pesquisa", []);
+
+    cardsDados.forEach((item) => {
+        const cat = (item.func.categoria || "Extensão").trim();
+        const norm = normalizarTexto(cat);
+        if (norm === "extensao") {
+            grupos.get("Extensão").push(item);
+        } else if (norm === "pesquisa") {
+            grupos.get("Pesquisa").push(item);
+        } else {
+            if (!grupos.has(cat)) grupos.set(cat, []);
+            grupos.get(cat).push(item);
+        }
+    });
+
+    let gruposHtml = "";
+    grupos.forEach((lista, nomeEquipe) => {
+        if (lista.length === 0) return;
+
+        lista.sort((a, b) => b.metricas.minutosTotais - a.metricas.minutosTotais);
+        const norm = normalizarTexto(nomeEquipe);
+        const classeEquipe = norm === "extensao"
+            ? "equipe-extensao"
+            : norm === "pesquisa"
+                ? "equipe-pesquisa"
+                : "equipe-outros";
+        const classeCor = norm === "extensao"
+            ? "cor-extensao"
+            : norm === "pesquisa"
+                ? "cor-pesquisa"
+                : "cor-outros";
+                const cardsHtml = lista.map(({ func, metricas }) => {
+            const pct = metricas.percentualMensal;
+            const classeBarra = pct >= 100 ? "ok" : pct > 0 ? "andamento" : "neutro";
+            const semanasOk = metricas.semanas.filter((s) => s.metaCumprida).length;
+            const totalSemanas = metricas.semanas.length;
+            const classeSemanas = semanasOk > 0 ? "ok" : pct > 0 ? "andamento" : "neutro";
+
+            return `
+                <article class="item-integrante-rendimento ${classeEquipe}" data-abrir-foco-func="${func.id}">
+                    <div class="bloco-integrante-topo">
+                        <div class="item-integrante-nome">${escaparHtml(func.nome)}</div>
+                        <span class="tag-vinculo-limpa ${metricas.metas.isBolsista ? "bolsista" : "voluntario"}">
+                            ${escaparHtml(metricas.metas.rotuloVinculo)} · ${escaparHtml(metricas.metas.horasSemanaTexto)}
+                        </span>
+                    </div>
+
+                    <div class="bloco-horas-linha">
+                        <span class="bloco-horas-valor">${escaparHtml(formatarMinutosEmHoras(metricas.minutosTotais))}</span>
+                        <span class="bloco-horas-meta">Meta est.: ${escaparHtml(formatarMinutosEmHoras(metricas.metaMensalEstimada))}</span>
+                    </div>
+
+                    <div class="bloco-barra-trilho">
+                        <div class="bloco-barra-fill ${classeBarra}" style="width: ${pct}%;"></div>
+                    </div>
+
+                    <div class="bloco-integrante-rodape">
+                        <span class="badge-turno-card ${metricas.turnoInfo.classe}">
+                            ${escaparHtml(metricas.turnoInfo.rotulo)}
+                        </span>
+                        <div class="bloco-rodape-dir">
+                            <span class="badge-semanas-ok ${classeSemanas}" title="${metricas.diasValidosTotal} dia(s) válidos ≥ 3h">
+                                <span class="ponto-status"></span>
+                                ${semanasOk}/${totalSemanas} sem. OK
+                            </span>
+                            <svg class="seta-card-detalhe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <path d="M9 18l6-6-6-6"/>
+                            </svg>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }).join("");
+
+        gruposHtml += `
+            <section>
+                <div class="grupo-equipe-header">
+                    <span class="${classeCor}">${escaparHtml(nomeEquipe)}</span>
+                    <span class="grupo-equipe-qtd">${lista.length} integrante(s)</span>
+                </div>
+                <div class="grid-blocos-rendimento">
+                    ${cardsHtml}
+                </div>
+            </section>
+        `;
+    });
+    const resumoPeriodo = calcularResumoPeriodoAtivo(estado);
+    const bannerPeriodoHtml = resumoPeriodo
+        ? `
+            <div class="banner-periodo-restante">
+                <span>
+                    Período ativo: <strong>${escaparHtml(resumoPeriodo.nome)}</strong>
+                    (até ${escaparHtml(formatarDataBr(resumoPeriodo.dataFim))})
+                </span>
+                <span>
+                    ${resumoPeriodo.encerrado
+                        ? `<strong>Período encerrado</strong>`
+                        : `Restam <strong>${resumoPeriodo.semanasRestantes} semana(s)</strong> (${resumoPeriodo.diasRestantes} dia(s))`
+                    }
+                </span>
+            </div>
+        `
+        : "";
+
+    container.innerHTML = `
+        ${bannerPeriodoHtml}
+
+        <div class="filtros-rendimento-grid">
+            <div class="campo-filtro-rend">
+                <label for="rendFiltroMesInput">Mês de Referência</label>
+                <input type="month" id="rendFiltroMesInput" value="${escaparHtml(mesRendimentoAdmin)}">
+            </div>
+            <div class="campo-filtro-rend">
+                <label for="rendFiltroBuscaInput">Buscar Integrante</label>
+                <input type="text" id="rendFiltroBuscaInput" value="${escaparHtml(filtroTextoAdmin)}" placeholder="Nome do discente...">
+            </div>
+            <div class="campo-filtro-rend">
+                <label for="rendFiltroEquipeSelect">Equipe</label>
+                <select id="rendFiltroEquipeSelect">${opcoesEquipeHtml}</select>
+            </div>
+            <div class="campo-filtro-rend">
+                <label for="rendFiltroVinculoSelect">Vínculo</label>
+                <select id="rendFiltroVinculoSelect">
+                    <option value="">Todos os vínculos</option>
+                    <option value="bolsista" ${filtroVinculoAdmin === "bolsista" ? "selected" : ""}>Bolsistas (12h/sem)</option>
+                    <option value="voluntario" ${filtroVinculoAdmin === "voluntario" ? "selected" : ""}>Voluntários (6h/sem)</option>
+                </select>
+            </div>
+            <div class="campo-filtro-rend">
+                <label for="rendFiltroMetaSelect">Meta Semanal</label>
+                <select id="rendFiltroMetaSelect">
+                    <option value="">Todas as metas</option>
+                    <option value="meta_ok" ${filtroMetaAdmin === "meta_ok" ? "selected" : ""}>Meta semanal OK</option>
+                    <option value="pendente" ${filtroMetaAdmin === "pendente" ? "selected" : ""}>Meta semanal pendente</option>
+                </select>
+            </div>
+        </div>
+        <div class="resumo-geral-rendimento">
+            <div class="card-kpi-rendimento">
+                <div class="kpi-titulo">Carga Horária Consolidada</div>
+                <div class="kpi-valor">${escaparHtml(formatarMinutosEmHoras(somaMinutosTodos))}</div>
+            </div>
+            <div class="card-kpi-rendimento">
+                <div class="kpi-titulo">Dias Válidos (≥ 3h) no Mês</div>
+                <div class="kpi-valor">${totalDiasValidosTodos} dia(s)</div>
+            </div>
+            <div class="card-kpi-rendimento">
+                <div class="kpi-titulo">Integrantes Exibidos</div>
+                <div class="kpi-valor">${cardsDados.length} <small style="font-size:0.78rem; color:var(--texto-suave); font-weight:600;">(${totalMetaCumpridaAtual} com meta recente OK)</small></div>
+            </div>
+        </div>
+
+        <div class="grupos-rendimento-container">
+            ${gruposHtml || `<p style="color:var(--texto-suave); font-size:0.86rem;">Nenhum integrante encontrado para os filtros selecionados.</p>`}
+        </div>
+    `;
+
+    // Eventos dos filtros e clique nos cards
+    document.getElementById("rendFiltroMesInput")?.addEventListener("change", (e) => {
+        mesRendimentoAdmin = e.target.value || obterDataLocalIso().slice(0, 7);
+        renderizarPainelRendimentoAdmin(estado, containerId);
+    });
+
+    document.getElementById("rendFiltroBuscaInput")?.addEventListener("input", (e) => {
+        filtroTextoAdmin = e.target.value || "";
+        renderizarPainelRendimentoAdmin(estado, containerId);
+    });
+
+    document.getElementById("rendFiltroEquipeSelect")?.addEventListener("change", (e) => {
+        filtroEquipeAdmin = e.target.value || "";
+        renderizarPainelRendimentoAdmin(estado, containerId);
+    });
+
+    document.getElementById("rendFiltroVinculoSelect")?.addEventListener("change", (e) => {
+        filtroVinculoAdmin = e.target.value || "";
+        renderizarPainelRendimentoAdmin(estado, containerId);
+    });
+
+    document.getElementById("rendFiltroMetaSelect")?.addEventListener("change", (e) => {
+        filtroMetaAdmin = e.target.value || "";
+        renderizarPainelRendimentoAdmin(estado, containerId);
+    });
+
+    container.querySelectorAll("[data-abrir-foco-func]").forEach((card) => {
+        card.addEventListener("click", () => {
+            focoIntegranteAdminId = card.getAttribute("data-abrir-foco-func") || "";
+            renderizarPainelRendimentoAdmin(estado, containerId);
+        });
+    });
+}
+// ==========================================
+// PAINEL DE FOCO INDIVIDUAL (ADMIN E PÚBLICO)
+// ==========================================
+export function renderizarFocoIntegrante(funcId, mesIso, estado, containerId, isModoAdmin = true) {
+    const container = document.getElementById(containerId);
+    const func = estado.funcionarios?.[funcId];
+    if (!container || !func) return;
+
+    const metricas = calcularMetricasMensaisIntegrante(funcId, mesIso, estado);
+    const semanasOk = metricas.semanas.filter((s) => s.metaCumprida).length;
+    const totalSemanas = metricas.semanas.length;
+
+    const totalTurnosMin = metricas.minutosManha + metricas.minutosTarde;
+    const pctManha = totalTurnosMin > 0 ? Math.round((metricas.minutosManha / totalTurnosMin) * 100) : 0;
+    const pctTarde = totalTurnosMin > 0 ? 100 - pctManha : 0;
+
+    const barraSuperiorHtml = isModoAdmin
+        ? `
+            <div class="foco-voltar-row animar-entrada-foco">
+                <button type="button" class="btn-voltar-lista-rendimento" id="btnVoltarListaRendimentoAdmin">
+                    <svg class="seta-voltar-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M15 18l-6-6 6-6"/>
+                    </svg>
+                    Voltar para todos os integrantes
+                </button>
+            </div>
+        `
+        : `
+            <div class="foco-voltar-row animar-entrada-foco">
+                <span class="foco-pill-meta">Regra oficial: ≥ 3h/dia · Meta ${escaparHtml(metricas.metas.horasSemanaTexto)}</span>
+                <button type="button" class="btn-admin-primary" id="btnAbrirDeclaracaoNoRendimento">
+                    Gerar Declaração Oficial (PDF)
+                </button>
+            </div>
+        `;
+
+    const semanasCardsHtml = metricas.semanas.map((sem) => `
+        <div class="card-semana-mini ${sem.metaCumprida ? "cumprida" : ""}">
+            <div class="semana-mini-titulo">
+                Semana ${sem.numero} (${sem.diaInicio}/${metricas.mesStr} a ${sem.diaFim}/${metricas.mesStr})
+            </div>
+            <div class="semana-mini-sub">
+                ${escaparHtml(formatarMinutosEmHoras(sem.minutos))} · ${sem.diasValidos}/${metricas.metas.diasSemanaMeta} dia(s) ≥ 3h
+                ${sem.metaCumprida ? "· Meta OK" : ""}
+            </div>
+        </div>
+    `).join("");
+    container.innerHTML = `
+        ${barraSuperiorHtml}
+
+        <div class="foco-header-bar animar-entrada-foco animar-delay-1">
+            <div class="foco-pessoa-info">
+                <h3 class="foco-pessoa-nome">${escaparHtml(func.nome)}</h3>
+                <span class="tag-vinculo-limpa ${metricas.metas.isBolsista ? "bolsista" : "voluntario"}">
+                    ${escaparHtml(metricas.metas.rotuloVinculo)}
+                </span>
+                <span class="foco-pill-meta">${escaparHtml(func.categoria || "Extensão")}</span>
+                <span class="badge-turno-card ${metricas.turnoInfo.classe}">${escaparHtml(metricas.turnoInfo.rotulo)}</span>
+                <span class="foco-pill-meta">Meta: ${escaparHtml(metricas.metas.horasSemanaTexto)} (${metricas.metas.diasSemanaMeta} dias ≥ 3h)</span>
+            </div>
+
+            <div class="foco-seletor-mes">
+                <button type="button" class="btn-nav-mes" id="btnMesAnteriorFoco" title="Mês anterior">‹</button>
+                <span class="foco-mes-badge">${escaparHtml(formatarMesAnoTitulo(mesIso))}</span>
+                <button type="button" class="btn-nav-mes" id="btnMesProximoFoco" title="Próximo mês">›</button>
+            </div>
+        </div>
+
+        <div class="foco-kpis-grid animar-entrada-foco animar-delay-2">
+            <div class="card-foco-kpi">
+                <div class="foco-kpi-label">Horas Cumpridas no Mês</div>
+                <div class="foco-kpi-principal teal">${escaparHtml(formatarMinutosEmHoras(metricas.minutosTotais))}</div>
+                <div class="foco-kpi-sub">${metricas.percentualMensal}% da meta mensal estimada (${escaparHtml(formatarMinutosEmHoras(metricas.metaMensalEstimada))})</div>
+            </div>
+
+            <div class="card-foco-kpi">
+                <div class="foco-kpi-label">Dias Válidos (≥ 3h)</div>
+                <div class="foco-kpi-principal amber">${metricas.diasValidosTotal} dia(s)</div>
+                <div class="foco-kpi-sub">${metricas.diasCurtosTotal} dia(s) abaixo de 3h no mês</div>
+            </div>
+
+            <div class="card-foco-kpi">
+                <div class="foco-kpi-label">Semanas com Meta Cumprida</div>
+                <div class="foco-kpi-principal white">${semanasOk} de ${totalSemanas}</div>
+                <div class="foco-kpi-sub">Exigência: ${escaparHtml(metricas.metas.horasSemanaTexto)} e ${metricas.metas.diasSemanaMeta} dias válidos</div>
+            </div>
+        </div>
+
+        <div class="foco-graficos-grid animar-entrada-foco animar-delay-3">
+            ${construirHtmlGraficoSemanas(metricas)}
+            ${construirHtmlCalendarioMes(metricas)}
+        </div>
+
+        <div class="foco-insights-grid animar-entrada-foco animar-delay-4">
+            <div class="card-resumo-foco">
+                <div class="grafico-titulo-row">
+                    <span>Distribuição por Turno</span>
+                    <span class="grafico-titulo-meta">Manhã vs. Tarde</span>
+                </div>
+                <div class="linha-detalhe-foco">
+                    <span>Manhã (até 12h): <strong>${escaparHtml(formatarMinutosEmHoras(metricas.minutosManha))}</strong> (${pctManha}%)</span>
+                    <span>Tarde (após 12h): <strong>${escaparHtml(formatarMinutosEmHoras(metricas.minutosTarde))}</strong> (${pctTarde}%)</span>
+                </div>
+                <div class="barra-turno-split">
+                    <div class="turno-manha-fill" style="width: ${pctManha}%;"></div>
+                    <div class="turno-tarde-fill" style="width: ${pctTarde}%;"></div>
+                </div>
+                <div class="linha-batidas-rodape">
+                    <span>Total de turnos concluídos no mês</span>
+                    <strong>${metricas.totalBatidas} registro(s)</strong>
+                </div>
+            </div>
+
+            <div class="card-resumo-foco">
+                <div class="grafico-titulo-row">
+                    <span>Detalhamento Semanal</span>
+                    <span class="grafico-titulo-meta">Resumo por semana</span>
+                </div>
+                <div class="grid-semanas-detalhe">
+                    ${semanasCardsHtml}
+                </div>
+            </div>
+        </div>
+    `;
+    // Eventos de navegação e ações
+    document.getElementById("btnVoltarListaRendimentoAdmin")?.addEventListener("click", () => {
+        focoIntegranteAdminId = "";
+        renderizarPainelRendimentoAdmin(estado, containerId);
+    });
+
+    document.getElementById("btnMesAnteriorFoco")?.addEventListener("click", () => {
+        const novoMes = deslocarMesIso(mesIso, -1);
+        if (isModoAdmin) {
+            mesRendimentoAdmin = novoMes;
+            renderizarFocoIntegrante(funcId, mesRendimentoAdmin, estado, containerId, true);
+        } else {
+            mesRendimentoPublico = novoMes;
+            renderizarFocoIntegrante(funcId, mesRendimentoPublico, estado, containerId, false);
+        }
+    });
+
+    document.getElementById("btnMesProximoFoco")?.addEventListener("click", () => {
+        const novoMes = deslocarMesIso(mesIso, 1);
+        if (isModoAdmin) {
+            mesRendimentoAdmin = novoMes;
+            renderizarFocoIntegrante(funcId, mesRendimentoAdmin, estado, containerId, true);
+        } else {
+            mesRendimentoPublico = novoMes;
+            renderizarFocoIntegrante(funcId, mesRendimentoPublico, estado, containerId, false);
+        }
+    });
+
+    document.getElementById("btnAbrirDeclaracaoNoRendimento")?.addEventListener("click", () => {
+        window.dispatchEvent(new CustomEvent("holoc:abrir-declaracao", { detail: { funcId } }));
+    });
+}
+function construirHtmlGraficoSemanas(metricas) {
+    const metaSemMin = metricas.metas.minutosSemanaMeta || 360;
+    const maiorValorSem = metricas.semanas.reduce((acc, item) => Math.max(acc, item.minutos), 0);
+    const tetoEscala = Math.max(metaSemMin * 1.25, maiorValorSem, 60);
+    const linhaMetaPct = Math.min(94, Math.round((metaSemMin / tetoEscala) * 100));
+
+    const colunasHtml = metricas.semanas.map((sem) => {
+        const pctAltura = sem.minutos > 0
+            ? Math.max(6, Math.min(100, Math.round((sem.minutos / tetoEscala) * 100)))
+            : 0;
+        const corPreenchimento = sem.metaCumprida
+            ? "var(--pesquisa-claro)"
+            : sem.minutos > 0
+                ? "var(--extensao-claro)"
+                : "rgba(148, 163, 184, 0.2)";
+        const labelTopo = sem.minutos > 0
+            ? `${(sem.minutos / 60).toFixed(1).replace(".0", "")}h`
+            : "0h";
+
+        return `
+            <div class="coluna-barra-item" title="Semana ${sem.numero}: ${escaparHtml(formatarMinutosEmHoras(sem.minutos))} (${sem.diasValidos} dia(s) ≥ 3h)">
+                <span class="barra-valor-topo">${escaparHtml(labelTopo)}</span>
+                <div class="barra-trilho">
+                    <div class="barra-preenchimento" style="height: ${pctAltura}%; background: ${corPreenchimento};"></div>
+                </div>
+            </div>
+        `;
+    }).join("");
+
+    const eixoXHtml = metricas.semanas.map((sem) => `
+        <span class="${sem.metaCumprida ? "sem-destaque" : ""}">Sem ${sem.numero}</span>
+    `).join("");
+
+    return `
+        <div class="card-grafico-foco">
+            <div class="grafico-titulo-row">
+                <span>Evolução Semanal no Mês</span>
+                <span class="grafico-titulo-meta">Meta: ${escaparHtml(metricas.metas.horasSemanaTexto)}</span>
+            </div>
+            <div class="grafico-barras-area">
+                <div class="linha-meta-grafico" style="bottom: ${linhaMetaPct}%;">
+                    <span>Meta (${escaparHtml(metricas.metas.horasSemanaTexto)})</span>
+                </div>
+                ${colunasHtml}
+            </div>
+            <div class="grafico-eixo-x">
+                ${eixoXHtml}
+            </div>
+        </div>
+    `;
+}
+function construirHtmlCalendarioMes(metricas) {
+    const diasSemanaCabecalho = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+    const hojeIso = obterDataLocalIso();
+
+    const cabecalhoHtml = diasSemanaCabecalho
+        .map((sigla) => `<span>${sigla}</span>`)
+        .join("");
+
+    let celulasHtml = "";
+    for (let vazio = 0; vazio < metricas.primeiroDiaSemana; vazio++) {
+        celulasHtml += `<div class="celula-dia-cal" style="opacity: 0.2;"></div>`;
+    }
+
+    for (let dia = 1; dia <= metricas.totalDiasMes; dia++) {
+        const diaStr = String(dia).padStart(2, "0");
+        const chaveData = `${metricas.anoStr}-${metricas.mesStr}-${diaStr}`;
+        const minsNoDia = metricas.minutosPorDia[chaveData] || 0;
+
+        let classeStatus = "";
+        if (minsNoDia >= MINUTOS_DIA_VALIDO) {
+            classeStatus = "valido";
+        } else if (minsNoDia > 0) {
+            classeStatus = "curto";
+        }
+
+        const classeHoje = chaveData === hojeIso ? "hoje" : "";
+        const dicaDia = minsNoDia > 0
+            ? `${formatarDataBr(chaveData)}: ${formatarMinutosEmHoras(minsNoDia)}`
+            : `${formatarDataBr(chaveData)}: Sem registro`;
+
+        celulasHtml += `
+            <div class="celula-dia-cal ${classeStatus} ${classeHoje}" title="${escaparHtml(dicaDia)}">
+                ${dia}
+            </div>
+        `;
+    }
+
+    return `
+        <div class="card-calendario-foco">
+            <div class="grafico-titulo-row">
+                <span>Mapa Mensal de Frequência</span>
+                <span class="grafico-titulo-meta">${metricas.diasValidosTotal} dia(s) válido(s)</span>
+            </div>
+
+            <div class="calendario-dias-semana" style="margin-bottom: 6px;">
+                ${cabecalhoHtml}
+            </div>
+
+            <div class="calendario-grid-mes">
+                ${celulasHtml}
+            </div>
+
+            <div class="legenda-calendario-foco">
+                <span>
+                    <i class="quadrado-legenda" style="background: rgba(20, 184, 166, 0.35); border: 1px solid var(--pesquisa-claro);"></i>
+                    Dia válido (≥ 3h)
+                </span>
+                <span>
+                    <i class="quadrado-legenda" style="background: rgba(245, 158, 11, 0.35); border: 1px solid var(--extensao-claro);"></i>
+                    Turno parcial (&lt; 3h)
+                </span>
+            </div>
+        </div>
+    `;
+}
+// ==========================================
+// MODAL PÚBLICO: MEU RENDIMENTO INDIVIDUAL
+// ==========================================
+export function abrirModalMeuRendimento(funcId, estado) {
+    const modal = document.getElementById("modalMeuRendimento");
+    if (!modal || !funcId || !estado?.funcionarios?.[funcId]) return;
+
+    funcionarioPublicoAtualId = funcId;
+    mesRendimentoPublico = obterDataLocalIso().slice(0, 7);
+
+    renderizarFocoIntegrante(
+        funcionarioPublicoAtualId,
+        mesRendimentoPublico,
+        estado,
+        "conteudoModalRendimentoPublico",
+        false
+    );
+
+    modal.classList.add("aberto");
+}
+
+export function fecharModalMeuRendimento() {
+    const modal = document.getElementById("modalMeuRendimento");
+    if (modal) modal.classList.remove("aberto");
+    funcionarioPublicoAtualId = "";
+}
+
+export function atualizarModalRendimentoPublico(estado) {
+    const modal = document.getElementById("modalMeuRendimento");
+    if (!modal || !modal.classList.contains("aberto") || !funcionarioPublicoAtualId) return;
+
+    if (!estado?.funcionarios?.[funcionarioPublicoAtualId]) {
+        fecharModalMeuRendimento();
+        return;
+    }
+
+    renderizarFocoIntegrante(
+        funcionarioPublicoAtualId,
+        mesRendimentoPublico,
+        estado,
+        "conteudoModalRendimentoPublico",
+        false
+    );
+}
+// ==========================================
+// AUXILIARES DE NAVEGAÇÃO MENSAL
+// ==========================================
+const NOMES_MESES_PT = {
+    "01": "Janeiro",
+    "02": "Fevereiro",
+    "03": "Março",
+    "04": "Abril",
+    "05": "Maio",
+    "06": "Junho",
+    "07": "Julho",
+    "08": "Agosto",
+    "09": "Setembro",
+    "10": "Outubro",
+    "11": "Novembro",
+    "12": "Dezembro"
+};
+
+function formatarMesAnoTitulo(mesIso) {
+    if (!mesIso || !mesIso.includes("-")) return "Mês Atual";
+    const [ano, mes] = mesIso.split("-");
+    const nomeMes = NOMES_MESES_PT[mes] || mes;
+    return `${nomeMes} de ${ano}`;
+}
+
+function deslocarMesIso(mesIso, variacaoMeses) {
+    const base = (mesIso && mesIso.includes("-"))
+        ? mesIso
+        : obterDataLocalIso().slice(0, 7);
+    const [anoStr, mesStr] = base.split("-");
+    const anoNum = parseInt(anoStr, 10) || new Date().getFullYear();
+    const mesNum = parseInt(mesStr, 10) || (new Date().getMonth() + 1);
+
+    const dataRef = new Date(anoNum, (mesNum - 1) + variacaoMeses, 1);
+    const anoFinal = dataRef.getFullYear();
+    const mesFinal = String(dataRef.getMonth() + 1).padStart(2, "0");
+    return `${anoFinal}-${mesFinal}`;
+}
+
+export function resetarEstadoFocoAdmin() {
+    focoIntegranteAdminId = "";
+    mesRendimentoAdmin = obterDataLocalIso().slice(0, 7);
+}

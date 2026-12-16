@@ -1,0 +1,131 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "funcionarios": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'",
+      ".indexOn": ["nome", "categoria", "ativo"]
+    },
+    "categorias": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'"
+    },
+    "periodos": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'",
+      ".indexOn": ["dataInicio"]
+    },
+    "configuracoes": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'"
+    },
+    "registros": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'",
+      ".indexOn": ["funcionarioId", "data"],
+      "$id": {
+        ".write": "newData.exists()"
+      }
+    },
+    "terminaisAutorizados": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'"
+    },
+    "auditoria": {
+      ".read": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'",
+      ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'",
+      ".indexOn": ["timestamp"]
+    },
+    "eventos": {
+      ".read": true,
+      ".write": true
+    },
+    "holoc_credenciamento": {
+      "evento_ativo": {
+        ".write": "auth != null",
+        "info": {
+          ".read": true,
+          ".write": "auth != null"
+        },
+        "participantes": {
+          ".read": "auth != null",
+          "$participanteId": {
+            ".write": "auth != null || (!data.exists() && newData.exists() && newData.child('presente').val() == false && newData.child('sorteado').val() == false && newData.child('coffeeRetirado').val() == false)",
+            ".validate": "!newData.exists() || newData.hasChildren(['nome', 'email', 'documento', 'origem', 'presente', 'sorteado', 'criadoEm'])"
+          }
+        },
+        "participantes_idx": {
+          "email": {
+            "$emailKey": {
+              ".read": true,
+              ".write": "auth != null || (!data.exists() && newData.exists())"
+            }
+          },
+          "documento": {
+            "$docKey": {
+              ".read": true,
+              ".write": "auth != null || (!data.exists() && newData.exists())"
+            }
+          }
+        },
+        "participantes_status": {
+          ".read": "auth != null",
+          "$participanteId": {
+            ".read": true,
+            ".write": "auth != null || (!data.exists() && newData.exists() && newData.child('presente').val() == false && newData.child('sorteado').val() == false && newData.child('coffeeRetirado').val() == false) || (data.exists() && newData.exists() && data.child('presente').val() == true && data.child('coffeeRetirado').val() != true && root.child('holoc_credenciamento/evento_ativo/info/coffeeBreakLiberado').val() == true && newData.child('coffeeRetirado').val() == true && newData.child('coffeeRetiradoEm').isString() && newData.child('nome').val() == data.child('nome').val() && newData.child('presente').val() == data.child('presente').val() && newData.child('checkinEm').val() == data.child('checkinEm').val() && newData.child('sorteado').val() == data.child('sorteado').val() && newData.child('sorteadoEm').val() == data.child('sorteadoEm').val())",
+            ".validate": "!newData.exists() || (newData.hasChildren(['nome', 'presente', 'sorteado']) && !newData.hasChild('email') && !newData.hasChild('documento'))"
+          }
+        },
+        "sorteios": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        }
+      }
+    },
+    "ia_holoc": {
+      ".read": true,
+      "knowledge": {
+        ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'"
+      },
+      "members": {
+        ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'"
+      },
+      "config": {
+        ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'"
+      },
+      "groq_stats": {
+        ".read": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'",
+        ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'"
+      },
+      "logs": {
+        ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'",
+        "$logId": {
+          ".write": "newData.exists()"
+        }
+      },
+      "feedback": {
+        ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'",
+        "$fbId": {
+          ".write": "newData.exists()"
+        }
+      },
+      "profiles": {
+        "$profileId": {
+          ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2' || (!data.exists() && newData.exists())",
+          "pinHash": {
+            ".write": "newData.exists()",
+            ".validate": "newData.isString() && newData.val().length === 64"
+          },
+          "chats": {
+            ".write": true
+          }
+        }
+      }
+    },
+    "ia_holoc_secreto": {
+      ".read": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'",
+      ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'"
+    }
+  }
+}

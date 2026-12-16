@@ -1,0 +1,196 @@
+/* ==========================================
+   PRÉ-VISUALIZAÇÃO DA DECLARAÇÃO (FOLHA A4)
+   ========================================== */
+.barra-controles-declaracao {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    background: var(--bg-card-elevado);
+    border: 1px solid var(--borda-sutil);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+}
+
+.campo-inline-decl {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.campo-inline-decl label {
+    font-size: 0.83rem;
+    font-weight: 700;
+    color: var(--texto-secundario);
+}
+
+.campo-inline-decl select {
+    background: var(--bg-input);
+    border: 1px solid var(--borda-sutil);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    color: var(--texto-principal);
+    font-family: inherit;
+    font-size: 0.84rem;
+}
+
+.folha-declaracao-a4 {
+    background: #ffffff;
+    color: #111827;
+    border: 1px solid var(--borda-hover);
+    border-radius: var(--radius-sm);
+    padding: 32px 38px;
+    font-family: 'Times New Roman', Times, serif;
+    font-size: 11.5pt;
+    line-height: 1.65;
+    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.55);
+}
+
+.decl-cabecalho-institucional {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 2px solid #0d9488;
+    padding-bottom: 12px;
+    margin-bottom: 20px;
+}
+
+.decl-logo {
+    max-height: 52px;
+    width: auto;
+    display: block;
+}
+
+.decl-instituicao-texto {
+    display: flex;
+    flex-direction: column;
+    text-align: right;
+    font-family: 'Inter', Arial, sans-serif;
+    font-size: 8pt;
+    color: #1e293b;
+    line-height: 1.38;
+}
+
+.decl-titulo-documento {
+    text-align: center;
+    font-size: 13pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 16px 0 20px;
+}
+
+.decl-paragrafo-corpo {
+    text-align: justify;
+    text-indent: 2em;
+    margin-bottom: 18px;
+}
+
+.decl-tabela-registros {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Inter', Arial, sans-serif;
+    font-size: 9pt;
+    margin-bottom: 24px;
+}
+
+.decl-tabela-registros th,
+.decl-tabela-registros td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 8px;
+    text-align: center;
+}
+
+.decl-tabela-registros th {
+    background: #f1f5f9;
+    font-weight: 700;
+}
+
+.decl-rodape-assinatura {
+    margin-top: 24px;
+}
+
+.decl-local-data {
+    text-align: right;
+    margin-bottom: 44px;
+}
+
+.decl-linha-assinatura {
+    text-align: center;
+    line-height: 1.4;
+}
+
+.traco-assinatura {
+    width: 320px;
+    max-width: 100%;
+    margin: 0 auto 6px;
+    border-top: 1px solid #111827;
+}
+
+.decl-linha-assinatura strong {
+    display: block;
+    font-size: 11pt;
+    text-transform: uppercase;
+}
+
+.decl-linha-assinatura span {
+    font-size: 10pt;
+}
+
+.decl-codigo-autenticidade {
+    margin-top: 26px;
+    padding-top: 10px;
+    border-top: 1px dashed #94a3b8;
+    font-family: 'Inter', Arial, sans-serif;
+    font-size: 8pt;
+    color: #475569;
+    text-align: center;
+}
+
+/* ==========================================
+   REGRAS EXCLUSIVAS DE IMPRESSÃO / PDF
+   ========================================== */
+@media print {
+    html,
+    body {
+        background: #ffffff !important;
+        color: #111827 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    body * {
+        visibility: hidden !important;
+    }
+
+    .sem-impressao {
+        display: none !important;
+    }
+
+    #areaImpressaoDeclaracao,
+    #areaImpressaoDeclaracao * {
+        visibility: visible !important;
+    }
+
+    #areaImpressaoDeclaracao {
+        position: absolute !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+    }
+
+    @page {
+        size: A4 portrait;
+        margin: 1.8cm 2cm;
+    }
+}
