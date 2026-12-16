@@ -76,6 +76,7 @@ const estado = {
 };
 
 let periodoQuadrosSelecionado = "";
+
 // ==========================================
 // NORMALIZAÇÃO RETROATIVA DE DADOS DO FIREBASE
 // ==========================================
@@ -152,6 +153,7 @@ function reconstruirEstadoNormalizado() {
     estado.funcionarios = funcionariosNorm;
     estado.registros = registrosNorm;
 }
+
 // ==========================================
 // INICIALIZAÇÃO
 // ==========================================
@@ -210,6 +212,7 @@ function conectarListenersFirebase() {
     sincronizarNo(DB_PATHS.configuracoes, "configuracoes");
     sincronizarNo(DB_PATHS.terminaisAutorizados, "terminaisAutorizados");
 }
+
 function atualizarInterfaceCompleta() {
     atualizarStatusTerminalBadge(estado);
     atualizarBadgePresencaTempoReal();
@@ -220,7 +223,6 @@ function atualizarInterfaceCompleta() {
         const btnRend = document.getElementById("btnAbrirMeuRendimento");
         if (btnDecl) btnDecl.disabled = !selecionadoId;
         if (btnRend) btnRend.disabled = !selecionadoId;
-        atualizarAlertaTurnoAtivo(selecionadoId);
     };
 
     renderizarSeletorNomes(estado, () => {
@@ -239,70 +241,42 @@ function atualizarInterfaceCompleta() {
 }
 
 function atualizarBadgePresencaTempoReal() {
-    const badgeEl = document.getElementById("badgePresencaTempoReal");
-    const contadorEl = document.getElementById("contadorPresentesAgora");
-    if (!badgeEl && !contadorEl) return;
+    const badgeEl = document.getElementById("badgePresencaAgora");
+    const textoEl = document.getElementById("textoPresencaAgora");
+    if (!badgeEl && !textoEl) return;
 
     const hojeIso = obterDataLocalIso();
     const mapaPresentes = new Map();
 
     Object.values(estado.registros || {}).forEach((r) => {
-        if (!r || r.data !== hojeIso || !r.horaEntrada || r.horaSaida) return;
-        const chave = r.funcionarioId || normalizarTexto(r.nome || "");
-        if (!chave || mapaPresentes.has(chave)) return;
+        if (!r || r.data !== hojeIso || !r.horaEntrada || r.horaSaida || !r.funcionarioId) return;
+        const func = estado.funcionarios?.[r.funcionarioId];
+        if (!func || func.ativo === false) return;
+        if (mapaPresentes.has(r.funcionarioId)) return;
 
-        const func = r.funcionarioId ? estado.funcionarios?.[r.funcionarioId] : null;
-        const nomeExibicao = (func?.nome || r.nome || "Integrante").trim();
-        mapaPresentes.set(chave, {
-            nome: nomeExibicao,
+        mapaPresentes.set(r.funcionarioId, {
+            nome: (func.nome || r.nome || "Integrante").trim(),
             horaEntrada: r.horaEntrada
         });
     });
 
     const listaPresentes = Array.from(mapaPresentes.values());
-    if (contadorEl) {
-        contadorEl.textContent = String(listaPresentes.length);
+    const total = listaPresentes.length;
+
+    if (textoEl) {
+        textoEl.textContent = `${total} no HOLOC agora`;
     }
 
     if (badgeEl) {
-        badgeEl.classList.toggle("ativo", listaPresentes.length > 0);
-        if (listaPresentes.length === 0) {
-            badgeEl.title = "Nenhum integrante com turno aberto agora";
-            badgeEl.innerHTML = `<span class="ponto-presenca"></span><span>Ninguém em turno no momento</span>`;
+        badgeEl.classList.toggle("ativo", total > 0);
+        if (total === 0) {
+            badgeEl.title = "Nenhum integrante com turno em aberto agora no HOLOC";
         } else {
-            const nomesDetalhe = listaPresentes
-                .map((p) => `${p.nome} (${p.horaEntrada})`)
-                .join(", ");
-            const resumoNomes = listaPresentes.map((p) => p.nome.split(" ")[0]).join(", ");
-            badgeEl.title = `Em turno agora: ${nomesDetalhe}`;
-            badgeEl.innerHTML = `<span class="ponto-presenca"></span><span><strong>${listaPresentes.length}</strong> presente(s): ${escaparHtml(resumoNomes)}</span>`;
+            const detalhes = listaPresentes
+                .map((p) => `${p.nome} (${p.horaEntrada.slice(0, 5)})`)
+                .join(" • ");
+            badgeEl.title = `No HOLOC agora: ${detalhes}`;
         }
-    }
-}
-function atualizarAlertaTurnoAtivo(funcId) {
-    const alertaEl = document.getElementById("alertaTurnoAtivo");
-    if (!alertaEl) return;
-
-    if (!funcId) {
-        alertaEl.style.display = "none";
-        alertaEl.innerHTML = "";
-        return;
-    }
-
-    const hojeIso = obterDataLocalIso();
-    const registroAberto = Object.values(estado.registros || {}).find(
-        (r) => r && r.funcionarioId === funcId && r.data === hojeIso && r.horaEntrada && !r.horaSaida
-    );
-
-    if (registroAberto) {
-        alertaEl.style.display = "flex";
-        alertaEl.innerHTML = `
-            <span class="ponto-alerta-turno"></span>
-            <span>Turno em andamento desde <strong>${escaparHtml(registroAberto.horaEntrada)}</strong>. Clique em <strong>Registrar Saída</strong> ao encerrar.</span>
-        `;
-    } else {
-        alertaEl.style.display = "none";
-        alertaEl.innerHTML = "";
     }
 }
 
@@ -329,40 +303,33 @@ function preencherSeletorPeriodoQuadros() {
         select.value = valorAnterior;
     }
 }
+
 // ==========================================
-// ALTERNÂNCIA DE VISIBILIDADE DE SENHA / PIN
+// ALTERNÂNCIA DE VISIBILIDADE DE SENHA
 // ==========================================
 function inicializarBotoesOlhoSenha() {
-    const alternarCampo = (botao, inputAlvo) => {
-        if (!botao || !inputAlvo) return;
-        botao.addEventListener("click", () => {
-            const mostrando = inputAlvo.type === "text";
-            inputAlvo.type = mostrando ? "password" : "text";
-            botao.setAttribute("aria-pressed", String(!mostrando));
-            botao.classList.toggle("senha-visivel", !mostrando);
-        });
-    };
-
     document.querySelectorAll("[data-toggle-senha]").forEach((btn) => {
+        if (btn.dataset.toggleVinculado === "1") return;
         const alvoId = btn.getAttribute("data-toggle-senha");
         const input = alvoId
             ? document.getElementById(alvoId)
             : btn.parentElement?.querySelector("input");
-        alternarCampo(btn, input);
-    });
 
-    const paresExplicito = [
-        ["btnToggleSenhaPonto", "senhaFuncionario"],
-        ["btnTogglePinPonto", "pinFuncionario"],
-        ["btnToggleSenhaAdmin", "adminSenhaLogin"]
-    ];
+        if (!input) return;
+        btn.dataset.toggleVinculado = "1";
 
-    paresExplicito.forEach(([btnId, inputId]) => {
-        const btn = document.getElementById(btnId);
-        const input = document.getElementById(inputId);
-        if (btn && input && !btn.hasAttribute("data-toggle-senha")) {
-            alternarCampo(btn, input);
-        }
+        btn.addEventListener("click", () => {
+            const mostrando = input.type === "text";
+            const proximoMostrar = !mostrando;
+            input.type = proximoMostrar ? "text" : "password";
+            btn.setAttribute("aria-pressed", String(proximoMostrar));
+            btn.title = proximoMostrar ? "Ocultar senha" : "Mostrar senha";
+
+            const olhoAberto = btn.querySelector(".icone-olho-aberto");
+            const olhoFechado = btn.querySelector(".icone-olho-fechado");
+            if (olhoAberto) olhoAberto.style.display = proximoMostrar ? "none" : "";
+            if (olhoFechado) olhoFechado.style.display = proximoMostrar ? "" : "none";
+        });
     });
 }
 
@@ -390,6 +357,7 @@ function monitorarAutenticacaoAdmin() {
         fecharModalPorId("modalPainelAdmin");
     });
 }
+
 // ==========================================
 // 4. EVENTOS DA INTERFACE PÚBLICA E MODAIS
 // ==========================================
@@ -446,6 +414,7 @@ function registrarEventosInterface() {
     document.getElementById("btnFecharModalDeclaracao")?.addEventListener("click", () => {
         fecharModalDeclaracao();
     });
+
     // Seletor de Período dos Quadros Laterais
     document.getElementById("filtroPeriodoQuadros")?.addEventListener("change", (e) => {
         const val = e.target.value;
@@ -475,6 +444,7 @@ function registrarEventosInterface() {
             alternarGrupoDiaHistorico(linhaDia.getAttribute("data-dia-toggle"));
         }
     });
+
     // Acesso e Login Administrativo
     document.getElementById("btnAbrirAdmin")?.addEventListener("click", () => {
         if (estado.usuarioAdmin) {
@@ -516,6 +486,7 @@ function registrarEventosInterface() {
             }
         }
     });
+
     document.getElementById("btnFecharPainelAdmin")?.addEventListener("click", () => {
         fecharModalPorId("modalPainelAdmin");
     });
