@@ -1090,3 +1090,318 @@ body {
     padding: 20px 22px;
     overflow-y: auto;
 }
+
+/* ==========================================
+   QUADROS LATERAIS: RESPIRO, NOWRAP E SELOS
+   ========================================== */
+.lista-quadro-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+.lista-quadro-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+.lista-quadro-scroll::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.35);
+    border-radius: 999px;
+}
+
+.item-quadro-com-selos {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    min-height: 68px;
+    gap: 6px;
+    padding: 8px 10px;
+}
+.quadro-membro-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.quadro-membro-ident {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 4px;
+    flex: 1;
+}
+.quadro-membro-nome {
+    font-weight: 600;
+    font-size: 0.81rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.quadro-estrela-bolsista {
+    color: var(--extensao-claro);
+    font-size: 0.72rem;
+    flex-shrink: 0;
+}
+.badge-horas-lateral {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.quadro-selos-linha {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.mini-selo-conquista {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    color: var(--texto-principal);
+    cursor: default;
+    white-space: nowrap;
+}
+.mini-selo-icone {
+    font-size: 0.7rem;
+    line-height: 1;
+}
+
+/* ==========================================
+   SISTEMA DE RARIDADE (8 NÍVEIS + 0%)
+   ========================================== */
+:root {
+    --rar-inalcancavel: #e11d48;
+    --rar-ninguem: #475569;
+    --rar-mitica: #ec4899;
+    --rar-lendaria: #f59e0b;
+    --rar-epica: #a855f7;
+    --rar-ultra_rara: #14b8a6;
+    --rar-rara: #38bdf8;
+    --rar-incomum: #22c55e;
+    --rar-comum: #94a3b8;
+}
+
+.raridade-inalcancavel {
+    border-color: #e11d48 !important;
+    background: linear-gradient(135deg, rgba(241, 245, 249, 0.14), rgba(225, 29, 72, 0.20)) !important;
+    box-shadow: 0 0 10px rgba(225, 29, 72, 0.28), inset 0 0 0 1px rgba(241, 245, 249, 0.35);
+    color: #ffe4e6;
+}
+.raridade-ninguem {
+    border-style: dashed !important;
+    border-color: #475569 !important;
+    color: #94a3b8;
+}
+.raridade-mitica {
+    border-color: #ec4899 !important;
+    box-shadow: 0 0 8px rgba(236, 72, 153, 0.22);
+    color: #fce7f3;
+}
+.raridade-lendaria {
+    border-color: #f59e0b !important;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.22);
+    color: #fef3c7;
+}
+.raridade-epica {
+    border-color: #a855f7 !important;
+    color: #f3e8ff;
+}
+.raridade-ultra_rara {
+    border-color: #14b8a6 !important;
+    color: #ccfbf1;
+}
+.raridade-rara {
+    border-color: #38bdf8 !important;
+    color: #e0f2fe;
+}
+.raridade-incomum {
+    border-color: #22c55e !important;
+    color: #dcfce7;
+}
+.raridade-comum {
+    border-color: #94a3b8 !important;
+    color: #e2e8f0;
+}
+
+/* ==========================================
+   SELOS DE CONQUISTA (VISUAL GEOMÉTRICO + REFLEXO)
+   ========================================== */
+.selo {
+    --c: #94a3b8;
+    --forma: circle(46%);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 28px;
+    padding: 0 11px 0 4px;
+    border-radius: 99px;
+    position: relative;
+    overflow: hidden;
+    font-weight: 600;
+    font-size: 0.76rem;
+    color: #f1f5f9;
+    white-space: nowrap;
+    cursor: default;
+    border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--c) 28%, #141a29), #141a29 85%);
+}
+.selo i {
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    background: var(--c);
+    color: #0b0f19;
+    font-style: normal;
+    font-size: 11px;
+    line-height: 1;
+    flex-shrink: 0;
+    clip-path: var(--forma);
+}
+
+/* Versão compacta para os quadros laterais */
+.selo-sm {
+    height: 22px;
+    gap: 5px;
+    padding: 0 8px 0 3px;
+    font-size: 0.67rem;
+}
+.selo-sm i {
+    width: 16px;
+    height: 16px;
+    font-size: 9.5px;
+}
+
+.selo-tier-comum {
+    --c: #94a3b8;
+    --forma: circle(46%);
+}
+.selo-tier-incomum {
+    --c: #22c55e;
+    --forma: inset(2px round 5px);
+}
+.selo-tier-rara {
+    --c: #38bdf8;
+    --forma: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.selo-tier-ultra_rara {
+    --c: #14b8a6;
+    --forma: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%);
+}
+.selo-tier-epica {
+    --c: #a855f7;
+    --forma: polygon(50% 0, 100% 36%, 82% 100%, 18% 100%, 0 36%);
+    box-shadow: 0 0 8px rgba(168, 85, 247, 0.33);
+}
+.selo-tier-lendaria {
+    --c: #f59e0b;
+    --forma: polygon(50% 0, 64% 32%, 100% 36%, 73% 60%, 82% 98%, 50% 78%, 18% 98%, 27% 60%, 0 36%, 36% 32%);
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.40);
+}
+.selo-tier-mitica {
+    --c: #ec4899;
+    --forma: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    box-shadow: 0 0 12px rgba(236, 72, 153, 0.50);
+}
+.selo-tier-ninguem {
+    --c: #475569;
+    --forma: circle(46%);
+    border-style: dashed;
+    color: #94a3b8;
+}
+.selo-tier-inalcancavel {
+    --c: #e11d48;
+    --forma: polygon(28% 0, 72% 0, 100% 32%, 50% 100%, 0 32%);
+    border: 1.5px solid transparent;
+    background:
+        linear-gradient(#2a0f1d, #1a0f1c) padding-box,
+        linear-gradient(120deg, #f1f5f9, #e11d48 45%, #e11d48 65%, #f1f5f9) border-box;
+    box-shadow: 0 0 12px rgba(225, 29, 72, 0.47);
+}
+.selo-tier-inalcancavel i {
+    background: linear-gradient(145deg, #f1f5f9 15%, #e11d48 75%);
+}
+
+.selo-tier-lendaria::after,
+.selo-tier-mitica::after,
+.selo-tier-inalcancavel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, 0.34) 50%, transparent 60%);
+    transform: translateX(-100%);
+    animation: seloReflexo 4s infinite;
+}
+.selo-tier-mitica::after {
+    animation-duration: 3s;
+}
+@keyframes seloReflexo {
+    0%, 65% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .selo::after { animation: none !important; }
+}
+
+/* ==========================================
+   TOOLTIP FLUTUANTE CUSTOMIZADO (COM RARIDADE)
+   ========================================== */
+.holoc-selo-tooltip {
+    --tip-cor: #94a3b8;
+    position: fixed;
+    z-index: 99999;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.14s ease, transform 0.14s ease;
+    max-width: 260px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(11, 16, 27, 0.96);
+    border: 1px solid color-mix(in srgb, var(--tip-cor) 65%, transparent);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 12px color-mix(in srgb, var(--tip-cor) 22%, transparent);
+    color: #f1f5f9;
+    font-size: 0.78rem;
+    line-height: 1.35;
+}
+.holoc-selo-tooltip.visivel {
+    opacity: 1;
+    transform: translateY(0);
+}
+.holoc-tip-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 3px;
+}
+.holoc-tip-nome {
+    font-size: 0.81rem;
+    font-weight: 700;
+    color: #f8fafc;
+}
+.holoc-tip-rar {
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--tip-cor);
+    white-space: nowrap;
+}
+.holoc-tip-desc {
+    font-size: 0.74rem;
+    color: #cbd5e1;
+    font-style: italic;
+}
+.tip-rar-inalcancavel { --tip-cor: #fb7185; }
+.tip-rar-ninguem { --tip-cor: #64748b; }
+.tip-rar-mitica { --tip-cor: #ec4899; }
+.tip-rar-lendaria { --tip-cor: #f59e0b; }
+.tip-rar-epica { --tip-cor: #a855f7; }
+.tip-rar-ultra_rara { --tip-cor: #14b8a6; }
+.tip-rar-rara { --tip-cor: #38bdf8; }
+.tip-rar-incomum { --tip-cor: #22c55e; }
+.tip-rar-comum { --tip-cor: #94a3b8; }

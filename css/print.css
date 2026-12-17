@@ -60,9 +60,12 @@
 }
 
 .decl-logo {
-    max-height: 52px;
+    max-height: 46px;
     width: auto;
     display: block;
+    background: #0f172a;
+    padding: 6px 10px;
+    border-radius: 6px;
 }
 
 .decl-instituicao-texto {
@@ -189,8 +192,14 @@
         background: #ffffff !important;
     }
 
+    .decl-tabela-registros,
+    .decl-rodape-assinatura {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+
     @page {
         size: A4 portrait;
-        margin: 1.8cm 2cm;
+        margin: 1.5cm 1.8cm;
     }
 }

@@ -162,3 +162,87 @@ export function gerarIdentificadorTerminal() {
         return "";
     }
 }
+
+// ==========================================
+// 5. MULTI-EQUIPE (ATÉ 3) E SOMA SEM SOBREPOSIÇÃO
+// ==========================================
+export function obterEquipesIntegrante(func) {
+    if (!func || typeof func !== "object") return ["Extensão"];
+    let lista = [];
+    if (Array.isArray(func.equipes)) {
+        lista = func.equipes;
+    } else if (func.equipes && typeof func.equipes === "object") {
+        lista = Object.values(func.equipes);
+    }
+    const limpas = Array.from(
+        new Set(
+            lista
+                .map((e) => String(e || "").trim())
+                .filter(Boolean)
+        )
+    ).slice(0, 3);
+
+    if (limpas.length > 0) return limpas;
+    const cat = String(func.categoria || func.equipe || "Extensão").trim();
+    return [cat || "Extensão"];
+}
+
+// Funde intervalos [entrada, saida] sobrepostos no mesmo dia para evitar contagem dupla/tripla
+export function calcularMinutosSemSobreposicao(registros) {
+    const porDia = new Map();
+
+    (registros || []).forEach((r) => {
+        if (!r || !r.data || !r.horaEntrada || !r.horaSaida) return;
+        const [hE, mE] = String(r.horaEntrada).split(":").map(Number);
+        const [hS, mS] = String(r.horaSaida).split(":").map(Number);
+        if (!Number.isFinite(hE) || !Number.isFinite(mE) || !Number.isFinite(hS) || !Number.isFinite(mS)) return;
+
+        const ini = hE * 60 + mE;
+        const fim = hS * 60 + mS;
+        if (fim <= ini) return;
+
+        if (!porDia.has(r.data)) porDia.set(r.data, []);
+        porDia.get(r.data).push([ini, fim]);
+    });
+
+    let total = 0;
+    const minutosPorDia = new Map();
+
+    porDia.forEach((intervalos, dataIso) => {
+        intervalos.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+        const fundidos = [intervalos[0].slice()];
+        for (let i = 1; i < intervalos.length; i++) {
+            const [ini, fim] = intervalos[i];
+            const ultimo = fundidos[fundidos.length - 1];
+            if (ini <= ultimo[1]) {
+                ultimo[1] = Math.max(ultimo[1], fim);
+            } else {
+                fundidos.push([ini, fim]);
+            }
+        }
+        let minsDia = 0;
+        fundidos.forEach(([ini, fim]) => {
+            minsDia += fim - ini;
+        });
+        minutosPorDia.set(dataIso, minsDia);
+        total += minsDia;
+    });
+
+    return { totalMinutos: total, minutosPorDia };
+}
+
+/**
+ * Retorna o ID do período que contém a data informada (dataInicio <= dataIso <= dataFim).
+ * Em caso de sobreposição, prioriza periodoAtivoFallback; se nenhum casar, cai no fallback.
+ */
+export function obterPeriodoPorData(periodosMap, dataIso, periodoAtivoFallback = "") {
+    if (!periodosMap || !dataIso) return periodoAtivoFallback || "";
+    const candidatos = Object.entries(periodosMap).filter(
+        ([, p]) => p && p.dataInicio && p.dataFim && dataIso >= p.dataInicio && dataIso <= p.dataFim
+    );
+    if (candidatos.length === 0) return periodoAtivoFallback || "";
+    const preferido = candidatos.find(([id]) => id === periodoAtivoFallback);
+    if (preferido) return preferido[0];
+    candidatos.sort((a, b) => (b[1].dataInicio || "").localeCompare(a[1].dataInicio || ""));
+    return candidatos[0][0];
+}

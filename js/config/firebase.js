@@ -38,6 +38,7 @@ export const ADMIN_UID_AUTORIZADO = "HpXAqgOMXUeXoGl5005DO2Tmzbv2";
 export const DB_PATHS = {
     funcionarios: "funcionarios",
     categorias: "categorias",
+    conquistasPersonalizadas: "conquistasPersonalizadas",
     periodos: "periodos",
     registros: "registros",
     configuracoes: "configuracoes",

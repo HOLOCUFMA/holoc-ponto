@@ -11,6 +11,10 @@
       ".read": true,
       ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'"
     },
+    "conquistasPersonalizadas": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'"
+    },
     "periodos": {
       ".read": true,
       ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'",
@@ -25,7 +29,8 @@
       ".write": "auth != null && auth.uid === 'HpXAqgOMXUeXoGl5005DO2Tmzbv2'",
       ".indexOn": ["funcionarioId", "data"],
       "$id": {
-        ".write": "newData.exists()"
+        ".write": "newData.exists() && ((!data.exists() && newData.hasChildren(['funcionarioId', 'data', 'horaEntrada'])) || (data.exists() && data.child('horaSaida').val() === '' && newData.child('horaSaida').isString() && newData.child('funcionarioId').val() === data.child('funcionarioId').val() && newData.child('data').val() === data.child('data').val() && newData.child('horaEntrada').val() === data.child('horaEntrada').val()))",
+        ".validate": "!newData.exists() || (newData.hasChildren(['funcionarioId', 'data', 'horaEntrada']) && newData.child('funcionarioId').isString() && newData.child('data').isString() && newData.child('horaEntrada').isString())"
       }
     },
     "terminaisAutorizados": {

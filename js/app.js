@@ -5,6 +5,7 @@ import {
     auth,
     db,
     ref,
+    update,
     onValue,
     onAuthStateChanged,
     signInWithEmailAndPassword,
@@ -72,6 +73,7 @@ const estado = {
     categorias: {},
     configuracoes: {},
     terminaisAutorizados: {},
+    conquistasPersonalizadas: {},
     usuarioAdmin: null
 };
 
@@ -109,13 +111,27 @@ function reconstruirEstadoNormalizado() {
     Object.entries(dadosBrutos.funcionarios || {}).forEach(([id, f]) => {
         if (!f || typeof f !== "object") return;
         const nomeLimpo = String(f.nome || "").trim();
-        const categoriaNorm = normalizarNomeEquipe(f.categoria || f.equipe || f.area);
+        let equipesBrutas = [];
+        if (Array.isArray(f.equipes)) {
+            equipesBrutas = f.equipes;
+        } else if (f.equipes && typeof f.equipes === "object") {
+            equipesBrutas = Object.values(f.equipes);
+        }
+        const equipesNorm = Array.from(
+            new Set(
+                (equipesBrutas.length > 0 ? equipesBrutas : [f.categoria || f.equipe || f.area])
+                    .map((eq) => normalizarNomeEquipe(eq))
+                    .filter(Boolean)
+            )
+        ).slice(0, 3);
+        const categoriaNorm = equipesNorm[0] || "Extensão";
         const vinculoNorm = f.vinculo || f.tipo || "voluntario";
 
         funcionariosNorm[id] = {
             ...f,
             nome: nomeLimpo,
             categoria: categoriaNorm,
+            equipes: equipesNorm.length > 0 ? equipesNorm : [categoriaNorm],
             vinculo: vinculoNorm
         };
 
@@ -195,6 +211,9 @@ function conectarListenersFirebase() {
             if (chaveEstado === "funcionarios" || chaveEstado === "registros") {
                 dadosBrutos[chaveEstado] = valor;
                 reconstruirEstadoNormalizado();
+                if (chaveEstado === "registros") {
+                    verificarSaidasAutomaticas20h(estado.registros);
+                }
             } else {
                 estado[chaveEstado] = valor;
             }
@@ -211,6 +230,7 @@ function conectarListenersFirebase() {
     sincronizarNo(DB_PATHS.categorias, "categorias");
     sincronizarNo(DB_PATHS.configuracoes, "configuracoes");
     sincronizarNo(DB_PATHS.terminaisAutorizados, "terminaisAutorizados");
+    sincronizarNo(DB_PATHS.conquistasPersonalizadas, "conquistasPersonalizadas");
 }
 
 function atualizarInterfaceCompleta() {
@@ -235,7 +255,7 @@ function atualizarInterfaceCompleta() {
     atualizarModalRendimentoPublico(estado);
 
     if (estado.usuarioAdmin) {
-        renderizarPainelAdmin(estado);
+        renderizarPainelAdmin(estado, { atualizarExtras: false });
         renderizarPainelRendimentoAdmin(estado);
     }
 }
@@ -343,7 +363,7 @@ function monitorarAutenticacaoAdmin() {
         if (user && user.uid === ADMIN_UID) {
             estado.usuarioAdmin = user;
             if (btnAdmin) btnAdmin.classList.add("admin-logado");
-            renderizarPainelAdmin(estado);
+            renderizarPainelAdmin(estado, { atualizarExtras: true });
             renderizarPainelRendimentoAdmin(estado);
             return;
         }
@@ -449,7 +469,7 @@ function registrarEventosInterface() {
     document.getElementById("btnAbrirAdmin")?.addEventListener("click", () => {
         if (estado.usuarioAdmin) {
             resetarEstadoFocoAdmin();
-            renderizarPainelAdmin(estado);
+            renderizarPainelAdmin(estado, { atualizarExtras: false });
             renderizarPainelRendimentoAdmin(estado);
             abrirModalPorId("modalPainelAdmin");
         } else {
@@ -525,3 +545,118 @@ function abrirModalPorId(id) {
 function fecharModalPorId(id) {
     document.getElementById(id)?.classList.remove("aberto");
 }
+
+// ==========================================
+// SAÍDA AUTOMÁTICA APÓS 20H EM ABERTO
+// ==========================================
+const idsSaidaAutoEmProcessamento = new Set();
+
+function verificarSaidasAutomaticas20h(registros) {
+    const agoraMs = Date.now();
+    const LIMITE_MS = 20 * 60 * 60 * 1000;
+
+    Object.entries(registros || {}).forEach(([regId, r]) => {
+        if (!r || !r.data || !r.horaEntrada || r.horaSaida) return;
+        if (idsSaidaAutoEmProcessamento.has(regId)) return;
+
+        const horaNorm = r.horaEntrada.length === 5 ? `${r.horaEntrada}:00` : r.horaEntrada.slice(0, 8);
+        const dtEntrada = new Date(`${r.data}T${horaNorm}`);
+        if (Number.isNaN(dtEntrada.getTime())) return;
+
+        if ((agoraMs - dtEntrada.getTime()) < LIMITE_MS) return;
+
+        const [hhStr = "0"] = horaNorm.split(":");
+        const horaEntradaNum = Number(hhStr);
+        const alvoSaida = horaEntradaNum < 12 ? "11:30:00" : "15:30:00";
+        const horaSaidaFinal = horaNorm < alvoSaida ? alvoSaida : horaNorm;
+
+        idsSaidaAutoEmProcessamento.add(regId);
+        update(ref(db, `${DB_PATHS.registros}/${regId}`), {
+            horaSaida: horaSaidaFinal,
+            ajusteAutomatico: true,
+            metodoSaida: "auto_20h"
+        }).catch((err) => {
+            console.warn("Falha ao aplicar saída automática 20h:", regId, err);
+            idsSaidaAutoEmProcessamento.delete(regId);
+        });
+    });
+}
+
+// ==========================================
+// TOOLTIP FLUTUANTE DOS SELOS DE CONQUISTA
+// ==========================================
+(function inicializarTooltipSelos() {
+    let tipEl = null;
+
+    function garantirElemento() {
+        if (tipEl) return tipEl;
+        tipEl = document.createElement("div");
+        tipEl.id = "holocSeloTooltip";
+        tipEl.className = "holoc-selo-tooltip";
+        tipEl.setAttribute("role", "tooltip");
+        tipEl.innerHTML = `
+            <div class="holoc-tip-topo">
+                <strong class="holoc-tip-nome"></strong>
+                <span class="holoc-tip-rar"></span>
+            </div>
+            <div class="holoc-tip-desc"></div>
+        `;
+        document.body.appendChild(tipEl);
+        return tipEl;
+    }
+
+    function posicionar(x, y) {
+        if (!tipEl) return;
+        const pad = 12;
+        const rect = tipEl.getBoundingClientRect();
+        let left = x + 14;
+        let top = y - rect.height - 12;
+        if (left + rect.width > window.innerWidth - pad) {
+            left = window.innerWidth - rect.width - pad;
+        }
+        if (left < pad) left = pad;
+        if (top < pad) top = y + 18;
+        tipEl.style.left = `${left}px`;
+        tipEl.style.top = `${top}px`;
+    }
+
+    function mostrar(alvo, clientX, clientY) {
+        const el = garantirElemento();
+        const nome = alvo.getAttribute("data-selo-nome") || "";
+        const rar = alvo.getAttribute("data-selo-rar") || "";
+        const rarId = alvo.getAttribute("data-selo-rar-id") || "comum";
+        const desc = alvo.getAttribute("data-selo-desc") || "";
+
+        el.className = `holoc-selo-tooltip visivel tip-rar-${rarId}`;
+        el.querySelector(".holoc-tip-nome").textContent = nome;
+        el.querySelector(".holoc-tip-rar").textContent = rar;
+        el.querySelector(".holoc-tip-desc").textContent = desc;
+
+        const r = alvo.getBoundingClientRect();
+        posicionar(clientX ?? r.left + r.width / 2, clientY ?? r.top);
+    }
+
+    function esconder() {
+        if (tipEl) tipEl.classList.remove("visivel");
+    }
+
+    document.addEventListener("mouseover", (e) => {
+        const alvo = e.target.closest?.("[data-selo-nome]");
+        if (alvo) mostrar(alvo, e.clientX, e.clientY);
+    });
+    document.addEventListener("mousemove", (e) => {
+        if (tipEl?.classList.contains("visivel")) posicionar(e.clientX, e.clientY);
+    });
+    document.addEventListener("mouseout", (e) => {
+        const alvo = e.target.closest?.("[data-selo-nome]");
+        if (alvo && !alvo.contains(e.relatedTarget)) esconder();
+    });
+    document.addEventListener("focusin", (e) => {
+        const alvo = e.target.closest?.("[data-selo-nome]");
+        if (alvo) mostrar(alvo);
+    });
+    document.addEventListener("focusout", (e) => {
+        if (e.target.closest?.("[data-selo-nome]")) esconder();
+    });
+    window.addEventListener("scroll", esconder, true);
+})();

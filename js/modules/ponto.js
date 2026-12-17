@@ -7,6 +7,7 @@ import {
     push,
     set,
     update,
+    serverTimestamp,
     DB_PATHS
 } from "../config/firebase.js";
 
@@ -17,7 +18,9 @@ import {
     obterHoraLocalAtual,
     normalizarTexto,
     calcularMinutosRegistro,
-    formatarMinutosEmHoras
+    formatarMinutosEmHoras,
+    obterEquipesIntegrante,
+    obterPeriodoPorData
 } from "../utils/helpers.js";
 
 import {
@@ -30,6 +33,7 @@ import {
 
 let funcionarioSelecionadoId = "";
 let equipeFiltroDropdown = "TODAS";
+let equipeBatidaAtual = "";
 let dropdownAberto = false;
 let feedbackTimeoutId = null;
 let processandoBatida = false;
@@ -75,7 +79,7 @@ function obterEquipesDisponiveisDropdown(estado, ativos) {
     const dasCategorias = Object.values(estado.categorias || {})
         .map((c) => (typeof c === "string" ? c : c?.nome))
         .filter(Boolean);
-    const dosAtivos = ativos.map((f) => f.categoria).filter(Boolean);
+    const dosAtivos = ativos.flatMap((f) => obterEquipesIntegrante(f)).filter(Boolean);
 
     return Array.from(new Set([...base, ...dasCategorias, ...dosAtivos]));
 }
@@ -92,20 +96,24 @@ function renderizarAbasEquipeDropdown(estado, ativos) {
     if (!container) return;
 
     const equipes = obterEquipesDisponiveisDropdown(estado, ativos);
-    if (equipeFiltroDropdown !== "TODAS" && !equipes.some((eq) => normalizarTexto(eq) === normalizarTexto(equipeFiltroDropdown))) {
+    if (equipeFiltroDropdown !== "TODAS" && equipeFiltroDropdown !== "__MULTI__" && !equipes.some((eq) => normalizarTexto(eq) === normalizarTexto(equipeFiltroDropdown))) {
         equipeFiltroDropdown = "TODAS";
     }
 
+    const qtdMulti = ativos.filter((f) => obterEquipesIntegrante(f).length > 1).length;
     const opcoes = [
         { valor: "TODAS", rotulo: `Todas (${ativos.length})`, classe: "" },
         ...equipes.map((eq) => {
-            const qtd = ativos.filter((f) => normalizarTexto(f.categoria || "Extensão") === normalizarTexto(eq)).length;
+            const qtd = ativos.filter((f) =>
+                obterEquipesIntegrante(f).some((e) => normalizarTexto(e) === normalizarTexto(eq))
+            ).length;
             return {
                 valor: eq,
                 rotulo: `${eq} (${qtd})`,
                 classe: classeEquipeDropdown(eq)
             };
-        })
+        }),
+        ...(qtdMulti > 0 ? [{ valor: "__MULTI__", rotulo: `Multi-equipe (${qtdMulti})`, classe: "outros" }] : [])
     ];
 
     container.innerHTML = opcoes.map((op) => {
@@ -149,8 +157,14 @@ export function renderizarSeletorNomes(estado, onSelecaoMudou) {
 
     const termoBusca = normalizarTexto(document.getElementById("buscaDropdownNome")?.value || "");
     const filtrados = todosAtivos.filter((f) => {
-        const cat = f.categoria || "Extensão";
-        if (equipeFiltroDropdown !== "TODAS" && normalizarTexto(cat) !== normalizarTexto(equipeFiltroDropdown)) {
+        const eqs = obterEquipesIntegrante(f);
+        if (equipeFiltroDropdown === "__MULTI__" && eqs.length < 2) {
+            return false;
+        } else if (
+            equipeFiltroDropdown !== "TODAS" &&
+            equipeFiltroDropdown !== "__MULTI__" &&
+            !eqs.some((e) => normalizarTexto(e) === normalizarTexto(equipeFiltroDropdown))
+        ) {
             return false;
         }
         if (termoBusca && !normalizarTexto(f.nome || "").includes(termoBusca)) {
@@ -175,8 +189,11 @@ export function renderizarSeletorNomes(estado, onSelecaoMudou) {
         listaUl.innerHTML = `<li style="padding:10px; text-align:center; color:var(--texto-suave); font-size:0.84rem;">Nenhum integrante encontrado nesta equipe</li>`;
     } else {
         listaUl.innerHTML = filtrados.map((m) => {
-            const cat = m.categoria || "Extensão";
-            const norm = normalizarTexto(cat);
+            const eqs = obterEquipesIntegrante(m);
+            const cat = (equipeFiltroDropdown !== "TODAS" && equipeFiltroDropdown !== "__MULTI__")
+                ? (eqs.find((e) => normalizarTexto(e) === normalizarTexto(equipeFiltroDropdown)) || eqs[0])
+                : eqs.join(" · ");
+            const norm = normalizarTexto(equipeFiltroDropdown !== "TODAS" && equipeFiltroDropdown !== "__MULTI__" ? equipeFiltroDropdown : eqs[0]);
             const corClasse = norm === "pesquisa" ? "cor-pesquisa" : norm === "extensao" ? "cor-extensao" : "cor-outros";
             const online = onlineSet.has(m.id);
             const selecionado = m.id === funcionarioSelecionadoId;
@@ -212,6 +229,14 @@ export function renderizarSeletorNomes(estado, onSelecaoMudou) {
 
 export function selecionarFuncionario(funcId, estado) {
     funcionarioSelecionadoId = funcId;
+    const func = estado?.funcionarios?.[funcId];
+    const eqs = obterEquipesIntegrante(func);
+    if (equipeFiltroDropdown !== "TODAS" && equipeFiltroDropdown !== "__MULTI__") {
+        const achada = eqs.find((e) => normalizarTexto(e) === normalizarTexto(equipeFiltroDropdown));
+        equipeBatidaAtual = achada || eqs[0];
+    } else {
+        equipeBatidaAtual = eqs[0];
+    }
     atualizarPainelIntegranteSelecionado(estado);
     fecharDropdownNomes();
 
@@ -251,9 +276,31 @@ function atualizarPainelIntegranteSelecionado(estado) {
         textoTrigger.classList.remove("placeholder-seletor");
     }
 
+    const eqsFunc = obterEquipesIntegrante(func);
+    if (!equipeBatidaAtual || !eqsFunc.some((e) => normalizarTexto(e) === normalizarTexto(equipeBatidaAtual))) {
+        equipeBatidaAtual = eqsFunc[0];
+    }
+
     if (cardStatus) cardStatus.style.display = "flex";
     if (nomeCard) nomeCard.textContent = func.nome || "—";
-    if (catCard) catCard.textContent = func.categoria || "Extensão";
+    if (catCard) catCard.textContent = eqsFunc.length > 1 ? `Equipe do ponto: ${equipeBatidaAtual}` : eqsFunc[0];
+
+    const boxSelEq = document.getElementById("boxSeletorEquipeBatida");
+    const selEq = document.getElementById("selectEquipeBatida");
+    if (boxSelEq && selEq) {
+        if (eqsFunc.length > 1) {
+            boxSelEq.style.display = "flex";
+            selEq.innerHTML = eqsFunc.map((eq) =>
+                `<option value="${escaparHtml(eq)}" ${normalizarTexto(eq) === normalizarTexto(equipeBatidaAtual) ? "selected" : ""}>${escaparHtml(eq)}</option>`
+            ).join("");
+            selEq.onchange = () => {
+                equipeBatidaAtual = selEq.value || eqsFunc[0];
+                if (catCard) catCard.textContent = `Equipe do ponto: ${equipeBatidaAtual}`;
+            };
+        } else {
+            boxSelEq.style.display = "none";
+        }
+    }
     if (btnDeclaracao) btnDeclaracao.disabled = false;
 
     // Verifica registros em aberto do integrante
@@ -418,17 +465,23 @@ export async function registrarEntrada(estado) {
 
         const abertoAnterior = registrosFunc.find((r) => r.data !== hojeIso);
 
+        const eqsFunc = obterEquipesIntegrante(func);
+        const equipeParaGravar = (equipeBatidaAtual && eqsFunc.some((e) => normalizarTexto(e) === normalizarTexto(equipeBatidaAtual)))
+            ? equipeBatidaAtual
+            : eqsFunc[0];
+
         const novoRef = push(ref(db, DB_PATHS.registros));
         await set(novoRef, {
             funcionarioId: funcionarioSelecionadoId,
             nome: func.nome || "",
-            categoria: func.categoria || "Extensão",
+            categoria: equipeParaGravar,
             data: hojeIso,
             horaEntrada: horaAtual,
             horaSaida: "",
-            periodoId: estado.configuracoes?.periodoAtivoId || "",
+            periodoId: obterPeriodoPorData(estado.periodos, hojeIso, estado.configuracoes?.periodoAtivoId || ""),
             metodoLocalizacao: localCheck.metodo,
-            terminalId: localCheck.terminalId || ""
+            terminalId: localCheck.terminalId || "",
+            criadoEmServidor: serverTimestamp()
         });
 
         if (abertoAnterior) {
@@ -521,7 +574,8 @@ export async function registrarSaida(estado) {
 
         await update(ref(db, `${DB_PATHS.registros}/${regId}`), {
             horaSaida: horaAtual,
-            metodoSaida: localCheck.metodo
+            metodoSaida: localCheck.metodo,
+            saidaEmServidor: serverTimestamp()
         });
 
         const minutosTurno = calcularMinutosRegistro({

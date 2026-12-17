@@ -81,21 +81,13 @@ export async function validarSenhaSeguranca(senhaDigitada, configuracoes = {}) {
     }
 
     const hashConfigurado = String(configuracoes?.senhaSegurancaHash || "").trim();
-    const senhaPlanaConfigurada = String(configuracoes?.senhaSeguranca || "").trim();
-
     if (hashConfigurado) {
         const hashDigitado = await gerarHashSha256(senhaLimpa);
-        if (hashDigitado === hashConfigurado) {
-            return true;
-        }
+        return hashDigitado === hashConfigurado;
     }
 
-    if (senhaPlanaConfigurada) {
-        return senhaLimpa === senhaPlanaConfigurada;
-    }
-
-    // Fallback inicial caso nenhuma senha tenha sido salva no banco ainda
-    return senhaLimpa === "holoc";
+    // Sem hash configurado no Firebase: exige que o admin defina uma senha
+    return false;
 }
 
 // ==========================================

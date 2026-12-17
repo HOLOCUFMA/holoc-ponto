@@ -10,20 +10,28 @@ import {
     update,
     remove,
     get,
-    DB_PATHS
+    DB_PATHS,
+    ADMIN_UID_AUTORIZADO
 } from "../config/firebase.js";
 
 import {
     escaparHtml,
     formatarDataBr,
+    formatarDataExtensoBr,
+    formatarMinutosEmHoras,
+    calcularMinutosRegistro,
+    calcularMinutosSemSobreposicao,
+    obterEquipesIntegrante,
+    normalizarTexto,
     obterDataLocalIso,
     gerarIdentificadorTerminal,
     gerarHashSha256
 } from "../utils/helpers.js";
 
 import { registrarAuditoria, carregarLogsAuditoria } from "../services/auditoria.js";
+import { calcularEstatisticasConquistas } from "./conquistas.js";
 
-export const ADMIN_UID = "HpXAqgOMXUeXoGl5005DO2Tmzbv2";
+export const ADMIN_UID = ADMIN_UID_AUTORIZADO;
 const LIMITE_FIREBASE_SPARK_BYTES = 1024 * 1024 * 1024; // 1 GB
 
 let obterEstadoAtual = () => ({});
@@ -57,6 +65,8 @@ export function inicializarEventosAdmin(getEstadoFn) {
                 renderizarLogsAuditoriaAdmin();
             } else if (alvoId === "tabSeguranca") {
                 atualizarMedidorUsoFirebase();
+            } else if (alvoId === "tabConquistas") {
+                renderizarConquistasAdmin(obterEstadoAtual());
             }
         });
     });
@@ -96,6 +106,10 @@ export function inicializarEventosAdmin(getEstadoFn) {
         if (!el) return;
         const ev = id === "adminFiltroRegNome" ? "input" : "change";
         el.addEventListener(ev, () => renderizarRegistrosAdmin(obterEstadoAtual()));
+    });
+
+    document.getElementById("btnGerarRelatorioPeriodo")?.addEventListener("click", () => {
+        gerarRelatorioFrequenciaPeriodoPdf(obterEstadoAtual());
     });
 
     document.getElementById("tbodyAdminRegistros")?.addEventListener("click", async (e) => {
@@ -169,15 +183,19 @@ export function inicializarEventosAdmin(getEstadoFn) {
 // ==========================================
 // RENDERIZAÇÃO PRINCIPAL DO PAINEL ADMIN
 // ==========================================
-export function renderizarPainelAdmin(estado) {
+export function renderizarPainelAdmin(estado, opcoes = {}) {
     if (!estado?.usuarioAdmin) return;
 
     renderizarIntegrantesAdmin(estado);
     renderizarRegistrosAdmin(estado);
     renderizarPeriodosECategoriasAdmin(estado);
     renderizarSegurancaETerminaisAdmin(estado);
-    atualizarMedidorUsoFirebase();
-    renderizarLogsAuditoriaAdmin();
+
+    if (opcoes.atualizarExtras === true) {
+        atualizarMedidorUsoFirebase();
+        renderizarLogsAuditoriaAdmin();
+        renderizarConquistasAdmin(estado);
+    }
 }
 
 // ==========================================
@@ -205,6 +223,7 @@ function renderizarIntegrantesAdmin(estado) {
         if (anterior && categorias.includes(anterior)) {
             selectCatNovo.value = anterior;
         }
+        selectCatNovo.title = "Equipe principal (use as caixas na tabela para marcar até 3 equipes)";
     }
 
     const termoBusca = (document.getElementById("adminBuscaIntegrante")?.value || "")
@@ -234,8 +253,15 @@ function renderizarIntegrantesAdmin(estado) {
     tbody.innerHTML = lista.map((func) => {
         const ativo = func.ativo !== false;
         const vinculo = (func.vinculo || func.tipo || "voluntario").toLowerCase();
+        const equipesAtuais = obterEquipesIntegrante(func);
         const opcoesCat = categorias
-            .map((cat) => `<option value="${escaparHtml(cat)}" ${func.categoria === cat ? "selected" : ""}>${escaparHtml(cat)}</option>`)
+            .map((cat) => {
+                const checked = equipesAtuais.some((e) => normalizarTexto(e) === normalizarTexto(cat)) ? "checked" : "";
+                return `<label style="display:inline-flex; align-items:center; gap:4px; font-size:0.78rem; margin-right:6px; white-space:nowrap;">
+                    <input type="checkbox" name="editEq_${func.id}" value="${escaparHtml(cat)}" ${checked}>
+                    ${escaparHtml(cat)}
+                </label>`;
+            })
             .join("");
 
         return `
@@ -247,7 +273,7 @@ function renderizarIntegrantesAdmin(estado) {
                     <input type="text" id="editMat_${func.id}" value="${escaparHtml(func.matricula || "")}" placeholder="Sem matrícula" style="width:100%; min-width:125px;">
                 </td>
                 <td>
-                    <select id="editCat_${func.id}">${opcoesCat}</select>
+                    <div id="editCatBox_${func.id}" style="display:flex; flex-wrap:wrap; justify-content:center; gap:2px;">${opcoesCat}</div>
                 </td>
                 <td>
                     <select id="editVinc_${func.id}">
@@ -294,6 +320,7 @@ async function cadastrarNovoIntegrante() {
         nome,
         matricula,
         categoria,
+        equipes: [categoria],
         vinculo,
         ativo: true,
         criadoEm: new Date().toISOString()
@@ -313,7 +340,20 @@ async function cadastrarNovoIntegrante() {
 async function salvarEdicaoIntegrante(funcId) {
     const nome = document.getElementById(`editNome_${funcId}`)?.value.trim() || "";
     const matricula = document.getElementById(`editMat_${funcId}`)?.value.trim() || "";
-    const categoria = document.getElementById(`editCat_${funcId}`)?.value || "Extensão";
+    const marcadas = Array.from(
+        document.querySelectorAll(`input[name="editEq_${funcId}"]:checked`)
+    ).map((el) => el.value);
+
+    if (marcadas.length === 0) {
+        alert("Selecione pelo menos 1 equipe para o integrante.");
+        return;
+    }
+    if (marcadas.length > 3) {
+        alert("Cada integrante pode participar de no máximo 3 equipes simultâneas.");
+        return;
+    }
+
+    const categoria = marcadas[0];
     const vinculo = document.getElementById(`editVinc_${funcId}`)?.value || "voluntario";
 
     if (!nome) {
@@ -325,13 +365,14 @@ async function salvarEdicaoIntegrante(funcId) {
         nome,
         matricula,
         categoria,
+        equipes: marcadas,
         vinculo
     });
 
     const infoMat = matricula ? ` [Mat.: ${matricula}]` : "";
     await registrarAuditoria({
         acao: "INTEGRANTE_ATUALIZADO",
-        detalhes: `Cadastro atualizado: ${nome}${infoMat} (${categoria} / ${vinculo})`,
+        detalhes: `Cadastro atualizado: ${nome}${infoMat} (${marcadas.join(", ")} / ${vinculo})`,
         autor: obterEmailAdmin()
     });
 }
@@ -387,6 +428,39 @@ function renderizarRegistrosAdmin(estado) {
             .map((f) => `<option value="${f.id}">${escaparHtml(f.nome)}</option>`)
             .join("");
         if (anterior) selectManual.value = anterior;
+    }
+
+    const selRelPeriodo = document.getElementById("relPeriodoSelect");
+    if (selRelPeriodo) {
+        const anterior = selRelPeriodo.value;
+        const ativoId = estado.configuracoes?.periodoAtivoId || "";
+        const periodos = Object.entries(estado.periodos || {})
+            .map(([id, p]) => ({ id, ...p }))
+            .sort((a, b) => (b.dataInicio || "").localeCompare(a.dataInicio || ""));
+
+        selRelPeriodo.innerHTML =
+            periodos.map((p) => `<option value="${escaparHtml(p.id)}">${escaparHtml(p.nome + (p.id === ativoId ? " (Ativo)" : ""))}</option>`).join("") +
+            `<option value="__TODOS__">Todos os períodos acumulados</option>`;
+
+        if (anterior && (anterior === "__TODOS__" || estado.periodos?.[anterior])) {
+            selRelPeriodo.value = anterior;
+        } else if (ativoId && estado.periodos?.[ativoId]) {
+            selRelPeriodo.value = ativoId;
+        } else if (periodos.length > 0) {
+            selRelPeriodo.value = periodos[0].id;
+        }
+    }
+
+    const selRelEquipe = document.getElementById("relEquipeSelect");
+    if (selRelEquipe) {
+        const anterior = selRelEquipe.value;
+        const equipes = obterListaCategorias(estado);
+        selRelEquipe.innerHTML =
+            `<option value="__TODAS__">Todas as equipes</option>` +
+            equipes.map((eq) => `<option value="${escaparHtml(eq)}">${escaparHtml(eq)}</option>`).join("");
+        if (anterior && (anterior === "__TODAS__" || equipes.includes(anterior))) {
+            selRelEquipe.value = anterior;
+        }
     }
 
     const filtroNome = (document.getElementById("adminFiltroRegNome")?.value || "").trim().toLowerCase();
@@ -587,12 +661,15 @@ async function criarNovoPeriodo() {
 
     const novoRef = push(ref(db, DB_PATHS.periodos));
     await set(novoRef, { nome, dataInicio, dataFim });
-    await update(ref(db, DB_PATHS.configuracoes), { periodoAtivoId: novoRef.key });
+    const jaTemAtivo = Boolean(obterEstadoAtual().configuracoes?.periodoAtivoId);
+    if (!jaTemAtivo) {
+        await update(ref(db, DB_PATHS.configuracoes), { periodoAtivoId: novoRef.key });
+    }
 
     document.getElementById("novoPeriodoNome").value = "";
     await registrarAuditoria({
         acao: "PERIODO_CRIADO",
-        detalhes: `Período criado e ativado: ${nome} (${dataInicio} a ${dataFim})`,
+        detalhes: `Período criado${jaTemAtivo ? "" : " e ativado"}: ${nome} (${dataInicio} a ${dataFim})`,
         autor: obterEmailAdmin()
     });
 }
@@ -609,6 +686,9 @@ async function ativarPeriodo(periodoId, nome) {
 async function excluirPeriodo(periodoId, nome) {
     if (!confirm(`Deseja excluir o período "${nome}"?`)) return;
     await remove(ref(db, `${DB_PATHS.periodos}/${periodoId}`));
+    if (obterEstadoAtual().configuracoes?.periodoAtivoId === periodoId) {
+        await update(ref(db, DB_PATHS.configuracoes), { periodoAtivoId: "" });
+    }
     await registrarAuditoria({
         acao: "PERIODO_EXCLUIDO",
         detalhes: `Período removido: ${nome}`,
@@ -732,7 +812,7 @@ async function salvarConfiguracoesSeguranca() {
     };
 
     if (novaSenha) {
-        payload.senhaSeguranca = novaSenha;
+        payload.senhaSeguranca = null;
         payload.senhaSegurancaHash = await gerarHashSha256(novaSenha);
     }
 
@@ -899,4 +979,571 @@ async function renderizarLogsAuditoriaAdmin() {
             </div>
         `;
     }).join("");
+}
+
+// ==========================================
+// 6. RELATÓRIO CONSOLIDADO DO PERÍODO (PDF HORIZONTAL)
+// ==========================================
+const NOMES_MESES_REL = {
+    "01": "Janeiro", "02": "Fevereiro", "03": "Março", "04": "Abril",
+    "05": "Maio", "06": "Junho", "07": "Julho", "08": "Agosto",
+    "09": "Setembro", "10": "Outubro", "11": "Novembro", "12": "Dezembro"
+};
+const DIAS_SEM_CURTO = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
+
+function obterDiaSemanaCurto(dataIso) {
+    const dt = new Date(`${dataIso}T12:00:00`);
+    return Number.isNaN(dt.getTime()) ? "" : (DIAS_SEM_CURTO[dt.getDay()] || "");
+}
+
+function gerarRelatorioFrequenciaPeriodoPdf(estado) {
+    const periodoId = document.getElementById("relPeriodoSelect")?.value || "__TODOS__";
+    const equipeFiltro = document.getElementById("relEquipeSelect")?.value || "__TODAS__";
+    const periodoObj = periodoId !== "__TODOS__" ? estado.periodos?.[periodoId] : null;
+
+    const registros = Object.values(estado.registros || {}).filter((r) => {
+        if (!r || !r.data || !r.funcionarioId || !r.horaEntrada) return false;
+        if (!periodoObj) return true;
+        const porId = r.periodoId === periodoId;
+        const porIntervalo = Boolean(
+            periodoObj.dataInicio && periodoObj.dataFim &&
+            r.data >= periodoObj.dataInicio && r.data <= periodoObj.dataFim
+        );
+        return porId || porIntervalo;
+    });
+
+    if (registros.length === 0) {
+        alert("Nenhum registro encontrado para o período selecionado.");
+        return;
+    }
+
+    // Coleta todas as datas com atividade agrupadas por mês (AAAA-MM)
+    const datasPorMes = new Map();
+    registros.forEach((r) => {
+        const mesChave = r.data.slice(0, 7);
+        if (!datasPorMes.has(mesChave)) datasPorMes.set(mesChave, new Set());
+        datasPorMes.get(mesChave).add(r.data);
+    });
+    const mesesOrdenados = Array.from(datasPorMes.keys()).sort();
+
+    // Indexa minutos por (integrante + equipe + dia) para separar horas exatas de cada equipe
+    const minutosPorFuncEqDia = new Map();
+    registros.forEach((r) => {
+        if (!r.horaSaida) return;
+        const mins = calcularMinutosRegistro(r);
+        const eqNorm = normalizarTexto(r.categoria || estado.funcionarios?.[r.funcionarioId]?.categoria || "Extensão");
+        const chave = `${r.funcionarioId}__${eqNorm}__${r.data}`;
+        minutosPorFuncEqDia.set(chave, (minutosPorFuncEqDia.get(chave) || 0) + mins);
+    });
+
+    // Mapa de quem teve registros em cada equipe dentro do período (inclui quem já saiu da equipe)
+    const idsComRegistroPorEquipe = new Map();
+    registros.forEach((r) => {
+        if (!r.funcionarioId) return;
+        const eqNorm = normalizarTexto(r.categoria || estado.funcionarios?.[r.funcionarioId]?.categoria || "Extensão");
+        if (!idsComRegistroPorEquipe.has(eqNorm)) idsComRegistroPorEquipe.set(eqNorm, new Set());
+        idsComRegistroPorEquipe.get(eqNorm).add(r.funcionarioId);
+    });
+
+    const todosFuncs = Object.entries(estado.funcionarios || {})
+        .map(([id, f]) => ({ id, ...f }))
+        .filter((f) => {
+            const ativo = f.ativo !== false;
+            const eqsAtuaisNorm = obterEquipesIntegrante(f).map((e) => normalizarTexto(e));
+            if (equipeFiltro === "__TODAS__") {
+                return ativo || registros.some((r) => r.funcionarioId === f.id);
+            }
+            const filtroNorm = normalizarTexto(equipeFiltro);
+            const estaNaEquipe = ativo && eqsAtuaisNorm.includes(filtroNorm);
+            const teveRegistroNaEquipe = Boolean(idsComRegistroPorEquipe.get(filtroNorm)?.has(f.id));
+            return estaNaEquipe || teveRegistroNaEquipe;
+        })
+        .sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
+
+    if (todosFuncs.length === 0) {
+        alert("Nenhum integrante ativo encontrado para a equipe selecionada.");
+        return;
+    }
+
+    const equipesUnicas = equipeFiltro !== "__TODAS__"
+        ? [equipeFiltro]
+        : Array.from(new Set(todosFuncs.flatMap((f) => obterEquipesIntegrante(f))));
+    const tituloPeriodo = periodoObj ? periodoObj.nome : "Todos os Períodos";
+    const intervaloTexto = periodoObj
+        ? `${formatarDataBr(periodoObj.dataInicio)} a ${formatarDataBr(periodoObj.dataFim)}`
+        : "Histórico completo acumulado";
+
+    let secoesMesHtml = "";
+    mesesOrdenados.forEach((mesChave) => {
+        const [ano, mes] = mesChave.split("-");
+        const nomeMes = `${NOMES_MESES_REL[mes] || mes} / ${ano}`;
+        const datasMes = Array.from(datasPorMes.get(mesChave)).sort();
+
+        equipesUnicas.forEach((nomeEq) => {
+            const normEq = normalizarTexto(nomeEq);
+            const membrosEq = todosFuncs.filter((f) => {
+                const eqsAtuaisNorm = obterEquipesIntegrante(f).map((e) => normalizarTexto(e));
+                const estaAgora = f.ativo !== false && eqsAtuaisNorm.includes(normEq);
+                const teveRegistro = Boolean(idsComRegistroPorEquipe.get(normEq)?.has(f.id));
+                return estaAgora || teveRegistro;
+            });
+            if (membrosEq.length === 0) return;
+
+            const clsEq = normEq === "pesquisa" ? "pesquisa" : normEq === "extensao" ? "extensao" : "outros";
+
+            const cabecalhosDias = datasMes.map((d) => {
+                const diaMes = `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+                return `<th><span class="dia-sem">${obterDiaSemanaCurto(d)}</span><span class="dia-dt">${diaMes}</span></th>`;
+            }).join("");
+
+            const linhas = membrosEq.map((m) => {
+                let minsMes = 0;
+                const celulas = datasMes.map((d) => {
+                    const mins = minutosPorFuncEqDia.get(`${m.id}__${normEq}__${d}`) || 0;
+                    minsMes += mins;
+                    const presente = mins > 0;
+                    return `<td><span class="q-pres ${presente ? "verde" : "vermelho"}">${presente ? "P" : "F"}</span></td>`;
+                }).join("");
+
+                const eqsAtuaisNorm = obterEquipesIntegrante(m).map((e) => normalizarTexto(e));
+                const saiuDesta = m.ativo === false || !eqsAtuaisNorm.includes(normEq);
+                const tagSaida = saiuDesta
+                    ? (m.ativo === false
+                        ? ` <span style="font-size:6.8pt; color:#b91c1c; font-weight:700;">(Arquivado)</span>`
+                        : ` <span style="font-size:6.8pt; color:#b45309; font-weight:700;">(Saiu desta equipe)</span>`)
+                    : "";
+
+                return `
+                    <tr>
+                        <td class="col-nome">${escaparHtml(m.nome)}${tagSaida}</td>
+                        ${celulas}
+                        <td class="col-total">${escaparHtml(formatarMinutosEmHoras(minsMes))}</td>
+                    </tr>
+                `;
+            }).join("");
+
+            secoesMesHtml += `
+                <section class="bloco-mes-equipe">
+                    <div class="eq-header ${clsEq}">
+                        <strong>${escaparHtml(nomeEq)} — ${escaparHtml(nomeMes)}</strong>
+                        <span>${membrosEq.length} integrante(s)</span>
+                    </div>
+                    <table class="tbl-freq">
+                        <thead>
+                            <tr>
+                                <th class="col-nome">Nome Completo</th>
+                                ${cabecalhosDias}
+                                <th class="col-total">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>${linhas}</tbody>
+                    </table>
+                </section>
+            `;
+        });
+    });
+
+    // Página final: Resumo Geral do Período (sem contagem dupla de horários sobrepostos)
+    const linhasResumo = todosFuncs.map((m) => {
+        const regsM = registros.filter((r) => {
+            if (r.funcionarioId !== m.id || !r.horaSaida) return false;
+            if (equipeFiltro === "__TODAS__") return true;
+            return normalizarTexto(r.categoria || m.categoria || "Extensão") === normalizarTexto(equipeFiltro);
+        });
+        const { totalMinutos: totalMins, minutosPorDia: mapDias } = calcularMinutosSemSobreposicao(regsM);
+        let diasValidos = 0;
+        mapDias.forEach((mins) => {
+            if (mins >= 180) diasValidos += 1;
+        });
+        const eqsAtuaisNorm = obterEquipesIntegrante(m).map((e) => normalizarTexto(e));
+        const saiuFiltro = equipeFiltro !== "__TODAS__" && (m.ativo === false || !eqsAtuaisNorm.includes(normalizarTexto(equipeFiltro)));
+        const tagResumo = m.ativo === false
+            ? ` <span style="font-size:6.8pt; color:#b91c1c; font-weight:700;">(Arquivado)</span>`
+            : saiuFiltro
+                ? ` <span style="font-size:6.8pt; color:#b45309; font-weight:700;">(Saiu desta equipe)</span>`
+                : "";
+        const eqRotulo = equipeFiltro === "__TODAS__"
+            ? obterEquipesIntegrante(m).join(" / ")
+            : equipeFiltro;
+        return `
+            <tr>
+                <td class="col-nome">${escaparHtml(m.nome)}${tagResumo}</td>
+                <td>${escaparHtml(eqRotulo)}</td>
+                <td>${diasValidos}</td>
+                <td>${regsM.length}</td>
+                <td class="col-total">${escaparHtml(formatarMinutosEmHoras(totalMins))}</td>
+            </tr>
+        `;
+    }).join("");
+
+    const nomeCoord = escaparHtml(estado.configuracoes?.assinaturaCoord?.trim() || "Coordenação do HOLOC / UFMA");
+    const cargoCoord = escaparHtml(estado.configuracoes?.cargoCoord?.trim() || "Laboratório de Hospitalidade e Lazer · DETUH / UFMA");
+    const logoUrl = new URL("./imagens/logo.svg", window.location.href).href;
+
+    const htmlDoc = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Frequência do Período — ${escaparHtml(tituloPeriodo)}</title>
+<style>
+  @page { size: A4 landscape; margin: 11mm 11mm 13mm 11mm; }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; font-size: 9pt; }
+  .cabecalho { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f3d3e; padding-bottom: 8px; margin-bottom: 12px; }
+  .cab-esq { display: flex; align-items: center; gap: 10px; }
+  .logo-badge { background: #0f172a; padding: 5px 8px; border-radius: 5px; display: inline-flex; align-items: center; }
+  .logo-badge img { height: 34px; width: auto; display: block; }
+  h1 { font-size: 14pt; color: #0f3d3e; margin: 0; }
+  .sub { font-size: 8.5pt; color: #475569; margin: 2px 0 0 0; }
+  .legenda { display: flex; gap: 12px; font-size: 8.5pt; color: #334155; }
+  .leg-i { display: inline-flex; align-items: center; gap: 4px; }
+  .leg-q { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
+  .leg-q.verde { background: #16a34a; }
+  .leg-q.vermelho { background: #dc2626; }
+  .bloco-mes-equipe { margin-bottom: 14px; page-break-after: always; break-after: page; }
+  .eq-header { display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 4px 4px 0 0; font-size: 10pt; border: 1px solid #cbd5e1; border-bottom: none; }
+  .eq-header.extensao { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+  .eq-header.pesquisa { background: #f0fdfa; border-color: #5eead4; color: #115e59; }
+  .eq-header.outros { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
+  table.tbl-freq { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  table.tbl-freq th, table.tbl-freq td { border: 1px solid #cbd5e1; padding: 4px 2px; text-align: center; vertical-align: middle; font-size: 8pt; }
+  table.tbl-freq th { background: #f1f5f9; font-weight: 700; }
+  table.tbl-freq th.col-nome, table.tbl-freq td.col-nome { width: 205px; text-align: left; padding: 4px 7px; font-weight: 600; font-size: 8pt; overflow-wrap: break-word; }
+  table.tbl-freq th.col-total, table.tbl-freq td.col-total { width: 72px; font-weight: 700; background: #f8fafc; color: #0f3d3e; }
+  .dia-sem { display: block; font-size: 7pt; color: #334155; }
+  .dia-dt { display: block; font-size: 7pt; font-weight: 400; color: #475569; }
+  .q-pres { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 17px; border-radius: 3px; font-weight: 700; font-size: 7.5pt; color: #fff; }
+  .q-pres.verde { background: #16a34a; }
+  .q-pres.vermelho { background: #dc2626; }
+  .assinatura { margin-top: 28px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .traco { width: 270px; border-top: 1px solid #111827; margin-bottom: 4px; }
+  .acoes-tela { margin-bottom: 12px; display: flex; justify-content: flex-end; gap: 8px; }
+  .acoes-tela button { background: #0f3d3e; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+  @media print { .acoes-tela { display: none !important; } }
+</style>
+</head>
+<body>
+  <div class="acoes-tela">
+    <button onclick="window.print()">Imprimir / Salvar como PDF</button>
+  </div>
+  <header class="cabecalho">
+    <div class="cab-esq">
+      <span class="logo-badge"><img src="${logoUrl}" alt="HOLOC"></span>
+      <div>
+        <h1>Frequência do Período — ${escaparHtml(tituloPeriodo)}</h1>
+        <p class="sub">Laboratório de Hospitalidade e Lazer (HOLOC) · DETUH / UFMA · ${escaparHtml(intervaloTexto)}</p>
+      </div>
+    </div>
+    <div class="legenda">
+      <span class="leg-i"><i class="leg-q verde"></i> Presente (P)</span>
+      <span class="leg-i"><i class="leg-q vermelho"></i> Ausente (F)</span>
+    </div>
+  </header>
+
+  ${secoesMesHtml}
+
+  <section>
+    <div class="eq-header outros">
+      <strong>Resumo Geral do Período — ${escaparHtml(tituloPeriodo)}</strong>
+      <span>${todosFuncs.length} integrante(s)</span>
+    </div>
+    <table class="tbl-freq">
+      <thead>
+        <tr>
+          <th class="col-nome">Nome Completo</th>
+          <th>Equipe</th>
+          <th>Dias Válidos (≥ 3h)</th>
+          <th>Turnos Concluídos</th>
+          <th class="col-total">Total de Horas</th>
+        </tr>
+      </thead>
+      <tbody>${linhasResumo}</tbody>
+    </table>
+    <div class="assinatura">
+      <div style="font-size:8pt; color:#475569;">Emitido em São Luís – MA, ${escaparHtml(formatarDataExtensoBr(new Date()))}.</div>
+      <div style="text-align:center;">
+        <div class="traco"></div>
+        <strong>${nomeCoord}</strong><br>
+        <span style="font-size:8pt; color:#475569;">${cargoCoord}</span>
+      </div>
+    </div>
+  </section>
+</body>
+</html>`;
+
+    const janela = window.open("", "_blank");
+    if (!janela) {
+        alert("O navegador bloqueou a janela do relatório. Permita pop-ups para este site e tente novamente.");
+        return;
+    }
+    janela.document.open();
+    janela.document.write(htmlDoc);
+    janela.document.close();
+}
+
+// ==========================================
+// 7. ABA CONQUISTAS E RARIDADE (ADMIN)
+// ==========================================
+let filtroTipoConqAdmin = "todas";
+let buscaConqAdmin = "";
+
+function renderizarConquistasAdmin(estado) {
+    const container = document.getElementById("adminConquistasContainer");
+    if (!container) return;
+
+    const stats = calcularEstatisticasConquistas(estado);
+    const termo = normalizarTexto(buscaConqAdmin);
+
+    const ativosOrdenados = Object.entries(estado.funcionarios || {})
+        .map(([id, f]) => ({ id, ...f }))
+        .filter((f) => f && f.ativo !== false)
+        .sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
+
+    const filtradas = stats.lista.filter((c) => {
+        if (filtroTipoConqAdmin !== "todas" && c.tipo !== filtroTipoConqAdmin) return false;
+        if (termo) {
+            const matchConq = normalizarTexto(c.nome).includes(termo) ||
+                normalizarTexto(c.tooltip).includes(termo) ||
+                normalizarTexto(c.tier.nome).includes(termo);
+            const matchGanhador = c.ganhadores.some((g) => normalizarTexto(g.nome).includes(termo));
+            if (!matchConq && !matchGanhador) return false;
+        }
+        return true;
+    });
+
+    const cardsHtml = filtradas.length === 0
+        ? `<p class="texto-ajuda-admin" style="padding:14px 0;">Nenhuma conquista encontrada para os filtros aplicados.</p>`
+        : filtradas.map((c) => {
+            const barraCor = `var(--rar-${c.tier.id}, #94a3b8)`;
+            const largura = c.totalAtivos > 0 ? Math.min(100, c.percentual) : 0;
+
+            let corpoExpandidoHtml = "";
+            if (c.isCustom) {
+                const idsAtuais = new Set(c.ganhadoresIds || []);
+                const checkboxesEdit = ativosOrdenados.map((f) => `
+                    <label class="conq-check-item">
+                        <input type="checkbox" name="editConqGanh_${c.firebaseId}" value="${f.id}" ${idsAtuais.has(f.id) ? "checked" : ""}>
+                        <span>${escaparHtml(f.nome)}</span>
+                    </label>
+                `).join("");
+                corpoExpandidoHtml = `
+                    <strong>Ganhadores (${c.quantidade}) — marque/desmarque e salve:</strong>
+                    <div class="conq-check-grid" style="margin-top:8px;">${checkboxesEdit}</div>
+                    <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+                        <button type="button" class="btn-reativar" data-conq-salvar="${c.firebaseId}">Salvar ganhadores</button>
+                        <button type="button" class="btn-del" data-conq-excluir="${c.firebaseId}" data-conq-nome="${escaparHtml(c.nome)}">Excluir conquista</button>
+                    </div>
+                `;
+            } else {
+                const listaGanhadoresHtml = c.ganhadores.length === 0
+                    ? `<p class="texto-ajuda-admin" style="margin:6px 0 0;">Nenhum integrante ativo alcançou ainda.</p>`
+                    : `<ul class="conq-ganhadores-lista">${c.ganhadores.map((g) => `<li>${escaparHtml(g.nome)}</li>`).join("")}</ul>`;
+                corpoExpandidoHtml = `
+                    <strong>Quem conquistou (${c.quantidade}):</strong>
+                    ${listaGanhadoresHtml}
+                `;
+            }
+
+            return `
+                <details class="conq-admin-card raridade-${c.tier.id}">
+                    <summary class="conq-admin-summary">
+                        <div class="conq-admin-esq">
+                            <div class="conq-admin-meta">
+                                <div class="conq-admin-titulo-linha">
+                                    <span class="selo selo-tier-${c.tier.id}" tabindex="0" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}"><i>${escaparHtml(c.icone)}</i><span>${escaparHtml(c.nome)}</span></span>
+                                    <span class="conq-tier-pill raridade-${c.tier.id}">${escaparHtml(c.tier.nome)}</span>
+                                    <span class="conq-tipo-pill">${escaparHtml(c.tipoRotulo)}</span>
+                                </div>
+                                <div class="conq-admin-frase">“${escaparHtml(c.tooltip)}”</div>
+                                <div class="conq-admin-regra"><strong>Regra (Admin):</strong> ${escaparHtml(c.regraAdmin)}</div>
+                            </div>
+                        </div>
+                        <div class="conq-admin-dir">
+                            <div class="conq-admin-num">${c.quantidade} / ${c.totalAtivos}</div>
+                            <div class="conq-admin-pct">${c.percentual.toFixed(1).replace(".0", "")}%</div>
+                            <div class="conq-barra-bg">
+                                <div class="conq-barra-fill" style="width:${largura}%; background:${barraCor};"></div>
+                            </div>
+                        </div>
+                    </summary>
+                    <div class="conq-admin-expandido">
+                        ${corpoExpandidoHtml}
+                    </div>
+                </details>
+            `;
+        }).join("");
+
+    const filtros = [
+        ["todas", "Todas"],
+        ["evento", "Evento único / Inalcançável"],
+        ["mensal", "Mensais"],
+        ["periodo", "Período"]
+    ];
+
+    const checksNovoHtml = ativosOrdenados.map((f) => `
+        <label class="conq-check-item">
+            <input type="checkbox" name="novaConqGanhadores" value="${f.id}">
+            <span>${escaparHtml(f.nome)}</span>
+        </label>
+    `).join("");
+
+    container.innerHTML = `
+        <div class="conq-resumo-grid">
+            <div class="conq-resumo-card">
+                <span class="conq-resumo-label">Integrantes ativos</span>
+                <strong class="conq-resumo-valor">${stats.totalAtivos}</strong>
+                <span class="conq-resumo-sub">Base de cálculo dinâmica</span>
+            </div>
+            <div class="conq-resumo-card">
+                <span class="conq-resumo-label">Total de conquistas</span>
+                <strong class="conq-resumo-valor">${stats.totalConquistas}</strong>
+                <span class="conq-resumo-sub">Período: ${escaparHtml(stats.periodoAtivoNome)}</span>
+            </div>
+            <div class="conq-resumo-card">
+                <span class="conq-resumo-label">Ninguém ainda (0%)</span>
+                <strong class="conq-resumo-valor">${stats.qtdNinguem}</strong>
+                <span class="conq-resumo-sub">Exceto Inalcançável, reiniciam por período</span>
+            </div>
+        </div>
+
+        <details class="conq-criar-box">
+            <summary class="conq-criar-summary">+ Criar Conquista Manual (ex.: Baú do Tesouro, Evento Especial)</summary>
+            <form id="formNovaConquistaManual" class="conq-criar-form">
+                <div class="conq-criar-campos">
+                    <input type="text" id="novaConqNome" placeholder="Nome da conquista (ex.: Caçadores do Tesouro)" required maxlength="40">
+                    <input type="text" id="novaConqIcone" placeholder="Ícone (ex.: ★, 🏆, ◆)" value="🏆" maxlength="4" style="max-width:110px;">
+                    <input type="text" id="novaConqTooltip" placeholder="Frase misteriosa (tooltip estilo Steam)" required maxlength="90">
+                    <input type="text" id="novaConqRegra" placeholder="Nota interna (visível só no Admin)" maxlength="120">
+                </div>
+                <label class="conq-check-perm">
+                    <input type="checkbox" id="novaConqInalcancavel">
+                    <span><strong>Inalcançável (permanente)</strong> — nunca reinicia na troca de período ou férias</span>
+                </label>
+                <div class="conq-check-bloco">
+                    <span class="texto-ajuda-admin" style="display:block; margin-bottom:6px;">Selecione quem ganhou esta conquista:</span>
+                    <div class="conq-check-grid">${checksNovoHtml}</div>
+                </div>
+                <div style="margin-top:10px;">
+                    <button type="submit" class="btn-admin-primary">Salvar Conquista Manual</button>
+                </div>
+            </form>
+        </details>
+
+        <div class="conq-toolbar">
+            <div class="conq-filtros-pills">
+                ${filtros.map(([id, rot]) => `
+                    <button type="button" class="conq-filtro-btn ${filtroTipoConqAdmin === id ? "ativo" : ""}" data-conq-filtro="${id}">${rot}</button>
+                `).join("")}
+            </div>
+            <input type="text" id="adminBuscaConquista" class="conq-busca-input" placeholder="Buscar conquista ou integrante..." value="${escaparHtml(buscaConqAdmin)}" autocomplete="off">
+        </div>
+
+        <div class="conq-admin-lista">
+            ${cardsHtml}
+        </div>
+    `;
+
+    // Criar nova conquista manual
+    document.getElementById("formNovaConquistaManual")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const nome = document.getElementById("novaConqNome")?.value.trim() || "";
+        const icone = document.getElementById("novaConqIcone")?.value.trim() || "🏆";
+        const tooltip = document.getElementById("novaConqTooltip")?.value.trim() || "";
+        const regraAdmin = document.getElementById("novaConqRegra")?.value.trim() || "Atribuída manualmente pela coordenação.";
+        const inalcancavel = Boolean(document.getElementById("novaConqInalcancavel")?.checked);
+        const ganhadores = Array.from(container.querySelectorAll('input[name="novaConqGanhadores"]:checked')).map((el) => el.value);
+
+        if (!nome || !tooltip) return;
+
+        try {
+            const st = obterEstadoAtual();
+            const hojeIso = obterDataLocalIso();
+            const mesIso = hojeIso.slice(0, 7);
+            const periodoId = st.configuracoes?.periodoAtivoId || "";
+            const novoRef = push(ref(db, DB_PATHS.conquistasPersonalizadas));
+            await set(novoRef, {
+                nome,
+                icone,
+                tooltip,
+                regraAdmin,
+                inalcancavel,
+                ganhadores,
+                periodoId,
+                mesIso,
+                criadoEm: hojeIso
+            });
+            await registrarAuditoria({
+                acao: "CONQUISTA_CRIADA",
+                detalhes: `Conquista manual "${nome}" criada (${ganhadores.length} ganhador(es)${inalcancavel ? ", permanente" : ""}).`,
+                autor: obterEmailAdmin()
+            });
+            renderizarConquistasAdmin(obterEstadoAtual());
+        } catch (err) {
+            console.error("Erro ao criar conquista manual:", err);
+            alert("Não foi possível salvar no Firebase. Confira se você já atualizou as regras com o nó conquistasPersonalizadas.");
+        }
+    });
+
+    // Salvar ganhadores / excluir conquista manual
+    container.querySelectorAll("button[data-conq-salvar]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+            const fid = btn.getAttribute("data-conq-salvar");
+            const marcados = Array.from(container.querySelectorAll(`input[name="editConqGanh_${fid}"]:checked`)).map((el) => el.value);
+            try {
+                await update(ref(db, `${DB_PATHS.conquistasPersonalizadas}/${fid}`), { ganhadores: marcados });
+                await registrarAuditoria({
+                    acao: "CONQUISTA_ATUALIZADA",
+                    detalhes: `Ganhadores atualizados (${marcados.length}) na conquista ${fid}.`,
+                    autor: obterEmailAdmin()
+                });
+                renderizarConquistasAdmin(obterEstadoAtual());
+            } catch (err) {
+                console.error("Erro ao atualizar ganhadores:", err);
+                alert("Erro ao salvar ganhadores. Verifique as regras do Firebase.");
+            }
+        });
+    });
+
+    container.querySelectorAll("button[data-conq-excluir]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+            const fid = btn.getAttribute("data-conq-excluir");
+            const nome = btn.getAttribute("data-conq-nome") || fid;
+            if (!confirm(`Deseja realmente excluir a conquista manual "${nome}"?`)) return;
+            try {
+                await remove(ref(db, `${DB_PATHS.conquistasPersonalizadas}/${fid}`));
+                await registrarAuditoria({
+                    acao: "CONQUISTA_EXCLUIDA",
+                    detalhes: `Conquista manual "${nome}" removida.`,
+                    autor: obterEmailAdmin()
+                });
+                renderizarConquistasAdmin(obterEstadoAtual());
+            } catch (err) {
+                console.error("Erro ao excluir conquista:", err);
+                alert("Erro ao excluir conquista. Verifique as regras do Firebase.");
+            }
+        });
+    });
+
+    container.querySelectorAll("button[data-conq-filtro]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            filtroTipoConqAdmin = btn.getAttribute("data-conq-filtro") || "todas";
+            renderizarConquistasAdmin(obterEstadoAtual());
+        });
+    });
+
+    const inputBusca = document.getElementById("adminBuscaConquista");
+    if (inputBusca) {
+        inputBusca.addEventListener("input", (e) => {
+            const pos = e.target.selectionStart || 0;
+            buscaConqAdmin = e.target.value;
+            renderizarConquistasAdmin(obterEstadoAtual());
+            const novoInput = document.getElementById("adminBuscaConquista");
+            if (novoInput) {
+                novoInput.focus();
+                try { novoInput.setSelectionRange(pos, pos); } catch (_) {}
+            }
+        });
+    }
 }

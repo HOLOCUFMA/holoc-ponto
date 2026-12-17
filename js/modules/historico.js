@@ -8,8 +8,10 @@ import {
     obterDataLocalIso,
     formatarMinutosEmHoras,
     calcularMinutosRegistro,
-    normalizarTexto
+    normalizarTexto,
+    obterEquipesIntegrante
 } from "../utils/helpers.js";
+import { calcularEstatisticasConquistas } from "./conquistas.js";
 
 const diasRecolhidos = new Set();
 
@@ -34,8 +36,8 @@ export function renderizarQuadrosLaterais(estado, periodoSelecionadoId) {
     const periodoId = periodoSelecionadoId || estado.configuracoes?.periodoAtivoId || "";
     const periodoObj = periodoId ? estado.periodos?.[periodoId] : null;
 
-    // Calcula minutos acumulados por integrante no período escolhido
-    const minutosPorFunc = {};
+    // Calcula minutos separados por (integrante + equipe do registro) para nunca duplicar horas
+    const minutosPorFuncEquipe = {};
     registros.forEach((r) => {
         if (!r || !r.funcionarioId || !r.horaEntrada || !r.horaSaida) return;
         if (periodoObj) {
@@ -45,7 +47,9 @@ export function renderizarQuadrosLaterais(estado, periodoSelecionadoId) {
         }
         const mins = calcularMinutosRegistro(r);
         if (mins > 0) {
-            minutosPorFunc[r.funcionarioId] = (minutosPorFunc[r.funcionarioId] || 0) + mins;
+            const eqNorm = normalizarTexto(r.categoria || "Extensão");
+            const chave = `${r.funcionarioId}__${eqNorm}`;
+            minutosPorFuncEquipe[chave] = (minutosPorFuncEquipe[chave] || 0) + mins;
         }
     });
 
@@ -54,18 +58,22 @@ export function renderizarQuadrosLaterais(estado, periodoSelecionadoId) {
     const listaPesquisa = [];
 
     ativos.forEach((f) => {
-        const cat = (f.categoria || "Extensão").trim();
-        const catNorm = normalizarTexto(cat);
-        const item = {
-            ...f,
-            minutos: minutosPorFunc[f.id] || 0,
-            online: presentesAgoraSet.has(f.id)
-        };
+        const eqsNorm = obterEquipesIntegrante(f).map((e) => normalizarTexto(e));
+        const online = presentesAgoraSet.has(f.id);
 
-        if (catNorm === "pesquisa") {
-            listaPesquisa.push(item);
-        } else {
-            listaExtensao.push(item);
+        if (eqsNorm.includes("extensao")) {
+            listaExtensao.push({
+                ...f,
+                minutos: minutosPorFuncEquipe[`${f.id}__extensao`] || 0,
+                online
+            });
+        }
+        if (eqsNorm.includes("pesquisa")) {
+            listaPesquisa.push({
+                ...f,
+                minutos: minutosPorFuncEquipe[`${f.id}__pesquisa`] || 0,
+                online
+            });
         }
     });
 
@@ -78,11 +86,13 @@ export function renderizarQuadrosLaterais(estado, periodoSelecionadoId) {
     listaExtensao.sort(ordenarMembros);
     listaPesquisa.sort(ordenarMembros);
 
-    preencherQuadroEquipe("listaQuadroExtensao", "contadorQuadroExtensao", listaExtensao, "cor-extensao");
-    preencherQuadroEquipe("listaQuadroPesquisa", "contadorQuadroPesquisa", listaPesquisa, "cor-pesquisa");
+    const statsConq = calcularEstatisticasConquistas(estado);
+
+    preencherQuadroEquipe("listaQuadroExtensao", "contadorQuadroExtensao", listaExtensao, "cor-extensao", statsConq.conquistasDetalhadasPorFunc);
+    preencherQuadroEquipe("listaQuadroPesquisa", "contadorQuadroPesquisa", listaPesquisa, "cor-pesquisa", statsConq.conquistasDetalhadasPorFunc);
 }
 
-function preencherQuadroEquipe(containerId, contadorId, membros, classeCorNome) {
+function preencherQuadroEquipe(containerId, contadorId, membros, classeCorNome, conquistasPorFuncMap) {
     const container = document.getElementById(containerId);
     const contadorEl = document.getElementById(contadorId);
 
@@ -104,16 +114,25 @@ function preencherQuadroEquipe(containerId, contadorId, membros, classeCorNome) 
 
     const itensHtml = membros.map((m) => {
         const isBolsista = (m.vinculo || m.tipo || "").toLowerCase() === "bolsista";
+        const conqs = (conquistasPorFuncMap?.get(m.id) || []).slice(0, 3);
+        const selosHtml = conqs.length > 0
+            ? `<div class="quadro-selos-linha">${conqs.map((c) => `
+                <span class="selo selo-sm selo-tier-${c.tier.id}" tabindex="0" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}"><i>${escaparHtml(c.icone)}</i><span>${escaparHtml(c.nome)}</span></span>
+            `).join("")}</div>`
+            : "";
         return `
-            <li class="item-quadro-membro" title="${escaparHtml(m.nome)} — ${formatarMinutosEmHoras(m.minutos)}">
-                <div style="display:flex; align-items:center; min-width:0; gap:4px;">
-                    ${m.online ? `<span class="dot-online" title="Presente agora no laboratório"></span>` : ""}
-                    <span class="${classeCorNome}" style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                        ${escaparHtml(m.nome)}
-                    </span>
-                    ${isBolsista ? `<span style="color:var(--extensao-claro); font-size:0.75rem;" title="Bolsista (12h/sem)">★</span>` : ""}
+            <li class="item-quadro-membro item-quadro-com-selos" title="${escaparHtml(m.nome)} — ${formatarMinutosEmHoras(m.minutos)}">
+                <div class="quadro-membro-topo">
+                    <div class="quadro-membro-ident">
+                        ${m.online ? `<span class="dot-online" title="Presente agora no laboratório"></span>` : ""}
+                        <span class="${classeCorNome} quadro-membro-nome">
+                            ${escaparHtml(m.nome)}
+                        </span>
+                        ${isBolsista ? `<span class="quadro-estrela-bolsista" title="Bolsista (12h/sem)">★</span>` : ""}
+                    </div>
+                    <span class="badge-horas-lateral">${escaparHtml(formatarMinutosEmHoras(m.minutos))}</span>
                 </div>
-                <span class="badge-horas-lateral">${escaparHtml(formatarMinutosEmHoras(m.minutos))}</span>
+                ${selosHtml}
             </li>
         `;
     }).join("");
@@ -124,6 +143,14 @@ function preencherQuadroEquipe(containerId, contadorId, membros, classeCorNome) 
 // ==========================================
 // 2. HISTÓRICO PÚBLICO AGRUPADO POR DATA E FILTROS
 // ==========================================
+function formatarHoraComSegundos(horaBruta) {
+    const str = String(horaBruta || "").trim();
+    if (!str) return "—";
+    if (/^\d{2}:\d{2}:\d{2}/.test(str)) return str.slice(0, 8);
+    if (/^\d{2}:\d{2}$/.test(str)) return `${str}:00`;
+    return str;
+}
+
 function resolverNomePeriodoRegistro(reg, periodosMap) {
     if (reg.periodoId && periodosMap?.[reg.periodoId]?.nome) {
         return periodosMap[reg.periodoId].nome;
@@ -157,14 +184,16 @@ export function renderizarHistoricoPublico(estado) {
                 id,
                 ...r,
                 nomeExibicao: func ? func.nome : (r.nome || "Integrante"),
-                categoriaExibicao: func ? func.categoria : (r.categoria || "Sem equipe"),
+                categoriaExibicao: r.categoria || (func ? func.categoria : "Sem equipe"),
+                isMultiEquipe: func ? obterEquipesIntegrante(func).length > 1 : false,
                 periodoExibicao: resolverNomePeriodoRegistro(r, estado.periodos)
             };
         })
         .filter((r) => {
             if (!r.data || !r.horaEntrada) return false;
             if (termoBusca && !normalizarTexto(r.nomeExibicao).includes(termoBusca)) return false;
-            if (filtroCat && r.categoriaExibicao !== filtroCat) return false;
+            if (filtroCat === "__MULTI__" && !r.isMultiEquipe) return false;
+            if (filtroCat && filtroCat !== "__MULTI__" && normalizarTexto(r.categoriaExibicao) !== normalizarTexto(filtroCat)) return false;
             if (filtroData && r.data !== filtroData) return false;
             if (periodoObj) {
                 const pertence = r.periodoId === filtroPeriodo ||
@@ -217,11 +246,12 @@ export function renderizarHistoricoPublico(estado) {
                     <td style="text-align:left; font-weight:600;">
                         ${escaparHtml(r.nomeExibicao)}
                         ${r.ajusteManual ? `<span class="badge-auto" title="Ajustado pela coordenação">Ajustado</span>` : ""}
+                        ${r.ajusteAutomatico ? `<span class="badge-auto" title="Saída preenchida automaticamente após 20h sem registro">Saída Auto</span>` : ""}
                     </td>
                     <td class="${classeCor}" style="font-weight:600;">${escaparHtml(r.categoriaExibicao)}</td>
                     <td style="color:var(--texto-secundario);">${escaparHtml(r.periodoExibicao)}</td>
-                    <td style="font-variant-numeric:tabular-nums;">${escaparHtml((r.horaEntrada || "").slice(0, 5))}</td>
-                    <td style="font-variant-numeric:tabular-nums;">${r.horaSaida ? escaparHtml(r.horaSaida.slice(0, 5)) : "—"}</td>
+                    <td style="font-variant-numeric:tabular-nums;">${escaparHtml(formatarHoraComSegundos(r.horaEntrada))}</td>
+                    <td style="font-variant-numeric:tabular-nums;">${r.horaSaida ? escaparHtml(formatarHoraComSegundos(r.horaSaida)) : "—"}</td>
                     <td style="font-variant-numeric:tabular-nums; font-weight:600;">${escaparHtml(duracaoTexto)}</td>
                 </tr>
             `;
@@ -247,6 +277,7 @@ function preencherOpcoesFiltrosHistorico(estado) {
         });
 
         selectCat.innerHTML = `<option value="">Todas as equipes</option>` +
+            `<option value="__MULTI__">Multi-equipe (2+ equipes)</option>` +
             Array.from(cats).map((c) => `<option value="${escaparHtml(c)}">${escaparHtml(c)}</option>`).join("");
         if (valorAtual) selectCat.value = valorAtual;
     }

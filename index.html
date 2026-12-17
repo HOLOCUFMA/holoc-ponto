@@ -89,6 +89,11 @@
                         <span class="status-turno-pill" id="statusTurnoCard">Aguardando entrada</span>
                     </div>
 
+                    <div class="campo-inline-decl" id="boxSeletorEquipeBatida" style="display: none; margin-top: 8px;">
+                        <label for="selectEquipeBatida">Registrar horas em:</label>
+                        <select id="selectEquipeBatida"></select>
+                    </div>
+
                     <div class="alerta-batida-aberta" id="alertaBatidaAberta" style="display: none;" role="alert"></div>
 
                     <div class="acoes-individuais-bar">
@@ -247,8 +252,16 @@
             <div class="modal-corpo">
                 <div class="barra-controles-declaracao sem-impressao">
                     <div class="campo-inline-decl">
-                        <label for="selectPeriodoDeclaracao">Período de Referência:</label>
+                        <label for="selectPeriodoDeclaracao">Período:</label>
                         <select id="selectPeriodoDeclaracao"></select>
+                    </div>
+                    <div class="campo-inline-decl">
+                        <label for="selectEixoDeclaracao">Modelo (Eixo):</label>
+                        <select id="selectEixoDeclaracao">
+                            <option value="eixo_v">Eixo V — Participação no HOLOC (Art. 10º)</option>
+                            <option value="eixo_iii">Eixo III — Atividades de Extensão (Art. 8º)</option>
+                            <option value="eixo_ii">Eixo II — Atividades de Pesquisa (Art. 7º)</option>
+                        </select>
                     </div>
                     <button type="button" class="btn-admin-primary" id="btnImprimirDeclaracao">
                         Imprimir / Salvar como PDF
@@ -268,24 +281,13 @@
 
                     <h3 class="decl-titulo-documento">DECLARAÇÃO DE CARGA HORÁRIA E PARTICIPAÇÃO</h3>
 
-                    <p class="decl-paragrafo-corpo">
-                        Declaramos, para os devidos fins acadêmicos e institucionais, que
-                        <strong id="declNomeIntegrante">—</strong>, integrante vinculado(a) na modalidade
-                        <strong id="declVinculoIntegrante">—</strong> junto à equipe de
-                        <strong id="declEquipeIntegrante">—</strong> do Laboratório de Hospitalidade e Lazer (HOLOC/UFMA),
-                        cumpriu regularmente suas atividades no período de <strong id="declPeriodoTexto">—</strong>,
-                        totalizando <strong id="declTotalHoras">—</strong> de carga horária efetiva distribuída em
-                        <strong id="declTotalTurnos">—</strong>, conforme discriminado no quadro abaixo:
-                    </p>
+                    <p class="decl-paragrafo-corpo" id="declTextoParagrafo">—</p>
 
                     <table class="decl-tabela-registros">
                         <thead>
                             <tr>
-                                <th>Data</th>
-                                <th>Dia da Semana</th>
-                                <th>Entrada</th>
-                                <th>Saída</th>
-                                <th>Duração</th>
+                                <th>Mês/Ano</th>
+                                <th>Carga Horária Cumprida</th>
                             </tr>
                         </thead>
                         <tbody id="declTabelaCorpo"></tbody>
@@ -362,6 +364,7 @@
                 <button type="button" class="admin-tab-btn" data-admin-tab="tabRegistros">Registros</button>
                 <button type="button" class="admin-tab-btn" data-admin-tab="tabPeriodos">Períodos e Equipes</button>
                 <button type="button" class="admin-tab-btn" data-admin-tab="tabSeguranca">Segurança e GPS</button>
+                <button type="button" class="admin-tab-btn" data-admin-tab="tabConquistas">Conquistas</button>
                 <button type="button" class="admin-tab-btn" data-admin-tab="tabAuditoria">Auditoria</button>
             </nav>
 
@@ -414,6 +417,14 @@
                         <input type="time" id="regManualSaida" step="1" placeholder="Opcional">
                         <button type="submit" class="btn-admin-primary">Lançar Registro</button>
                     </form>
+
+                    <div class="barra-busca-admin" style="align-items:center; flex-wrap:wrap;">
+                        <select id="relPeriodoSelect" title="Período do relatório PDF"></select>
+                        <select id="relEquipeSelect" title="Equipe do relatório PDF"></select>
+                        <button type="button" class="btn-secundario-mini" id="btnGerarRelatorioPeriodo">
+                            Baixar Frequência do Período (PDF Horizontal)
+                        </button>
+                    </div>
 
                     <div class="barra-busca-admin">
                         <input type="text" id="adminFiltroRegNome" placeholder="Filtrar registros por nome...">
@@ -562,6 +573,11 @@
                             <span id="legendaUsoDisponivel">Disponível: —</span>
                         </div>
                     </div>
+                </section>
+
+                <!-- ABA: CONQUISTAS -->
+                <section class="admin-tab-painel" id="tabConquistas">
+                    <div id="adminConquistasContainer"></div>
                 </section>
 
                 <!-- ABA 6: AUDITORIA -->

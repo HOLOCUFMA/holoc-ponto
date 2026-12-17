@@ -7,7 +7,7 @@ import {
     get,
     set,
     push,
-    remove,
+    update,
     DB_PATHS
 } from "../config/firebase.js";
 
@@ -72,9 +72,11 @@ async function limparLogsExcedentes() {
         });
 
         const paraRemover = entradas.slice(LIMITE_HISTORICO_AUDITORIA);
-        for (const [chaveAntiga] of paraRemover) {
-            await remove(ref(db, `${DB_PATHS.auditoria}/${chaveAntiga}`));
-        }
+        const remocoesEmLote = {};
+        paraRemover.forEach(([chaveAntiga]) => {
+            remocoesEmLote[chaveAntiga] = null;
+        });
+        await update(ref(db, DB_PATHS.auditoria), remocoesEmLote);
     } catch {
         // Ignora falha na limpeza periódica para não interromper o fluxo principal
     }

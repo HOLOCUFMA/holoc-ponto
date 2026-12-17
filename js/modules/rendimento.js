@@ -9,6 +9,7 @@ import {
     calcularMinutosRegistro,
     normalizarTexto
 } from "../utils/helpers.js";
+import { classificarTurnoComTooltip, calcularSeloTurnoSemanaPassada, calcularEstatisticasConquistas } from "./conquistas.js";
 
 // Regras operacionais oficiais do HOLOC (Dezembro/2026)
 const MINUTOS_DIA_VALIDO = 180;      // 3h mínimas para validar o dia
@@ -33,20 +34,8 @@ export function obterMetasVinculo(func) {
     };
 }
 
-function classificarTurnoPredominante(minutosManha, minutosTarde) {
-    const temManha = minutosManha >= 30;
-    const temTarde = minutosTarde >= 30;
-
-    if (temManha && temTarde) {
-        return { rotulo: "Manhã e Tarde", classe: "integral" };
-    }
-    if (temManha || (minutosManha > 0 && minutosManha >= minutosTarde)) {
-        return { rotulo: "Manhã", classe: "manha" };
-    }
-    if (temTarde || minutosTarde > 0) {
-        return { rotulo: "Tarde", classe: "tarde" };
-    }
-    return { rotulo: "Sem turno", classe: "neutro" };
+function classificarTurnoPredominante(minutosManha, minutosTarde, minutosNoite = 0) {
+    return classificarTurnoComTooltip(minutosManha, minutosTarde, minutosNoite, true);
 }
 export function calcularMetricasMensaisIntegrante(funcId, mesIso, estado) {
     const func = estado.funcionarios?.[funcId];
@@ -65,7 +54,10 @@ export function calcularMetricasMensaisIntegrante(funcId, mesIso, estado) {
     let minutosTotais = 0;
     let minutosManha = 0;
     let minutosTarde = 0;
+    let minutosNoite = 0;
     let totalBatidas = 0;
+
+    const sobreposicao = (ini, fim, jIni, jFim) => Math.max(0, Math.min(fim, jFim) - Math.max(ini, jIni));
 
     registrosMes.forEach((r) => {
         const mins = calcularMinutosRegistro(r);
@@ -79,10 +71,16 @@ export function calcularMetricasMensaisIntegrante(funcId, mesIso, estado) {
         const [hSai, mSai] = r.horaSaida.split(":").map(Number);
         const entTotal = (hEnt || 0) * 60 + (mEnt || 0);
         const saiTotal = (hSai || 0) * 60 + (mSai || 0);
-        const corteMeioDia = 12 * 60;
 
-        minutosManha += Math.max(0, Math.min(saiTotal, corteMeioDia) - entTotal);
-        minutosTarde += Math.max(0, saiTotal - Math.max(entTotal, corteMeioDia));
+        // Faixas: Noite madrugada (00:00-05:39), Manhã (05:40-12:30), Tarde (12:31-18:59), Noite (19:00-23:59)
+        const INICIO_MANHA = 5 * 60 + 40;   // 05:40
+        const FIM_MANHA = 12 * 60 + 30;     // 12:30
+        const INICIO_NOITE = 19 * 60;       // 19:00
+
+        minutosNoite += sobreposicao(entTotal, saiTotal, 0, INICIO_MANHA);
+        minutosManha += sobreposicao(entTotal, saiTotal, INICIO_MANHA, FIM_MANHA);
+        minutosTarde += sobreposicao(entTotal, saiTotal, FIM_MANHA, INICIO_NOITE);
+        minutosNoite += sobreposicao(entTotal, saiTotal, INICIO_NOITE, 24 * 60);
     });
     // Agrupa os dias do mês em semanas de calendário
     const semanasMap = new Map();
@@ -128,7 +126,7 @@ export function calcularMetricasMensaisIntegrante(funcId, mesIso, estado) {
         ? Math.min(100, Math.round((minutosTotais / metaMensalEstimada) * 100))
         : 0;
 
-    const turnoInfo = classificarTurnoPredominante(minutosManha, minutosTarde);
+    const turnoInfo = classificarTurnoPredominante(minutosManha, minutosTarde, minutosNoite);
 
     return {
         anoStr,
@@ -140,6 +138,7 @@ export function calcularMetricasMensaisIntegrante(funcId, mesIso, estado) {
         minutosTotais,
         minutosManha,
         minutosTarde,
+        minutosNoite,
         turnoInfo,
         totalBatidas,
         diasValidosTotal,
@@ -189,6 +188,10 @@ let filtroMetaAdmin = "";
 export function renderizarPainelRendimentoAdmin(estado, containerId = "adminRendimentoContainer") {
     const container = document.getElementById(containerId);
     if (!container) return;
+
+    const inputBuscaAtivo = document.activeElement?.id === "rendFiltroBuscaInput";
+    const posCursorInicio = inputBuscaAtivo ? document.activeElement.selectionStart : null;
+    const posCursorFim = inputBuscaAtivo ? document.activeElement.selectionEnd : null;
 
     // Se um integrante específico foi aberto, exibe o painel de foco individual
     if (focoIntegranteAdminId && estado.funcionarios?.[focoIntegranteAdminId]) {
@@ -445,6 +448,16 @@ export function renderizarPainelRendimentoAdmin(estado, containerId = "adminRend
             renderizarPainelRendimentoAdmin(estado, containerId);
         });
     });
+
+    if (inputBuscaAtivo) {
+        const novoInputBusca = document.getElementById("rendFiltroBuscaInput");
+        if (novoInputBusca) {
+            novoInputBusca.focus();
+            if (typeof posCursorInicio === "number" && typeof posCursorFim === "number") {
+                novoInputBusca.setSelectionRange(posCursorInicio, posCursorFim);
+            }
+        }
+    }
 }
 // ==========================================
 // PAINEL DE FOCO INDIVIDUAL (ADMIN E PÚBLICO)
@@ -458,9 +471,10 @@ export function renderizarFocoIntegrante(funcId, mesIso, estado, containerId, is
     const semanasOk = metricas.semanas.filter((s) => s.metaCumprida).length;
     const totalSemanas = metricas.semanas.length;
 
-    const totalTurnosMin = metricas.minutosManha + metricas.minutosTarde;
+    const totalTurnosMin = metricas.minutosManha + metricas.minutosTarde + (metricas.minutosNoite || 0);
     const pctManha = totalTurnosMin > 0 ? Math.round((metricas.minutosManha / totalTurnosMin) * 100) : 0;
-    const pctTarde = totalTurnosMin > 0 ? 100 - pctManha : 0;
+    const pctNoite = totalTurnosMin > 0 ? Math.round(((metricas.minutosNoite || 0) / totalTurnosMin) * 100) : 0;
+    const pctTarde = totalTurnosMin > 0 ? Math.max(0, 100 - pctManha - pctNoite) : 0;
 
     const barraSuperiorHtml = isModoAdmin
         ? `
@@ -489,23 +503,41 @@ export function renderizarFocoIntegrante(funcId, mesIso, estado, containerId, is
             </div>
             <div class="semana-mini-sub">
                 ${escaparHtml(formatarMinutosEmHoras(sem.minutos))} · ${sem.diasValidos}/${metricas.metas.diasSemanaMeta} dia(s) ≥ 3h
-                ${sem.metaCumprida ? "· Meta OK" : ""}
+                ${sem.metaCumprida ? "· OK" : ""}
             </div>
         </div>
     `).join("");
     container.innerHTML = `
         ${barraSuperiorHtml}
 
+        ${(() => {
+            const mesAtualIso = obterDataLocalIso().slice(0, 7);
+            const seloTurnoExibir = mesIso === mesAtualIso
+                ? calcularSeloTurnoSemanaPassada(funcId, estado)
+                : metricas.turnoInfo;
+            const rotuloTurnoPeriodo = mesIso === mesAtualIso ? "semana passada" : "mês";
+            const statsConq = calcularEstatisticasConquistas(estado, mesIso, { modoRendimento: true });
+            const conqsFunc = statsConq.conquistasDetalhadasPorFunc.get(funcId) || [];
+            const conqsHtml = conqsFunc.length > 0
+                ? `<div class="foco-conquistas-row">${conqsFunc.map((c) => `
+                    <span class="selo selo-tier-${c.tier.id}" tabindex="0" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}"><i>${escaparHtml(c.icone)}</i><span>${escaparHtml(c.nome)}</span></span>
+                `).join("")}</div>`
+                : "";
+            return `
         <div class="foco-header-bar animar-entrada-foco animar-delay-1">
-            <div class="foco-pessoa-info">
-                <h3 class="foco-pessoa-nome">${escaparHtml(func.nome)}</h3>
-                <span class="tag-vinculo-limpa ${metricas.metas.isBolsista ? "bolsista" : "voluntario"}">
-                    ${escaparHtml(metricas.metas.rotuloVinculo)}
-                </span>
-                <span class="foco-pill-meta">${escaparHtml(func.categoria || "Extensão")}</span>
-                <span class="badge-turno-card ${metricas.turnoInfo.classe}">${escaparHtml(metricas.turnoInfo.rotulo)}</span>
-                <span class="foco-pill-meta">Meta: ${escaparHtml(metricas.metas.horasSemanaTexto)} (${metricas.metas.diasSemanaMeta} dias ≥ 3h)</span>
-            </div>
+            <div class="foco-pessoa-info-col">
+                <div class="foco-pessoa-info">
+                    <h3 class="foco-pessoa-nome">${escaparHtml(func.nome)}</h3>
+                    <span class="tag-vinculo-limpa ${metricas.metas.isBolsista ? "bolsista" : "voluntario"}">
+                        ${escaparHtml(metricas.metas.rotuloVinculo)}
+                    </span>
+                    <span class="foco-pill-meta">${escaparHtml(func.categoria || "Extensão")}</span>
+                    <span class="badge-turno-card ${seloTurnoExibir.classe}" title="Turno (${rotuloTurnoPeriodo}): ${escaparHtml(seloTurnoExibir.tooltip || "")}">${escaparHtml(seloTurnoExibir.rotulo)}</span>
+                    <span class="foco-pill-meta">Meta: ${escaparHtml(metricas.metas.horasSemanaTexto)} (${metricas.metas.diasSemanaMeta} dias ≥ 3h)</span>
+                </div>
+                ${conqsHtml}
+            </div>`;
+        })()}
 
             <div class="foco-seletor-mes">
                 <button type="button" class="btn-nav-mes" id="btnMesAnteriorFoco" title="Mês anterior">‹</button>
@@ -518,7 +550,7 @@ export function renderizarFocoIntegrante(funcId, mesIso, estado, containerId, is
             <div class="card-foco-kpi">
                 <div class="foco-kpi-label">Horas Cumpridas no Mês</div>
                 <div class="foco-kpi-principal teal">${escaparHtml(formatarMinutosEmHoras(metricas.minutosTotais))}</div>
-                <div class="foco-kpi-sub">${metricas.percentualMensal}% da meta mensal estimada (${escaparHtml(formatarMinutosEmHoras(metricas.metaMensalEstimada))})</div>
+                <div class="foco-kpi-sub">${metricas.percentualMensal}% da meta mensal estimada (<span style="white-space:nowrap;">${escaparHtml(formatarMinutosEmHoras(metricas.metaMensalEstimada))}</span>)</div>
             </div>
 
             <div class="card-foco-kpi">
@@ -543,15 +575,17 @@ export function renderizarFocoIntegrante(funcId, mesIso, estado, containerId, is
             <div class="card-resumo-foco">
                 <div class="grafico-titulo-row">
                     <span>Distribuição por Turno</span>
-                    <span class="grafico-titulo-meta">Manhã vs. Tarde</span>
+                    <span class="grafico-titulo-meta">Manhã · Tarde · Noite</span>
                 </div>
-                <div class="linha-detalhe-foco">
-                    <span>Manhã (até 12h): <strong>${escaparHtml(formatarMinutosEmHoras(metricas.minutosManha))}</strong> (${pctManha}%)</span>
-                    <span>Tarde (após 12h): <strong>${escaparHtml(formatarMinutosEmHoras(metricas.minutosTarde))}</strong> (${pctTarde}%)</span>
+                <div class="linha-detalhe-foco" style="flex-wrap:wrap; gap:6px 14px;">
+                    <span>Manhã (05h40–12h30): <strong>${escaparHtml(formatarMinutosEmHoras(metricas.minutosManha))}</strong> (${pctManha}%)</span>
+                    <span>Tarde (12h31–18h59): <strong>${escaparHtml(formatarMinutosEmHoras(metricas.minutosTarde))}</strong> (${pctTarde}%)</span>
+                    <span>Noite (19h–05h39): <strong>${escaparHtml(formatarMinutosEmHoras(metricas.minutosNoite || 0))}</strong> (${pctNoite}%)</span>
                 </div>
                 <div class="barra-turno-split">
                     <div class="turno-manha-fill" style="width: ${pctManha}%;"></div>
                     <div class="turno-tarde-fill" style="width: ${pctTarde}%;"></div>
+                    <div class="turno-noite-fill" style="width: ${pctNoite}%;"></div>
                 </div>
                 <div class="linha-batidas-rodape">
                     <span>Total de turnos concluídos no mês</span>
