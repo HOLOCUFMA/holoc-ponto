@@ -13,6 +13,7 @@ import {
     DB_PATHS
 } from "./config/firebase.js";
 
+import { obterIconeSvgConquista } from "./modules/icones_conquistas.js";
 import {
     escaparHtml,
     formatarDataExtensoBr,
@@ -673,7 +674,7 @@ function verificarSaidasAutomaticas20h(registros) {
             return `
                 <div class="conq-modal-item tip-rar-${esc(item.rarId || "comum")}">
                     <div class="conq-modal-topo">
-                        <span class="selo selo-sm selo-tier-${esc(item.rarId || "comum")}"><i>${esc(item.icone || "★")}</i><span>${esc(item.nome)}</span></span>
+                        <span class="selo selo-sm selo-tier-${esc(item.rarId || "comum")}"><i>${obterIconeSvgConquista(item)}</i><span>${esc(item.nome)}</span></span>
                         <span class="holoc-tip-rar">${esc(item.rar)}</span>
                     </div>
                     <div class="holoc-tip-desc">${esc(item.desc)}</div>

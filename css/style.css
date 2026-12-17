@@ -1610,3 +1610,109 @@ body {
 .conq-modal-item.tip-rar-unica {
     --tip-cor: #22d3ee;
 }
+
+/* === ÍCONES SVG ANIMADOS DAS 50 CONQUISTAS (v10) === */
+.selo i .selo-svg {
+    width: 74%;
+    height: 74%;
+    display: block;
+}
+.selo-sm i .selo-svg {
+    width: 76%;
+    height: 76%;
+}
+.g { transform-box: view-box; transform-origin: 12px 12px; }
+.a-fl { animation: a-fl 3s ease-in-out infinite; }
+.a-pu { animation: a-pu 2.4s ease-in-out infinite; }
+.a-bl { animation: a-bl 2.2s ease-in-out infinite; }
+.a-sp { animation: a-sp 10s linear infinite; }
+.a-hd { animation: a-sp 6s linear infinite; }
+.a-sw { animation: a-sw 2.8s ease-in-out infinite alternate; }
+.a-sl { animation: a-sl 1.8s ease-in-out infinite; }
+@keyframes a-fl { 50% { transform: translateY(-.9px); } }
+@keyframes a-pu { 50% { transform: scale(1.09); } }
+@keyframes a-bl { 50% { opacity: .4; } }
+@keyframes a-sp { to { transform: rotate(360deg); } }
+@keyframes a-sw { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+@keyframes a-sl { 50% { transform: translateX(1.4px); } }
+@media (prefers-reduced-motion: reduce) {
+    .g { animation: none !important; }
+}
+
+/* === MODAL DE EXPORTAÇÃO DO PDF DE FREQUÊNCIA === */
+.modal-pdf-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    background: rgba(5, 8, 15, 0.72);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+.modal-pdf-caixa {
+    width: 100%;
+    max-width: 440px;
+    background: #121722;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+.modal-pdf-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+.modal-pdf-header h3 {
+    margin: 0;
+    font-size: 1rem;
+    color: #f1f5f9;
+}
+.modal-pdf-campos {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.modal-pdf-acoes {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* === BLOCO DE BACKUP RÁPIDO (ADMIN SEGURANÇA) === */
+.card-backup-rapido {
+    margin-top: 14px;
+    background: #121722;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+.card-backup-rapido-info strong {
+    display: block;
+    color: #f1f5f9;
+    font-size: 0.9rem;
+}
+.card-backup-rapido-info span {
+    color: #94a3b8;
+    font-size: 0.8rem;
+}
+
+/* === SELETOR DE PERÍODO/MÊS NA ABA CONQUISTAS === */
+.conq-ciclo-select {
+    background: #0e1420;
+    color: #f1f5f9;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.82rem;
+}

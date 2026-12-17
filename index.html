@@ -419,8 +419,6 @@
                     </form>
 
                     <div class="barra-busca-admin" style="align-items:center; flex-wrap:wrap;">
-                        <select id="relPeriodoSelect" title="Período do relatório PDF"></select>
-                        <select id="relEquipeSelect" title="Equipe do relatório PDF"></select>
                         <button type="button" class="btn-secundario-mini" id="btnGerarRelatorioPeriodo">
                             Baixar Frequência do Período (PDF Horizontal)
                         </button>
@@ -572,6 +570,16 @@
                             <span id="legendaUsoIa">IA do HOLOC: —</span>
                             <span id="legendaUsoDisponivel">Disponível: —</span>
                         </div>
+                    </div>
+
+                    <div class="card-backup-rapido">
+                        <div class="card-backup-rapido-info">
+                            <strong>Backup Rápido dos Dados (JSON)</strong>
+                            <span>Baixa uma cópia local de integrantes, registros, períodos, equipes, conquistas manuais e configurações.</span>
+                        </div>
+                        <button type="button" class="btn-secundario-mini" id="btnExportarBackupJson">
+                            Exportar Backup (JSON)
+                        </button>
                     </div>
                 </section>
 

@@ -25,11 +25,13 @@ import {
     normalizarTexto,
     obterDataLocalIso,
     gerarIdentificadorTerminal,
-    gerarHashSha256
+    gerarHashSha256,
+    obterPeriodoPorData
 } from "../utils/helpers.js";
 
 import { registrarAuditoria, carregarLogsAuditoria } from "../services/auditoria.js";
 import { calcularEstatisticasConquistas } from "./conquistas.js";
+import { obterIconeSvgConquista } from "./icones_conquistas.js";
 
 export const ADMIN_UID = ADMIN_UID_AUTORIZADO;
 const LIMITE_FIREBASE_SPARK_BYTES = 1024 * 1024 * 1024; // 1 GB
@@ -109,7 +111,11 @@ export function inicializarEventosAdmin(getEstadoFn) {
     });
 
     document.getElementById("btnGerarRelatorioPeriodo")?.addEventListener("click", () => {
-        gerarRelatorioFrequenciaPeriodoPdf(obterEstadoAtual());
+        abrirModalExportarPdfFrequencia(obterEstadoAtual());
+    });
+
+    document.getElementById("btnExportarBackupJson")?.addEventListener("click", () => {
+        exportarBackupJsonAdmin(obterEstadoAtual());
     });
 
     document.getElementById("tbodyAdminRegistros")?.addEventListener("click", async (e) => {
@@ -428,39 +434,6 @@ function renderizarRegistrosAdmin(estado) {
             .map((f) => `<option value="${f.id}">${escaparHtml(f.nome)}</option>`)
             .join("");
         if (anterior) selectManual.value = anterior;
-    }
-
-    const selRelPeriodo = document.getElementById("relPeriodoSelect");
-    if (selRelPeriodo) {
-        const anterior = selRelPeriodo.value;
-        const ativoId = estado.configuracoes?.periodoAtivoId || "";
-        const periodos = Object.entries(estado.periodos || {})
-            .map(([id, p]) => ({ id, ...p }))
-            .sort((a, b) => (b.dataInicio || "").localeCompare(a.dataInicio || ""));
-
-        selRelPeriodo.innerHTML =
-            periodos.map((p) => `<option value="${escaparHtml(p.id)}">${escaparHtml(p.nome + (p.id === ativoId ? " (Ativo)" : ""))}</option>`).join("") +
-            `<option value="__TODOS__">Todos os períodos acumulados</option>`;
-
-        if (anterior && (anterior === "__TODOS__" || estado.periodos?.[anterior])) {
-            selRelPeriodo.value = anterior;
-        } else if (ativoId && estado.periodos?.[ativoId]) {
-            selRelPeriodo.value = ativoId;
-        } else if (periodos.length > 0) {
-            selRelPeriodo.value = periodos[0].id;
-        }
-    }
-
-    const selRelEquipe = document.getElementById("relEquipeSelect");
-    if (selRelEquipe) {
-        const anterior = selRelEquipe.value;
-        const equipes = obterListaCategorias(estado);
-        selRelEquipe.innerHTML =
-            `<option value="__TODAS__">Todas as equipes</option>` +
-            equipes.map((eq) => `<option value="${escaparHtml(eq)}">${escaparHtml(eq)}</option>`).join("");
-        if (anterior && (anterior === "__TODAS__" || equipes.includes(anterior))) {
-            selRelEquipe.value = anterior;
-        }
     }
 
     const filtroNome = (document.getElementById("adminFiltroRegNome")?.value || "").trim().toLowerCase();
@@ -996,9 +969,98 @@ function obterDiaSemanaCurto(dataIso) {
     return Number.isNaN(dt.getTime()) ? "" : (DIAS_SEM_CURTO[dt.getDay()] || "");
 }
 
-function gerarRelatorioFrequenciaPeriodoPdf(estado) {
-    const periodoId = document.getElementById("relPeriodoSelect")?.value || "__TODOS__";
-    const equipeFiltro = document.getElementById("relEquipeSelect")?.value || "__TODAS__";
+function exportarBackupJsonAdmin(estado) {
+    const agora = new Date();
+    const dataStr = obterDataLocalIso();
+    const horaStr = `${String(agora.getHours()).padStart(2, "0")}${String(agora.getMinutes()).padStart(2, "0")}`;
+    const payload = {
+        sistema: "HOLOC Ponto UFMA",
+        exportadoEm: agora.toISOString(),
+        dados: {
+            funcionarios: estado.funcionarios || {},
+            registros: estado.registros || {},
+            periodos: estado.periodos || {},
+            categorias: estado.categorias || {},
+            conquistasPersonalizadas: estado.conquistasPersonalizadas || {},
+            configuracoes: estado.configuracoes || {}
+        }
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `holoc-ponto-backup-${dataStr}-${horaStr}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+}
+
+function abrirModalExportarPdfFrequencia(estado) {
+    document.getElementById("modalExportarPdfFrequencia")?.remove();
+
+    const hojeIso = obterDataLocalIso();
+    const ativoId = obterPeriodoPorData(estado.periodos, hojeIso, estado.configuracoes?.periodoAtivoId || "");
+    const periodos = Object.entries(estado.periodos || {})
+        .map(([id, p]) => ({ id, ...p }))
+        .sort((a, b) => (b.dataInicio || "").localeCompare(a.dataInicio || ""));
+    const equipes = obterListaCategorias(estado);
+
+    const optPeriodos = periodos.map((p) => {
+        const sel = p.id === ativoId ? " selected" : "";
+        const tag = p.id === ativoId ? " (Ativo)" : "";
+        return `<option value="${escaparHtml(p.id)}"${sel}>${escaparHtml((p.nome || p.id) + tag)}</option>`;
+    }).join("") + `<option value="__TODOS__">Todos os períodos acumulados</option>`;
+
+    const optEquipes = `<option value="__TODAS__">Todas as equipes</option>` +
+        equipes.map((eq) => `<option value="${escaparHtml(eq)}">${escaparHtml(eq)}</option>`).join("");
+
+    const overlay = document.createElement("div");
+    overlay.id = "modalExportarPdfFrequencia";
+    overlay.className = "modal-pdf-overlay";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.innerHTML = `
+        <div class="modal-pdf-caixa">
+            <div class="modal-pdf-header">
+                <h3>Exportar Frequência (PDF Horizontal)</h3>
+                <button type="button" class="modal-conq-fechar" id="btnFecharModalPdf" aria-label="Fechar">✕</button>
+            </div>
+            <div class="modal-pdf-campos">
+                <div class="campo-grupo">
+                    <label for="modalRelPeriodoSelect">Período</label>
+                    <select id="modalRelPeriodoSelect">${optPeriodos}</select>
+                </div>
+                <div class="campo-grupo">
+                    <label for="modalRelEquipeSelect">Equipe</label>
+                    <select id="modalRelEquipeSelect">${optEquipes}</select>
+                </div>
+            </div>
+            <div class="modal-pdf-acoes">
+                <button type="button" class="btn-secundario-mini" id="btnCancelarModalPdf">Cancelar</button>
+                <button type="button" class="btn-admin-primary" id="btnConfirmarExportarPdf">Gerar PDF</button>
+            </div>
+        </div>
+    `;
+
+    const fechar = () => overlay.remove();
+    overlay.addEventListener("click", (ev) => {
+        if (ev.target === overlay) fechar();
+    });
+    document.body.appendChild(overlay);
+    overlay.querySelector("#btnFecharModalPdf")?.addEventListener("click", fechar);
+    overlay.querySelector("#btnCancelarModalPdf")?.addEventListener("click", fechar);
+    overlay.querySelector("#btnConfirmarExportarPdf")?.addEventListener("click", () => {
+        const periodoSel = overlay.querySelector("#modalRelPeriodoSelect")?.value || "__TODOS__";
+        const equipeSel = overlay.querySelector("#modalRelEquipeSelect")?.value || "__TODAS__";
+        fechar();
+        gerarRelatorioFrequenciaPeriodoPdf(estado, periodoSel, equipeSel);
+    });
+}
+
+function gerarRelatorioFrequenciaPeriodoPdf(estado, periodoIdArg, equipeFiltroArg) {
+    const periodoId = periodoIdArg || "__TODOS__";
+    const equipeFiltro = equipeFiltroArg || "__TODAS__";
     const periodoObj = periodoId !== "__TODOS__" ? estado.periodos?.[periodoId] : null;
 
     const registros = Object.values(estado.registros || {}).filter((r) => {
@@ -1288,12 +1350,22 @@ function gerarRelatorioFrequenciaPeriodoPdf(estado) {
 // ==========================================
 let filtroTipoConqAdmin = "todas";
 let buscaConqAdmin = "";
+let mesConqAdmin = "";
 
 function renderizarConquistasAdmin(estado) {
     const container = document.getElementById("adminConquistasContainer");
     if (!container) return;
 
-    const stats = calcularEstatisticasConquistas(estado);
+    const mesAtualIso = obterDataLocalIso().slice(0, 7);
+    const mesesDisponiveisSet = new Set([mesAtualIso]);
+    Object.values(estado.registros || {}).forEach((r) => {
+        if (r?.data && r.data.length >= 7) mesesDisponiveisSet.add(r.data.slice(0, 7));
+    });
+    const mesesDisponiveis = Array.from(mesesDisponiveisSet).sort().reverse();
+    const mesRef = mesConqAdmin && mesesDisponiveisSet.has(mesConqAdmin) ? mesConqAdmin : "";
+    const stats = mesRef
+        ? calcularEstatisticasConquistas(estado, mesRef, { modoRendimento: true })
+        : calcularEstatisticasConquistas(estado);
     const termo = normalizarTexto(buscaConqAdmin);
 
     const ativosOrdenados = Object.entries(estado.funcionarios || {})
@@ -1352,7 +1424,7 @@ function renderizarConquistasAdmin(estado) {
                         <div class="conq-admin-esq">
                             <div class="conq-admin-meta">
                                 <div class="conq-admin-titulo-linha">
-                                    <span class="selo selo-tier-${c.tier.id}" tabindex="0" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}" data-selo-qtd="${c.quantidade} ${c.quantidade === 1 ? "pessoa" : "pessoas"} (${String(c.percentual.toFixed(1)).replace(".0", "")}%)" data-selo-extra="${escaparHtml(c.detalheExtra || "")}"><i>${escaparHtml(c.icone)}</i><span>${escaparHtml(c.nome)}</span></span>
+                                    <span class="selo selo-tier-${c.tier.id}" tabindex="0" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}" data-selo-qtd="${c.quantidade} ${c.quantidade === 1 ? "pessoa" : "pessoas"} (${String(c.percentual.toFixed(1)).replace(".0", "")}%)" data-selo-extra="${escaparHtml(c.detalheExtra || "")}"><i>${obterIconeSvgConquista(c)}</i><span>${escaparHtml(c.nome)}</span></span>
                                     <span class="conq-tier-pill raridade-${c.tier.id}">${escaparHtml(c.tier.nome)}</span>
                                     <span class="conq-tipo-pill">${escaparHtml(c.tipoRotulo)}</span>
                                 </div>
@@ -1437,7 +1509,18 @@ function renderizarConquistasAdmin(estado) {
                     <button type="button" class="conq-filtro-btn ${filtroTipoConqAdmin === id ? "ativo" : ""}" data-conq-filtro="${id}">${rot}</button>
                 `).join("")}
             </div>
-            <input type="text" id="adminBuscaConquista" class="conq-busca-input" placeholder="Buscar conquista ou integrante..." value="${escaparHtml(buscaConqAdmin)}" autocomplete="off">
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <select id="adminMesConquistaSelect" class="conq-ciclo-select" title="Consultar mês/ciclo das conquistas">
+                    <option value="">Ciclo ativo atual</option>
+                    ${mesesDisponiveis.map((m) => {
+                        const [ano, mm] = m.split("-");
+                        const rot = `${mm}/${ano}`;
+                        const sel = mesRef === m ? " selected" : "";
+                        return `<option value="${escaparHtml(m)}"${sel}>Mês ${escaparHtml(rot)}</option>`;
+                    }).join("")}
+                </select>
+                <input type="text" id="adminBuscaConquista" class="conq-busca-input" placeholder="Buscar conquista ou integrante..." value="${escaparHtml(buscaConqAdmin)}" autocomplete="off">
+            </div>
         </div>
 
         <div class="conq-admin-lista">
@@ -1461,7 +1544,7 @@ function renderizarConquistasAdmin(estado) {
             const st = obterEstadoAtual();
             const hojeIso = obterDataLocalIso();
             const mesIso = hojeIso.slice(0, 7);
-            const periodoId = st.configuracoes?.periodoAtivoId || "";
+            const periodoId = obterPeriodoPorData(st.periodos, hojeIso, st.configuracoes?.periodoAtivoId || "");
             const novoRef = push(ref(db, DB_PATHS.conquistasPersonalizadas));
             await set(novoRef, {
                 nome,
@@ -1484,6 +1567,11 @@ function renderizarConquistasAdmin(estado) {
             console.error("Erro ao criar conquista manual:", err);
             alert("Não foi possível salvar no Firebase. Confira se você já atualizou as regras com o nó conquistasPersonalizadas.");
         }
+    });
+
+    document.getElementById("adminMesConquistaSelect")?.addEventListener("change", (ev) => {
+        mesConqAdmin = ev.target.value || "";
+        renderizarConquistasAdmin(obterEstadoAtual());
     });
 
     // Salvar ganhadores / excluir conquista manual

@@ -9,11 +9,13 @@ import {
     formatarMinutosEmHoras,
     calcularMinutosRegistro,
     normalizarTexto,
-    obterEquipesIntegrante
+    obterEquipesIntegrante,
+    obterPeriodoPorData
 } from "../utils/helpers.js";
 import { calcularEstatisticasConquistas } from "./conquistas.js";
+import { obterIconeSvgConquista } from "./icones_conquistas.js";
 
-const diasRecolhidos = new Set();
+const diasExpandidos = new Set([obterDataLocalIso()]);
 
 // ==========================================
 // 1. QUADROS LATERAIS (EXTENSÃO E PESQUISA)
@@ -33,7 +35,7 @@ export function renderizarQuadrosLaterais(estado, periodoSelecionadoId) {
     });
 
     // Determina o período de referência para somar as horas nos quadros
-    const periodoId = periodoSelecionadoId || estado.configuracoes?.periodoAtivoId || "";
+    const periodoId = periodoSelecionadoId || obterPeriodoPorData(estado.periodos, hojeIso, estado.configuracoes?.periodoAtivoId || "");
     const periodoObj = periodoId ? estado.periodos?.[periodoId] : null;
 
     // Calcula minutos separados por (integrante + equipe do registro) para nunca duplicar horas
@@ -120,7 +122,7 @@ function preencherQuadroEquipe(containerId, contadorId, membros, classeCorNome, 
         const fmtPct = (v) => String(v.toFixed(1)).replace(".0", "");
         const selosBadges = conqsVis.map((c) => {
             const qtdTxt = `${c.quantidade} ${c.quantidade === 1 ? "pessoa" : "pessoas"} (${fmtPct(c.percentual)}%)`;
-            return `<span class="selo selo-sm selo-tier-${c.tier.id}" tabindex="0" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}" data-selo-qtd="${escaparHtml(qtdTxt)}" data-selo-extra="${escaparHtml(c.detalheExtra || "")}"><i>${escaparHtml(c.icone)}</i><span>${escaparHtml(c.nome)}</span></span>`;
+            return `<span class="selo selo-sm selo-tier-${c.tier.id}" tabindex="0" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}" data-selo-qtd="${escaparHtml(qtdTxt)}" data-selo-extra="${escaparHtml(c.detalheExtra || "")}"><i>${obterIconeSvgConquista(c)}</i><span>${escaparHtml(c.nome)}</span></span>`;
         }).join("");
         let maisHtml = "";
         if (conqsExtras.length > 0) {
@@ -240,7 +242,7 @@ export function renderizarHistoricoPublico(estado) {
 
     let html = "";
     gruposPorData.forEach((itensDia, dataIso) => {
-        const recolhido = diasRecolhidos.has(dataIso);
+        const recolhido = !diasExpandidos.has(dataIso);
         const diaSemana = formatarDiaSemanaBr(dataIso);
 
         html += `
@@ -318,11 +320,11 @@ function preencherOpcoesFiltrosHistorico(estado) {
 
 export function alternarGrupoDiaHistorico(dataIso) {
     if (!dataIso) return;
-    const vaiRecolher = !diasRecolhidos.has(dataIso);
+    const vaiRecolher = diasExpandidos.has(dataIso);
     if (vaiRecolher) {
-        diasRecolhidos.add(dataIso);
+        diasExpandidos.delete(dataIso);
     } else {
-        diasRecolhidos.delete(dataIso);
+        diasExpandidos.add(dataIso);
     }
 
     const header = document.querySelector(`tr[data-dia-toggle="${CSS.escape(dataIso)}"] .toggle-icon`);
