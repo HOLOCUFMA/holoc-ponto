@@ -520,7 +520,7 @@ export function renderizarFocoIntegrante(funcId, mesIso, estado, containerId, is
             const conqsFunc = statsConq.conquistasDetalhadasPorFunc.get(funcId) || [];
             const conqsHtml = conqsFunc.length > 0
                 ? `<div class="foco-conquistas-row">${conqsFunc.map((c) => `
-                    <span class="selo selo-tier-${c.tier.id}" tabindex="0" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}"><i>${escaparHtml(c.icone)}</i><span>${escaparHtml(c.nome)}</span></span>
+                    <span class="selo selo-tier-${c.tier.id}" tabindex="0" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}" data-selo-qtd="${c.quantidade} ${c.quantidade === 1 ? "pessoa" : "pessoas"} (${String(c.percentual.toFixed(1)).replace(".0", "")}%)" data-selo-extra="${escaparHtml(c.detalheExtra || "")}"><i>${escaparHtml(c.icone)}</i><span>${escaparHtml(c.nome)}</span></span>
                 `).join("")}</div>`
                 : "";
             return `

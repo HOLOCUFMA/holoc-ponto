@@ -583,24 +583,26 @@ function verificarSaidasAutomaticas20h(registros) {
 }
 
 // ==========================================
-// TOOLTIP FLUTUANTE DOS SELOS DE CONQUISTA
+// TOOLTIP FLUTUANTE DOS SELOS & MODAL DE TODAS AS CONQUISTAS (+N)
 // ==========================================
-(function inicializarTooltipSelos() {
+(function inicializarTooltipEModalSelos() {
     let tipEl = null;
+    let modalEl = null;
 
-    function garantirElemento() {
+    function esc(str) {
+        return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    function garantirTooltip() {
         if (tipEl) return tipEl;
         tipEl = document.createElement("div");
         tipEl.id = "holocSeloTooltip";
         tipEl.className = "holoc-selo-tooltip";
         tipEl.setAttribute("role", "tooltip");
-        tipEl.innerHTML = `
-            <div class="holoc-tip-topo">
-                <strong class="holoc-tip-nome"></strong>
-                <span class="holoc-tip-rar"></span>
-            </div>
-            <div class="holoc-tip-desc"></div>
-        `;
         document.body.appendChild(tipEl);
         return tipEl;
     }
@@ -611,52 +613,123 @@ function verificarSaidasAutomaticas20h(registros) {
         const rect = tipEl.getBoundingClientRect();
         let left = x + 14;
         let top = y - rect.height - 12;
-        if (left + rect.width > window.innerWidth - pad) {
-            left = window.innerWidth - rect.width - pad;
-        }
+        if (left + rect.width > window.innerWidth - pad) left = window.innerWidth - rect.width - pad;
         if (left < pad) left = pad;
         if (top < pad) top = y + 18;
+        if (top + rect.height > window.innerHeight - pad) top = Math.max(pad, window.innerHeight - rect.height - pad);
         tipEl.style.left = `${left}px`;
         tipEl.style.top = `${top}px`;
     }
 
-    function mostrar(alvo, clientX, clientY) {
-        const el = garantirElemento();
-        const nome = alvo.getAttribute("data-selo-nome") || "";
-        const rar = alvo.getAttribute("data-selo-rar") || "";
-        const rarId = alvo.getAttribute("data-selo-rar-id") || "comum";
-        const desc = alvo.getAttribute("data-selo-desc") || "";
-
-        el.className = `holoc-selo-tooltip visivel tip-rar-${rarId}`;
-        el.querySelector(".holoc-tip-nome").textContent = nome;
-        el.querySelector(".holoc-tip-rar").textContent = rar;
-        el.querySelector(".holoc-tip-desc").textContent = desc;
-
+    function mostrarTooltip(alvo, clientX, clientY) {
+        const el = garantirTooltip();
+        const item = {
+            nome: alvo.getAttribute("data-selo-nome") || "",
+            rar: alvo.getAttribute("data-selo-rar") || "",
+            rarId: alvo.getAttribute("data-selo-rar-id") || "comum",
+            desc: alvo.getAttribute("data-selo-desc") || "",
+            qtd: alvo.getAttribute("data-selo-qtd") || "",
+            extra: alvo.getAttribute("data-selo-extra") || ""
+        };
+        const extraHtml = item.extra ? `<div class="holoc-tip-extra">${esc(item.extra)}</div>` : "";
+        const qtdHtml = item.qtd ? `<div class="holoc-tip-qtd">${esc(item.qtd)}</div>` : "";
+        el.className = "holoc-selo-tooltip visivel";
+        el.innerHTML = `
+            <div class="holoc-tip-card tip-rar-${esc(item.rarId)}">
+                <div class="holoc-tip-topo">
+                    <strong class="holoc-tip-nome">${esc(item.nome)}</strong>
+                    <span class="holoc-tip-rar">${esc(item.rar)}</span>
+                </div>
+                <div class="holoc-tip-desc">${esc(item.desc)}</div>
+                ${(extraHtml || qtdHtml) ? `<div class="holoc-tip-rodape">${extraHtml}${qtdHtml}</div>` : ""}
+            </div>
+        `;
         const r = alvo.getBoundingClientRect();
         posicionar(clientX ?? r.left + r.width / 2, clientY ?? r.top);
     }
 
-    function esconder() {
+    function esconderTooltip() {
         if (tipEl) tipEl.classList.remove("visivel");
+    }
+
+    function fecharModal() {
+        if (modalEl) {
+            modalEl.remove();
+            modalEl = null;
+        }
+    }
+
+    function abrirModalTodas(data) {
+        fecharModal();
+        esconderTooltip();
+        modalEl = document.createElement("div");
+        modalEl.className = "modal-conq-overlay";
+        modalEl.setAttribute("role", "dialog");
+        modalEl.setAttribute("aria-modal", "true");
+
+        const listaHtml = (data.itens || []).map((item) => {
+            const extraHtml = item.extra ? `<div class="holoc-tip-extra">${esc(item.extra)}</div>` : "";
+            const qtdHtml = item.qtd ? `<div class="holoc-tip-qtd">${esc(item.qtd)}</div>` : "";
+            return `
+                <div class="conq-modal-item tip-rar-${esc(item.rarId || "comum")}">
+                    <div class="conq-modal-topo">
+                        <span class="selo selo-sm selo-tier-${esc(item.rarId || "comum")}"><i>${esc(item.icone || "★")}</i><span>${esc(item.nome)}</span></span>
+                        <span class="holoc-tip-rar">${esc(item.rar)}</span>
+                    </div>
+                    <div class="holoc-tip-desc">${esc(item.desc)}</div>
+                    ${(extraHtml || qtdHtml) ? `<div class="holoc-tip-rodape">${extraHtml}${qtdHtml}</div>` : ""}
+                </div>
+            `;
+        }).join("");
+
+        modalEl.innerHTML = `
+            <div class="modal-conq-caixa">
+                <div class="modal-conq-header">
+                    <div>
+                        <h3>${esc(data.membro || "Integrante")}</h3>
+                        <div class="modal-conq-sub">${data.total || 0} conquista(s) no ciclo atual</div>
+                    </div>
+                    <button type="button" class="modal-conq-fechar" aria-label="Fechar">✕</button>
+                </div>
+                <div class="modal-conq-lista">${listaHtml}</div>
+            </div>
+        `;
+        modalEl.addEventListener("click", (ev) => {
+            if (ev.target === modalEl || ev.target.closest(".modal-conq-fechar")) fecharModal();
+        });
+        document.body.appendChild(modalEl);
     }
 
     document.addEventListener("mouseover", (e) => {
         const alvo = e.target.closest?.("[data-selo-nome]");
-        if (alvo) mostrar(alvo, e.clientX, e.clientY);
+        if (alvo) mostrarTooltip(alvo, e.clientX, e.clientY);
     });
     document.addEventListener("mousemove", (e) => {
         if (tipEl?.classList.contains("visivel")) posicionar(e.clientX, e.clientY);
     });
     document.addEventListener("mouseout", (e) => {
         const alvo = e.target.closest?.("[data-selo-nome]");
-        if (alvo && !alvo.contains(e.relatedTarget)) esconder();
+        if (alvo && !alvo.contains(e.relatedTarget)) esconderTooltip();
     });
     document.addEventListener("focusin", (e) => {
         const alvo = e.target.closest?.("[data-selo-nome]");
-        if (alvo) mostrar(alvo);
+        if (alvo) mostrarTooltip(alvo);
     });
     document.addEventListener("focusout", (e) => {
-        if (e.target.closest?.("[data-selo-nome]")) esconder();
+        if (e.target.closest?.("[data-selo-nome]")) esconderTooltip();
     });
-    window.addEventListener("scroll", esconder, true);
+    document.addEventListener("click", (e) => {
+        const btn = e.target.closest?.("[data-selo-modal]");
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        try {
+            const payload = JSON.parse(btn.getAttribute("data-selo-modal"));
+            abrirModalTodas(payload);
+        } catch (_) {}
+    });
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") fecharModal();
+    });
+    window.addEventListener("scroll", esconderTooltip, true);
 })();

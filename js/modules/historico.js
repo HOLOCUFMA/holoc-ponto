@@ -114,14 +114,36 @@ function preencherQuadroEquipe(containerId, contadorId, membros, classeCorNome, 
 
     const itensHtml = membros.map((m) => {
         const isBolsista = (m.vinculo || m.tipo || "").toLowerCase() === "bolsista";
-        const conqs = (conquistasPorFuncMap?.get(m.id) || []).slice(0, 3);
-        const selosHtml = conqs.length > 0
-            ? `<div class="quadro-selos-linha">${conqs.map((c) => `
-                <span class="selo selo-sm selo-tier-${c.tier.id}" tabindex="0" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}"><i>${escaparHtml(c.icone)}</i><span>${escaparHtml(c.nome)}</span></span>
-            `).join("")}</div>`
+        const todasConqs = conquistasPorFuncMap?.get(m.id) || [];
+        const conqsVis = todasConqs.slice(0, 3);
+        const conqsExtras = todasConqs.slice(3);
+        const fmtPct = (v) => String(v.toFixed(1)).replace(".0", "");
+        const selosBadges = conqsVis.map((c) => {
+            const qtdTxt = `${c.quantidade} ${c.quantidade === 1 ? "pessoa" : "pessoas"} (${fmtPct(c.percentual)}%)`;
+            return `<span class="selo selo-sm selo-tier-${c.tier.id}" tabindex="0" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}" data-selo-qtd="${escaparHtml(qtdTxt)}" data-selo-extra="${escaparHtml(c.detalheExtra || "")}"><i>${escaparHtml(c.icone)}</i><span>${escaparHtml(c.nome)}</span></span>`;
+        }).join("");
+        let maisHtml = "";
+        if (conqsExtras.length > 0) {
+            const payload = JSON.stringify({
+                membro: m.nome,
+                total: todasConqs.length,
+                itens: todasConqs.map((c) => ({
+                    nome: c.nome,
+                    icone: c.icone,
+                    rar: c.tier.nome,
+                    rarId: c.tier.id,
+                    desc: c.tooltip,
+                    qtd: `${c.quantidade} ${c.quantidade === 1 ? "pessoa" : "pessoas"} (${fmtPct(c.percentual)}%)`,
+                    extra: c.detalheExtra || ""
+                }))
+            });
+            maisHtml = `<button type="button" class="selo-mais-pill" data-selo-modal="${escaparHtml(payload)}">+${conqsExtras.length}</button>`;
+        }
+        const selosHtml = todasConqs.length > 0
+            ? `<div class="quadro-selos-linha">${selosBadges}${maisHtml}</div>`
             : "";
         return `
-            <li class="item-quadro-membro item-quadro-com-selos" title="${escaparHtml(m.nome)} — ${formatarMinutosEmHoras(m.minutos)}">
+            <li class="item-quadro-membro item-quadro-com-selos">
                 <div class="quadro-membro-topo">
                     <div class="quadro-membro-ident">
                         ${m.online ? `<span class="dot-online" title="Presente agora no laboratório"></span>` : ""}
