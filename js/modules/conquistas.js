@@ -158,16 +158,17 @@ export function calcularSeloTurnoSemanaPassada(funcId, estado, dataRefIso = obte
 /**
  * Níveis de raridade dinâmicos (8 níveis + 0% / Ninguém ainda).
  */
-export function calcularTierRaridade(percentual, fixaInalcancavel = false) {
+export function calcularTierRaridade(percentual, fixaInalcancavel = false, exclusivaUnica = false) {
     if (fixaInalcancavel) return { id: "inalcancavel", nome: "Inalcançável", ordem: 0 };
     if (percentual <= 0) return { id: "ninguem", nome: "Ninguém ainda", ordem: 1 };
-    if (percentual <= 5) return { id: "mitica", nome: "Mítica", ordem: 2 };
-    if (percentual <= 12) return { id: "lendaria", nome: "Lendária", ordem: 3 };
-    if (percentual <= 22) return { id: "epica", nome: "Épica", ordem: 4 };
-    if (percentual <= 35) return { id: "ultra_rara", nome: "Ultra-rara", ordem: 5 };
-    if (percentual <= 50) return { id: "rara", nome: "Rara", ordem: 6 };
-    if (percentual <= 70) return { id: "incomum", nome: "Incomum", ordem: 7 };
-    return { id: "comum", nome: "Comum", ordem: 8 };
+    if (exclusivaUnica) return { id: "unica", nome: "Única", ordem: 2 };
+    if (percentual <= 5) return { id: "mitica", nome: "Mítica", ordem: 3 };
+    if (percentual <= 12) return { id: "lendaria", nome: "Lendária", ordem: 4 };
+    if (percentual <= 22) return { id: "epica", nome: "Épica", ordem: 5 };
+    if (percentual <= 35) return { id: "ultra_rara", nome: "Ultra-rara", ordem: 6 };
+    if (percentual <= 50) return { id: "rara", nome: "Rara", ordem: 7 };
+    if (percentual <= 70) return { id: "incomum", nome: "Incomum", ordem: 8 };
+    return { id: "comum", nome: "Comum", ordem: 9 };
 }
 
 // ==========================================
@@ -276,63 +277,63 @@ export const CATALOGO_CONQUISTAS = [
       regraAdmin: "≥ 150h acumuladas no período (sem sobreposição)." },
 
     // 4. COROAS DISPUTÁVEIS — 1 DONO POR VEZ (5 Mensais + 5 Período = 10)
-    { id: "dono_da_noite", nome: "Dono da Noite", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
+    { id: "dono_da_noite", exclusivaUnica: true, nome: "Dono da Noite", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
       tooltip: "A noite inteira tem o seu nome.",
       regraAdmin: "1 dono: maior tempo acumulado na Noite no mês (piso: 3h)." },
-    { id: "abertura_de_ouro", nome: "Abertura de Ouro", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
+    { id: "abertura_de_ouro", exclusivaUnica: true, nome: "Abertura de Ouro", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
       tooltip: "A porta só abre depois de você.",
       regraAdmin: "1 dono: mais vezes 1º a entrar no dia no mês em dias com ≥ 2 pessoas (piso: 3×)." },
-    { id: "guardiao_chave", nome: "Guardião da Chave", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
+    { id: "guardiao_chave", exclusivaUnica: true, nome: "Guardião da Chave", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
       tooltip: "O último que fecha a tranca.",
       regraAdmin: "1 dono: mais vezes último a sair no dia no mês em dias com ≥ 2 pessoas (piso: 3×)." },
-    { id: "mais_pontual", nome: "Mais Pontual", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
+    { id: "mais_pontual", exclusivaUnica: true, nome: "Mais Pontual", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
       tooltip: "Mais preciso que o relógio do servidor.",
       regraAdmin: "1 dono: mais entradas em 08:58–09:00 ou 12:58–13:00 no mês (piso: 3×)." },
-    { id: "dono_dobradinha", nome: "Dono da Dobradinha", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
+    { id: "dono_dobradinha", exclusivaUnica: true, nome: "Dono da Dobradinha", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
       tooltip: "Manhã, almoço e round dois.",
       regraAdmin: "1 dono: mais dias com 2 turnos separados no mês (piso: 3 dias)." },
-    { id: "no_topo", nome: "No Topo", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
+    { id: "no_topo", exclusivaUnica: true, nome: "No Topo", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
       tooltip: "Ninguém passou mais tempo por aqui.",
       regraAdmin: "1 dono: maior total de horas acumuladas no período (piso: 10h)." },
-    { id: "recorde_dias", nome: "Recorde de Dias", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
+    { id: "recorde_dias", exclusivaUnica: true, nome: "Recorde de Dias", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
       tooltip: "Raro é o dia em que não aparece.",
       regraAdmin: "1 dono: maior nº de dias válidos (≥ 3h) no período (piso: 5 dias)." },
-    { id: "maior_sequencia", nome: "Maior Sequência", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
+    { id: "maior_sequencia", exclusivaUnica: true, nome: "Maior Sequência", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
       tooltip: "Engatou uma marcha que ninguém alcançou.",
       regraAdmin: "1 dono: maior sequência de dias úteis seguidos válidos no período (piso: 4 dias)." },
-    { id: "maior_turno", nome: "Maior Turno", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
+    { id: "maior_turno", exclusivaUnica: true, nome: "Maior Turno", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
       tooltip: "Um turno que virou lenda.",
       regraAdmin: "1 dono: maior turno contínuo único no período (piso: 5h)." },
-    { id: "colecionador", nome: "Colecionador", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
+    { id: "colecionador", exclusivaUnica: true, nome: "Colecionador", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
       tooltip: "A vitrine inteira tem o seu nome.",
       regraAdmin: "1 dono: maior nº de conquistas diferentes no período (piso: 6, sem contar Precursores/Colecionador)." },
 
     // 5. TRANCADAS NO 1º A BATER (4 Mensais + 5 Período = 9)
-    { id: "abriu_o_mes", nome: "Abriu o Mês", icone: "★", tipo: "mensal", tipoRotulo: "1º · Mensal",
+    { id: "abriu_o_mes", exclusivaUnica: true, nome: "Abriu o Mês", icone: "★", tipo: "mensal", tipoRotulo: "1º · Mensal",
       tooltip: "O placar começou aqui.",
       regraAdmin: "Trancada: 1ª pessoa do mês a concluir um turno válido (≥ 3h)." },
-    { id: "primeira_meta", nome: "Primeira Meta", icone: "★", tipo: "mensal", tipoRotulo: "1º · Mensal",
+    { id: "primeira_meta", exclusivaUnica: true, nome: "Primeira Meta", icone: "★", tipo: "mensal", tipoRotulo: "1º · Mensal",
       tooltip: "A primeira meta já tem dono.",
       regraAdmin: "Trancada: 1ª pessoa a cumprir a meta semanal na 1ª semana do mês." },
-    { id: "sprint_15h", nome: "Sprint de 15h", icone: "★", tipo: "mensal", tipoRotulo: "1º · Mensal",
+    { id: "sprint_15h", exclusivaUnica: true, nome: "Sprint de 15h", icone: "★", tipo: "mensal", tipoRotulo: "1º · Mensal",
       tooltip: "Arrancou na frente.",
       regraAdmin: "Trancada: 1ª pessoa a acumular 15h no mês." },
-    { id: "pioneiro_fds", nome: "Pioneiro do FDS", icone: "★", tipo: "mensal", tipoRotulo: "1º · Mensal",
+    { id: "pioneiro_fds", exclusivaUnica: true, nome: "Pioneiro do FDS", icone: "★", tipo: "mensal", tipoRotulo: "1º · Mensal",
       tooltip: "Abriu o expediente fora de hora.",
       regraAdmin: "Trancada: 1ª pessoa a registrar ponto em sábado ou domingo no mês." },
-    { id: "estreou_periodo", nome: "Estreou o Período", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
+    { id: "estreou_periodo", exclusivaUnica: true, nome: "Estreou o Período", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
       tooltip: "Inaugurou o ciclo inteiro.",
       regraAdmin: "Trancada: 1ª pessoa do período a concluir um turno válido (≥ 3h)." },
-    { id: "primeiro_25h", nome: "Primeiro 25h", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
+    { id: "primeiro_25h", exclusivaUnica: true, nome: "Primeiro 25h", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
       tooltip: "Cruzou a primeira fronteira na frente.",
       regraAdmin: "Trancada: 1ª pessoa do período a atingir 25h." },
-    { id: "primeiro_50h", nome: "Primeiro 50h", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
+    { id: "primeiro_50h", exclusivaUnica: true, nome: "Primeiro 50h", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
       tooltip: "Chegou à metade antes de todo mundo.",
       regraAdmin: "Trancada: 1ª pessoa do período a atingir 50h." },
-    { id: "primeiro_100h", nome: "Primeiro 100h", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
+    { id: "primeiro_100h", exclusivaUnica: true, nome: "Primeiro 100h", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
       tooltip: "Inaugurou o clube das 100h.",
       regraAdmin: "Trancada: 1ª pessoa do período a atingir 100h." },
-    { id: "primeiro_150h", nome: "Primeiro 150h", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
+    { id: "primeiro_150h", exclusivaUnica: true, nome: "Primeiro 150h", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
       tooltip: "Alcançou o topo antes de todos.",
       regraAdmin: "Trancada: 1ª pessoa do período a atingir 150h." }
 ];
@@ -863,7 +864,7 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
         const ganhadores = ganhadoresMap.get(cat.id) || [];
         const qtd = ganhadores.length;
         const percentual = totalAtivos > 0 ? Math.round((qtd / totalAtivos) * 1000) / 10 : 0;
-        const tier = calcularTierRaridade(percentual, cat.fixaInalcancavel);
+        const tier = calcularTierRaridade(percentual, cat.fixaInalcancavel, Boolean(cat.exclusivaUnica));
         return {
             ...cat,
             quantidade: qtd,
@@ -875,6 +876,7 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
         };
     }).sort((a, b) => {
         if (a.fixaInalcancavel !== b.fixaInalcancavel) return a.fixaInalcancavel ? -1 : 1;
+        if (Boolean(a.exclusivaUnica) !== Boolean(b.exclusivaUnica)) return a.exclusivaUnica ? -1 : 1;
         if (a.percentual !== b.percentual) return a.percentual - b.percentual;
         return a.nome.localeCompare(b.nome, "pt-BR");
     });
@@ -889,6 +891,7 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
             .filter(Boolean)
             .sort((a, b) => {
                 if (a.fixaInalcancavel !== b.fixaInalcancavel) return a.fixaInalcancavel ? -1 : 1;
+                if (Boolean(a.exclusivaUnica) !== Boolean(b.exclusivaUnica)) return a.exclusivaUnica ? -1 : 1;
                 return a.percentual - b.percentual;
             });
         conquistasDetalhadasPorFunc.set(funcId, items);

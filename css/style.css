@@ -1570,3 +1570,43 @@ body {
     gap: 8px;
     margin-bottom: 4px;
 }
+
+/* ==========================================
+   RARIDADE "ÚNICA" (EXCLUSIVA DE 1 DONO)
+   Cristal pérola + azul-ciano elétrico, estrela 8 pontas + reflexo 2.6s
+   ========================================== */
+:root {
+    --rar-unica: #06b6d4;
+}
+.raridade-unica {
+    border-color: #22d3ee !important;
+    background: linear-gradient(135deg, rgba(248, 250, 252, 0.14), rgba(6, 182, 212, 0.22)) !important;
+    box-shadow: 0 0 11px rgba(6, 182, 212, 0.35), inset 0 0 0 1px rgba(248, 250, 252, 0.32);
+    color: #cffafe;
+}
+.selo-tier-unica {
+    --c: #06b6d4;
+    --forma: polygon(50% 0%, 60% 28%, 85% 15%, 72% 40%, 100% 50%, 72% 60%, 85% 85%, 60% 72%, 50% 100%, 40% 72%, 15% 85%, 28% 60%, 0% 50%, 28% 40%, 15% 15%, 40% 28%);
+    border: 1.5px solid transparent;
+    background:
+        linear-gradient(#0d1f2d, #101929) padding-box,
+        linear-gradient(120deg, #f8fafc, #06b6d4 45%, #22d3ee 65%, #f8fafc) border-box;
+    box-shadow: 0 0 12px rgba(6, 182, 212, 0.52);
+}
+.selo-tier-unica i {
+    background: linear-gradient(145deg, #f8fafc 15%, #06b6d4 80%);
+}
+.selo-tier-unica::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, 0.42) 50%, transparent 60%);
+    transform: translateX(-100%);
+    animation: seloReflexo 2.6s infinite;
+}
+.tip-rar-unica,
+.holoc-tip-card.tip-rar-unica,
+.conq-modal-item.tip-rar-unica {
+    --tip-cor: #22d3ee;
+}
