@@ -26,7 +26,9 @@ import {
     obterDataLocalIso,
     gerarIdentificadorTerminal,
     gerarHashSha256,
-    obterPeriodoPorData
+    obterPeriodoPorData,
+    obterMetasConfig,
+    normalizarVinculo
 } from "../utils/helpers.js";
 
 import { registrarAuditoria, carregarLogsAuditoria } from "../services/auditoria.js";
@@ -151,7 +153,57 @@ export function inicializarEventosAdmin(getEstadoFn) {
         await criarNovaCategoria();
     });
 
+    document.getElementById("formMetasVinculo")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const ler = (id, fb) => {
+            const v = Number(document.getElementById(id)?.value);
+            return Number.isFinite(v) && v >= 0 ? v : fb;
+        };
+        const metas = {
+            bolsista: {
+                horasSemana: ler("metaBolHorasSem", 12),
+                diasSemana: ler("metaBolDiasSem", 4),
+                horasDiaMin: ler("metaBolHorasDia", 3)
+            },
+            voluntario: {
+                horasSemana: ler("metaVolHorasSem", 6),
+                diasSemana: ler("metaVolDiasSem", 2),
+                horasDiaMin: ler("metaVolHorasDia", 3)
+            },
+            estagio: {
+                horasSemana: ler("metaEstHorasSem", 20),
+                diasSemana: ler("metaEstDiasSem", 5),
+                horasDiaMin: ler("metaEstHorasDia", 4)
+            }
+        };
+        await update(ref(db, DB_PATHS.configuracoes), { metas });
+        await registrarAuditoria({
+            acao: "METAS_CARGA_HORARIA_ATUALIZADAS",
+            detalhes: `Bolsista: ${metas.bolsista.horasSemana}h/${metas.bolsista.diasSemana}d (${metas.bolsista.horasDiaMin}h/dia) | Voluntário: ${metas.voluntario.horasSemana}h/${metas.voluntario.diasSemana}d (${metas.voluntario.horasDiaMin}h/dia) | Estágio: ${metas.estagio.horasSemana}h/${metas.estagio.diasSemana}d (${metas.estagio.horasDiaMin}h/dia)`,
+            autor: obterEmailAdmin()
+        });
+        const fb = document.getElementById("feedbackMetasVinculo");
+        if (fb) {
+            fb.textContent = "✓ Metas salvas com sucesso!";
+            fb.style.color = "#2dd4bf";
+            setTimeout(() => { fb.textContent = ""; }, 3500);
+        }
+    });
+
     document.getElementById("listaAdminCategorias")?.addEventListener("click", async (e) => {
+        const btnToggle = e.target.closest("button[data-acao='toggle-quadro']");
+        if (btnToggle) {
+            const norm = btnToggle.getAttribute("data-norm");
+            const estado = obterEstadoAtual();
+            const ocultos = { ...(estado.configuracoes?.quadrosOcultos || {}) };
+            if (ocultos[norm]) {
+                delete ocultos[norm];
+            } else {
+                ocultos[norm] = true;
+            }
+            await update(ref(db, DB_PATHS.configuracoes), { quadrosOcultos: ocultos });
+            return;
+        }
         const btn = e.target.closest("button[data-acao='excluir-categoria']");
         if (!btn) return;
         await excluirCategoria(btn.getAttribute("data-id"));
@@ -282,10 +334,14 @@ function renderizarIntegrantesAdmin(estado) {
                     <div id="editCatBox_${func.id}" style="display:flex; flex-wrap:wrap; justify-content:center; gap:2px;">${opcoesCat}</div>
                 </td>
                 <td>
-                    <select id="editVinc_${func.id}">
-                        <option value="voluntario" ${vinculo !== "bolsista" ? "selected" : ""}>Voluntário (6h/sem)</option>
-                        <option value="bolsista" ${vinculo === "bolsista" ? "selected" : ""}>Bolsista (12h/sem)</option>
-                    </select>
+                    <div style="display:flex; flex-direction:column; gap:4px; align-items:center;">
+                        <select id="editVinc_${func.id}">
+                            <option value="voluntario" ${normalizarVinculo(vinculo) === "voluntario" ? "selected" : ""}>Voluntário</option>
+                            <option value="bolsista" ${normalizarVinculo(vinculo) === "bolsista" ? "selected" : ""}>Bolsista</option>
+                            <option value="estagio" ${normalizarVinculo(vinculo) === "estagio" ? "selected" : ""}>Estágio</option>
+                        </select>
+                        <input type="date" id="editVincData_${func.id}" title="Data de vigência caso altere o vínculo (mantém semanas anteriores intactas)" style="font-size:0.72rem; padding:3px 5px; max-width:138px;">
+                    </div>
                 </td>
                 <td>
                     ${ativo
@@ -367,12 +423,27 @@ async function salvarEdicaoIntegrante(funcId) {
         return;
     }
 
+    const funcAtual = obterEstadoAtual().funcionarios?.[funcId] || {};
+    const vincAnterior = normalizarVinculo(funcAtual.vinculo || funcAtual.tipo || "voluntario");
+    const dataVigencia = document.getElementById(`editVincData_${funcId}`)?.value || obterDataLocalIso();
+    let historicoVinculo = Array.isArray(funcAtual.historicoVinculo) ? [...funcAtual.historicoVinculo] : [];
+    if (vinculo !== vincAnterior) {
+        historicoVinculo = historicoVinculo.filter((h) => h && h.dataInicio !== dataVigencia);
+        historicoVinculo.push({
+            dataInicio: dataVigencia,
+            vinculo,
+            vinculoAnterior: vincAnterior
+        });
+        historicoVinculo.sort((a, b) => (a.dataInicio || "").localeCompare(b.dataInicio || ""));
+    }
+
     await update(ref(db, `${DB_PATHS.funcionarios}/${funcId}`), {
         nome,
         matricula,
         categoria,
         equipes: marcadas,
-        vinculo
+        vinculo,
+        historicoVinculo
     });
 
     const infoMat = matricula ? ` [Mat.: ${matricula}]` : "";
@@ -599,26 +670,51 @@ function renderizarPeriodosECategoriasAdmin(estado) {
         const fixas = ["Extensão", "Pesquisa"];
         const extras = Object.entries(estado.categorias || {});
 
-        const htmlFixas = fixas.map((nome) => `
+        const ocultosMap = estado.configuracoes?.quadrosOcultos || {};
+        const htmlFixas = fixas.map((nome) => {
+            const norm = normalizarTexto(nome);
+            const oculto = Boolean(ocultosMap[norm]);
+            return `
             <div class="card-config-item">
-                <span><strong>${escaparHtml(nome)}</strong></span>
-                <span style="font-size:0.75rem; color:var(--texto-suave);">Equipe padrão</span>
+                <span><strong>${escaparHtml(nome)}</strong> <span style="font-size:0.72rem; color:var(--texto-suave);">${oculto ? "(Oculto)" : "(Visível)"}</span></span>
+                <button type="button" class="btn-secundario-mini" data-acao="toggle-quadro" data-norm="${escaparHtml(norm)}">${oculto ? "Mostrar quadro" : "Ocultar quadro"}</button>
             </div>
-        `).join("");
+        `;
+        }).join("");
 
         const htmlExtras = extras.map(([id, val]) => {
             const nome = typeof val === "string" ? val : (val?.nome || "");
             if (!nome || fixas.includes(nome)) return "";
+            const norm = normalizarTexto(nome);
+            const oculto = Boolean(ocultosMap[norm]);
             return `
                 <div class="card-config-item">
-                    <span><strong>${escaparHtml(nome)}</strong></span>
-                    <button type="button" class="btn-del" data-acao="excluir-categoria" data-id="${id}">Remover</button>
+                    <span><strong>${escaparHtml(nome)}</strong> <span style="font-size:0.72rem; color:var(--texto-suave);">${oculto ? "(Oculto)" : "(Visível)"}</span></span>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button type="button" class="btn-secundario-mini" data-acao="toggle-quadro" data-norm="${escaparHtml(norm)}">${oculto ? "Mostrar" : "Ocultar"}</button>
+                        <button type="button" class="btn-del" data-acao="excluir-categoria" data-id="${id}">Remover</button>
+                    </div>
                 </div>
             `;
         }).join("");
 
         listaCat.innerHTML = htmlFixas + htmlExtras;
     }
+
+    const metasCfg = obterMetasConfig(estado);
+    const setVal = (id, v) => {
+        const el = document.getElementById(id);
+        if (el && document.activeElement !== el) el.value = String(v);
+    };
+    setVal("metaBolHorasSem", metasCfg.bolsista.horasSemana);
+    setVal("metaBolDiasSem", metasCfg.bolsista.diasSemana);
+    setVal("metaBolHorasDia", metasCfg.bolsista.horasDiaMin);
+    setVal("metaVolHorasSem", metasCfg.voluntario.horasSemana);
+    setVal("metaVolDiasSem", metasCfg.voluntario.diasSemana);
+    setVal("metaVolHorasDia", metasCfg.voluntario.horasDiaMin);
+    setVal("metaEstHorasSem", metasCfg.estagio.horasSemana);
+    setVal("metaEstDiasSem", metasCfg.estagio.diasSemana);
+    setVal("metaEstHorasDia", metasCfg.estagio.horasDiaMin);
 }
 
 async function criarNovoPeriodo() {
@@ -1488,6 +1584,18 @@ function renderizarConquistasAdmin(estado) {
                     <input type="text" id="novaConqIcone" placeholder="Ícone (ex.: ★, 🏆, ◆)" value="🏆" maxlength="4" style="max-width:110px;">
                     <input type="text" id="novaConqTooltip" placeholder="Frase misteriosa (tooltip estilo Steam)" required maxlength="90">
                     <input type="text" id="novaConqRegra" placeholder="Nota interna (visível só no Admin)" maxlength="120">
+                    <select id="novaConqRaridade" class="conq-ciclo-select" title="Raridade fixa da conquista manual">
+                        <option value="inalcancavel">Inalcançável (permanente)</option>
+                        <option value="unica">Única</option>
+                        <option value="eterna">Eterna (vitalícia)</option>
+                        <option value="mitica">Mítica</option>
+                        <option value="lendaria" selected>Lendária</option>
+                        <option value="epica">Épica</option>
+                        <option value="ultra_rara">Ultra-rara</option>
+                        <option value="rara">Rara</option>
+                        <option value="incomum">Incomum</option>
+                        <option value="comum">Comum</option>
+                    </select>
                 </div>
                 <label class="conq-check-perm">
                     <input type="checkbox" id="novaConqInalcancavel">
@@ -1535,7 +1643,8 @@ function renderizarConquistasAdmin(estado) {
         const icone = document.getElementById("novaConqIcone")?.value.trim() || "🏆";
         const tooltip = document.getElementById("novaConqTooltip")?.value.trim() || "";
         const regraAdmin = document.getElementById("novaConqRegra")?.value.trim() || "Atribuída manualmente pela coordenação.";
-        const inalcancavel = Boolean(document.getElementById("novaConqInalcancavel")?.checked);
+        const raridadeFixa = document.getElementById("novaConqRaridade")?.value || "lendaria";
+        const inalcancavel = Boolean(document.getElementById("novaConqInalcancavel")?.checked) || raridadeFixa === "inalcancavel";
         const ganhadores = Array.from(container.querySelectorAll('input[name="novaConqGanhadores"]:checked')).map((el) => el.value);
 
         if (!nome || !tooltip) return;
@@ -1552,6 +1661,7 @@ function renderizarConquistasAdmin(estado) {
                 tooltip,
                 regraAdmin,
                 inalcancavel,
+                raridadeFixa,
                 ganhadores,
                 periodoId,
                 mesIso,

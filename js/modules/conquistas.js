@@ -8,7 +8,9 @@ import {
     formatarMinutosEmHoras,
     calcularMinutosRegistro,
     calcularMinutosSemSobreposicao,
-    obterPeriodoPorData
+    obterPeriodoPorData,
+    obterVinculoPorData,
+    obterMetasConfig
 } from "../utils/helpers.js";
 
 // Lista fechada dos 15 primeiros integrantes (10, 11 e 12/11/2026) — conquista única "Precursores"
@@ -158,17 +160,32 @@ export function calcularSeloTurnoSemanaPassada(funcId, estado, dataRefIso = obte
 /**
  * Níveis de raridade dinâmicos (8 níveis + 0% / Ninguém ainda).
  */
-export function calcularTierRaridade(percentual, fixaInalcancavel = false, exclusivaUnica = false) {
-    if (fixaInalcancavel) return { id: "inalcancavel", nome: "Inalcançável", ordem: 0 };
-    if (percentual <= 0) return { id: "ninguem", nome: "Ninguém ainda", ordem: 1 };
-    if (exclusivaUnica) return { id: "unica", nome: "Única", ordem: 2 };
-    if (percentual <= 5) return { id: "mitica", nome: "Mítica", ordem: 3 };
-    if (percentual <= 12) return { id: "lendaria", nome: "Lendária", ordem: 4 };
-    if (percentual <= 22) return { id: "epica", nome: "Épica", ordem: 5 };
-    if (percentual <= 35) return { id: "ultra_rara", nome: "Ultra-rara", ordem: 6 };
-    if (percentual <= 50) return { id: "rara", nome: "Rara", ordem: 7 };
-    if (percentual <= 70) return { id: "incomum", nome: "Incomum", ordem: 8 };
-    return { id: "comum", nome: "Comum", ordem: 9 };
+export const TIERS_FIXOS = {
+    inalcancavel: { id: "inalcancavel", nome: "Inalcançável", ordem: 0 },
+    unica:        { id: "unica",        nome: "Única",        ordem: 1 },
+    eterna:       { id: "eterna",       nome: "Eterna",       ordem: 2 },
+    mitica:       { id: "mitica",       nome: "Mítica",       ordem: 3 },
+    lendaria:     { id: "lendaria",     nome: "Lendária",     ordem: 4 },
+    epica:        { id: "epica",        nome: "Épica",        ordem: 5 },
+    ultra_rara:   { id: "ultra_rara",   nome: "Ultra-rara",   ordem: 6 },
+    rara:         { id: "rara",         nome: "Rara",         ordem: 7 },
+    incomum:      { id: "incomum",      nome: "Incomum",      ordem: 8 },
+    comum:        { id: "comum",        nome: "Comum",        ordem: 9 },
+    ninguem:      { id: "ninguem",      nome: "Ninguém ainda", ordem: 10 }
+};
+
+export function calcularTierRaridade(percentual, fixaInalcancavel = false, exclusivaUnica = false, raridadeFixa = "") {
+    if (fixaInalcancavel || raridadeFixa === "inalcancavel") return TIERS_FIXOS.inalcancavel;
+    if (raridadeFixa && TIERS_FIXOS[raridadeFixa]) return TIERS_FIXOS[raridadeFixa];
+    if (percentual <= 0) return TIERS_FIXOS.ninguem;
+    if (exclusivaUnica) return TIERS_FIXOS.unica;
+    if (percentual <= 5) return TIERS_FIXOS.mitica;
+    if (percentual <= 12) return TIERS_FIXOS.lendaria;
+    if (percentual <= 22) return TIERS_FIXOS.epica;
+    if (percentual <= 35) return TIERS_FIXOS.ultra_rara;
+    if (percentual <= 50) return TIERS_FIXOS.rara;
+    if (percentual <= 70) return TIERS_FIXOS.incomum;
+    return TIERS_FIXOS.comum;
 }
 
 // ==========================================
@@ -178,164 +195,172 @@ export function calcularTierRaridade(percentual, fixaInalcancavel = false, exclu
 // ==========================================
 export const CATALOGO_CONQUISTAS = [
     // 1. PERMANENTE / INALCANÇÁVEL (1)
-    { id: "precursores", nome: "Precursores", icone: "◆", tipo: "evento", tipoRotulo: "Evento único", fixaInalcancavel: true,
+    { id: "precursores", raridadeFixa: "inalcancavel", nome: "Precursores", icone: "◆", tipo: "evento", tipoRotulo: "Evento único", fixaInalcancavel: true,
       tooltip: "Estava aqui quando tudo começou.",
       regraAdmin: "Lista fechada dos 15 primeiros integrantes (10, 11 e 12/11/2026)." },
 
     // 2. MENSAIS ABERTAS (13)
-    { id: "morador_holoc", nome: "Morador do HOLOC", icone: "⌂", tipo: "mensal", tipoRotulo: "Mensal",
+    { id: "morador_holoc", raridadeFixa: "lendaria", nome: "Morador do HOLOC", icone: "⌂", tipo: "mensal", tipoRotulo: "Mensal",
       tooltip: "Já pode deixar a escova de dente no armário.",
       regraAdmin: "≥ 3h (180 min) em cada um dos 3 turnos (Manhã, Tarde e Noite) no mês." },
-    { id: "corujao", nome: "Corujão", icone: "☾", tipo: "mensal", tipoRotulo: "Mensal",
+    { id: "corujao", raridadeFixa: "lendaria", nome: "Corujão", icone: "☾", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "O relógio virou e você continuou aqui.",
-      regraAdmin: "≥ 3h (180 min) acumuladas na Noite (19h–05h39) no mês." },
-    { id: "madrugador", nome: "Madrugador", icone: "☼", tipo: "mensal", tipoRotulo: "Mensal",
+      regraAdmin: "≥ 3h (180 min) acumuladas na Noite (19h–05h39) no período." },
+    { id: "madrugador", raridadeFixa: "epica", nome: "Madrugador", icone: "☼", tipo: "mensal", tipoRotulo: "Mensal",
       tooltip: "Chegou antes da vassoura.",
       regraAdmin: "≥ 3 dias distintos com entrada entre 05:40 e 07:30 no mês." },
-    { id: "relogio_suico", nome: "Relógio Suíço", icone: "◷", tipo: "mensal", tipoRotulo: "Mensal",
+    { id: "relogio_suico", raridadeFixa: "ultra_rara", nome: "Relógio Suíço", icone: "◷", tipo: "mensal", tipoRotulo: "Mensal",
       tooltip: "Pontualidade de laboratório.",
       regraAdmin: "≥ 3 dias com entrada entre 08:58–09:00 ou 12:58–13:00 no mês." },
-    { id: "no_segundo", nome: "No Segundo", icone: "◎", tipo: "mensal", tipoRotulo: "Mensal",
+    { id: "no_segundo", raridadeFixa: "ultra_rara", nome: "No Segundo", icone: "◎", tipo: "mensal", tipoRotulo: "Mensal",
       tooltip: "Precisão cirúrgica.",
       regraAdmin: "≥ 1 entrada ou saída gravada com segundos exatamente :00 no mês (só conta registros com segundos)." },
-    { id: "dobradinha", nome: "Dobradinha", icone: "⇄", tipo: "mensal", tipoRotulo: "Mensal",
+    { id: "dobradinha", raridadeFixa: "rara", nome: "Dobradinha", icone: "⇄", tipo: "mensal", tipoRotulo: "Mensal",
       tooltip: "Voltou para o segundo round.",
       regraAdmin: "≥ 2 turnos separados (entrada e saída) no mesmo dia no mês." },
-    { id: "sextou", nome: "Sextou?", icone: "★", tipo: "mensal", tipoRotulo: "Mensal",
+    { id: "sextou", raridadeFixa: "incomum", nome: "Sextou?", icone: "★", tipo: "mensal", tipoRotulo: "Mensal",
       tooltip: "Nem todo mundo vai cedo para casa.",
       regraAdmin: "≥ 1 saída registrada em sexta-feira após as 18:00 no mês." },
-    { id: "segunda_braba", nome: "Segunda Braba", icone: "▲", tipo: "mensal", tipoRotulo: "Mensal",
+    { id: "segunda_braba", raridadeFixa: "incomum", nome: "Segunda Braba", icone: "▲", tipo: "mensal", tipoRotulo: "Mensal",
       tooltip: "Começou a semana no gás.",
       regraAdmin: "Dia válido (≥ 3h) em pelo menos 3 segundas-feiras no mês." },
-    { id: "zero_esquecimento", nome: "Zero Esquecimento", icone: "✓", tipo: "mensal", tipoRotulo: "Mensal",
+    { id: "zero_esquecimento", raridadeFixa: "incomum", nome: "Zero Esquecimento", icone: "✓", tipo: "mensal", tipoRotulo: "Mensal",
       tooltip: "Memória de elefante.",
       regraAdmin: "Pelo menos 3 registros fechados no mês e nenhuma Saída Auto." },
-    { id: "embalado", nome: "Embalado", icone: "»", tipo: "mensal", tipoRotulo: "Mensal",
+    { id: "embalado", raridadeFixa: "rara", nome: "Embalado", icone: "»", tipo: "mensal", tipoRotulo: "Mensal",
       tooltip: "Pegou o ritmo e não soltou.",
       regraAdmin: "≥ 4 dias úteis consecutivos válidos (≥ 3h) no mês." },
-    { id: "presenca_firme", nome: "Presença Firme", icone: "●", tipo: "mensal", tipoRotulo: "Mensal",
+    { id: "presenca_firme", raridadeFixa: "incomum", nome: "Presença Firme", icone: "●", tipo: "mensal", tipoRotulo: "Mensal",
       tooltip: "Toda semana, lá estava.",
       regraAdmin: "≥ 1 dia válido (≥ 3h) em todas as semanas fechadas do mês (mín. 2)." },
-    { id: "meta_em_dia", nome: "Meta em Dia", icone: "⚡", tipo: "mensal", tipoRotulo: "Mensal",
+    { id: "meta_em_dia", raridadeFixa: "incomum", nome: "Meta em Dia", icone: "⚡", tipo: "mensal", tipoRotulo: "Mensal",
       tooltip: "Constância silenciosa.",
       regraAdmin: "Cumpriu a meta semanal em ≥ 2 semanas seguidas no mês." },
-    { id: "semana_de_ouro", nome: "Semana de Ouro", icone: "✦", tipo: "mensal", tipoRotulo: "Mensal",
+    { id: "semana_de_ouro", raridadeFixa: "lendaria", nome: "Semana de Ouro", icone: "✦", tipo: "mensal", tipoRotulo: "Mensal",
       tooltip: "Impecável do início ao fim.",
-      regraAdmin: "Cumpriu a meta semanal em todas as semanas fechadas do mês (mín. 2)." },
+      regraAdmin: "Cumpriu a meta semanal em todas as semanas fechadas do mês (mín. 3)." },
 
     // 3. PERÍODO ABERTAS (17)
-    { id: "bateu_cartao", nome: "Bateu Cartão", icone: "✓", tipo: "periodo", tipoRotulo: "Período",
+    { id: "bateu_cartao", raridadeFixa: "comum", nome: "Bateu Cartão", icone: "✓", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "Primeira marca no caderno.",
       regraAdmin: "Completou o 1º turno válido (≥ 3h) no período." },
-    { id: "largada", nome: "Largada", icone: "▸", tipo: "periodo", tipoRotulo: "Período",
+    { id: "largada", raridadeFixa: "comum", nome: "Largada", icone: "▸", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "A campainha mal tocou.",
       regraAdmin: "Registrou ponto nos 7 primeiros dias do período." },
-    { id: "fechou_ciclo", nome: "Fechou o Ciclo", icone: "◂", tipo: "periodo", tipoRotulo: "Período",
+    { id: "fechou_ciclo", raridadeFixa: "incomum", nome: "Fechou o Ciclo", icone: "◂", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "Ficou até o último capítulo.",
       regraAdmin: "Registrou ponto nos 7 últimos dias do período." },
-    { id: "primeiro_do_dia", nome: "Primeiro do Dia", icone: "☀", tipo: "periodo", tipoRotulo: "Período",
+    { id: "primeiro_do_dia", raridadeFixa: "rara", nome: "Primeiro do Dia", icone: "☀", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "A sala ainda estava em silêncio.",
       regraAdmin: "1ª entrada no dia em ≥ 3 dias do período (só dias com ≥ 2 pessoas)." },
-    { id: "apaga_a_luz", nome: "Apaga a Luz", icone: "◑", tipo: "periodo", tipoRotulo: "Período",
+    { id: "apaga_a_luz", raridadeFixa: "rara", nome: "Apaga a Luz", icone: "◑", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "Não esquece a chave.",
       regraAdmin: "Última saída no dia em ≥ 3 dias do período (só dias com ≥ 2 pessoas)." },
-    { id: "semana_cheia", nome: "Semana Cheia", icone: "▤", tipo: "periodo", tipoRotulo: "Período",
+    { id: "semana_cheia", raridadeFixa: "incomum", nome: "Semana Cheia", icone: "▤", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "Cinco de cinco.",
       regraAdmin: "Registrou ponto em todos os 5 dias úteis (seg–sex) de uma semana no período." },
-    { id: "os_3_turnos", nome: "Os 3 Turnos", icone: "◐", tipo: "periodo", tipoRotulo: "Período",
+    { id: "os_3_turnos", raridadeFixa: "ultra_rara", nome: "Os 3 Turnos", icone: "◐", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "Conhece todas as luzes da sala.",
       regraAdmin: "Passou por Manhã, Tarde e Noite ao menos 1 vez durante o período." },
-    { id: "dupla_jornada", nome: "Dupla Jornada", icone: "◈", tipo: "periodo", tipoRotulo: "Período",
+    { id: "dupla_jornada", raridadeFixa: "ultra_rara", nome: "Dupla Jornada", icone: "◈", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "Em duas frentes ao mesmo tempo.",
       regraAdmin: "Registros em ≥ 2 equipes diferentes no período." },
-    { id: "tres_em_um", nome: "Três em Um", icone: "❖", tipo: "periodo", tipoRotulo: "Período",
+    { id: "tres_em_um", raridadeFixa: "lendaria", nome: "Três em Um", icone: "❖", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "Está em todo lugar.",
       regraAdmin: "Registros em ≥ 3 equipes diferentes no período." },
-    { id: "plantao_fds", nome: "Plantão FDS", icone: "♦", tipo: "periodo", tipoRotulo: "Período",
+    { id: "plantao_fds", raridadeFixa: "rara", nome: "Plantão FDS", icone: "♦", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "Sábado e domingo também têm história.",
       regraAdmin: "≥ 1 registro em sábado ou domingo no período." },
-    { id: "maratonista", nome: "Maratonista", icone: "▲", tipo: "periodo", tipoRotulo: "Período",
+    { id: "maratonista", raridadeFixa: "epica", nome: "Maratonista", icone: "▲", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "O tempo voou hoje.",
       regraAdmin: "≥ 6h (360 min) acumuladas em um único dia no período." },
-    { id: "dias_10", nome: "10 Dias Válidos", icone: "◔", tipo: "periodo", tipoRotulo: "Período",
+    { id: "dias_10", raridadeFixa: "rara", nome: "10 Dias Válidos", icone: "◔", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "Dez voltas completas.",
       regraAdmin: "≥ 10 dias distintos com ≥ 3h no período." },
-    { id: "dias_25", nome: "25 Dias Válidos", icone: "◉", tipo: "periodo", tipoRotulo: "Período",
+    { id: "dias_25", raridadeFixa: "ultra_rara", nome: "25 Dias Válidos", icone: "◉", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "Virou parte da paisagem.",
       regraAdmin: "≥ 25 dias distintos com ≥ 3h no período." },
-    { id: "marco_25h", nome: "25 Horas", icone: "◔", tipo: "periodo", tipoRotulo: "Período",
+    { id: "marco_25h", raridadeFixa: "incomum", nome: "25 Horas", icone: "◔", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "Primeiras pegadas.",
       regraAdmin: "≥ 25h acumuladas no período (sem sobreposição)." },
-    { id: "marco_50h", nome: "50 Horas", icone: "◑", tipo: "periodo", tipoRotulo: "Período",
+    { id: "marco_50h", raridadeFixa: "rara", nome: "50 Horas", icone: "◑", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "Já conhece cada tomada da sala.",
       regraAdmin: "≥ 50h acumuladas no período (sem sobreposição)." },
-    { id: "marco_100h", nome: "100 Horas", icone: "●", tipo: "periodo", tipoRotulo: "Período",
+    { id: "marco_100h", raridadeFixa: "epica", nome: "100 Horas", icone: "●", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "Patrimônio tombado do laboratório.",
       regraAdmin: "≥ 100h acumuladas no período (sem sobreposição)." },
-    { id: "marco_150h", nome: "150 Horas", icone: "✦", tipo: "periodo", tipoRotulo: "Período",
+    { id: "marco_150h", raridadeFixa: "mitica", nome: "150 Horas", icone: "✦", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "Já virou mobília do departamento.",
       regraAdmin: "≥ 150h acumuladas no período (sem sobreposição)." },
 
     // 4. COROAS DISPUTÁVEIS — 1 DONO POR VEZ (5 Mensais + 5 Período = 10)
-    { id: "dono_da_noite", exclusivaUnica: true, nome: "Dono da Noite", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
+    { id: "dono_da_noite", raridadeFixa: "mitica", nome: "Dono da Noite", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
       tooltip: "A noite inteira tem o seu nome.",
       regraAdmin: "1 dono: maior tempo acumulado na Noite no mês (piso: 3h)." },
-    { id: "abertura_de_ouro", exclusivaUnica: true, nome: "Abertura de Ouro", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
+    { id: "abertura_de_ouro", raridadeFixa: "mitica", nome: "Abertura de Ouro", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
       tooltip: "A porta só abre depois de você.",
       regraAdmin: "1 dono: mais vezes 1º a entrar no dia no mês em dias com ≥ 2 pessoas (piso: 3×)." },
-    { id: "guardiao_chave", exclusivaUnica: true, nome: "Guardião da Chave", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
+    { id: "guardiao_chave", raridadeFixa: "mitica", nome: "Guardião da Chave", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
       tooltip: "O último que fecha a tranca.",
       regraAdmin: "1 dono: mais vezes último a sair no dia no mês em dias com ≥ 2 pessoas (piso: 3×)." },
-    { id: "mais_pontual", exclusivaUnica: true, nome: "Mais Pontual", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
+    { id: "mais_pontual", raridadeFixa: "mitica", nome: "Mais Pontual", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
       tooltip: "Mais preciso que o relógio do servidor.",
       regraAdmin: "1 dono: mais entradas em 08:58–09:00 ou 12:58–13:00 no mês (piso: 3×)." },
-    { id: "dono_dobradinha", exclusivaUnica: true, nome: "Dono da Dobradinha", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
+    { id: "dono_dobradinha", raridadeFixa: "mitica", nome: "Dono da Dobradinha", icone: "♛", tipo: "mensal", tipoRotulo: "Coroa · Mensal",
       tooltip: "Manhã, almoço e round dois.",
       regraAdmin: "1 dono: mais dias com 2 turnos separados no mês (piso: 3 dias)." },
-    { id: "no_topo", exclusivaUnica: true, nome: "No Topo", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
+    { id: "no_topo", raridadeFixa: "mitica", nome: "No Topo", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
       tooltip: "Ninguém passou mais tempo por aqui.",
       regraAdmin: "1 dono: maior total de horas acumuladas no período (piso: 10h)." },
-    { id: "recorde_dias", exclusivaUnica: true, nome: "Recorde de Dias", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
+    { id: "recorde_dias", raridadeFixa: "mitica", nome: "Recorde de Dias", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
       tooltip: "Raro é o dia em que não aparece.",
       regraAdmin: "1 dono: maior nº de dias válidos (≥ 3h) no período (piso: 5 dias)." },
-    { id: "maior_sequencia", exclusivaUnica: true, nome: "Maior Sequência", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
+    { id: "maior_sequencia", raridadeFixa: "mitica", nome: "Maior Sequência", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
       tooltip: "Engatou uma marcha que ninguém alcançou.",
       regraAdmin: "1 dono: maior sequência de dias úteis seguidos válidos no período (piso: 4 dias)." },
-    { id: "maior_turno", exclusivaUnica: true, nome: "Maior Turno", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
+    { id: "maior_turno", raridadeFixa: "mitica", nome: "Maior Turno", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
       tooltip: "Um turno que virou lenda.",
       regraAdmin: "1 dono: maior turno contínuo único no período (piso: 5h)." },
-    { id: "colecionador", exclusivaUnica: true, nome: "Colecionador", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
+    { id: "colecionador", raridadeFixa: "mitica", nome: "Colecionador", icone: "♛", tipo: "periodo", tipoRotulo: "Coroa · Período",
       tooltip: "A vitrine inteira tem o seu nome.",
       regraAdmin: "1 dono: maior nº de conquistas diferentes no período (piso: 6, sem contar Precursores/Colecionador)." },
 
     // 5. TRANCADAS NO 1º A BATER (4 Mensais + 5 Período = 9)
-    { id: "abriu_o_mes", exclusivaUnica: true, nome: "Abriu o Mês", icone: "★", tipo: "mensal", tipoRotulo: "1º · Mensal",
+    { id: "abriu_o_mes", raridadeFixa: "unica", exclusivaUnica: true, nome: "Abriu o Mês", icone: "★", tipo: "mensal", tipoRotulo: "1º · Mensal",
       tooltip: "O placar começou aqui.",
       regraAdmin: "Trancada: 1ª pessoa do mês a concluir um turno válido (≥ 3h)." },
-    { id: "primeira_meta", exclusivaUnica: true, nome: "Primeira Meta", icone: "★", tipo: "mensal", tipoRotulo: "1º · Mensal",
+    { id: "primeira_meta", raridadeFixa: "unica", exclusivaUnica: true, nome: "Primeira Meta", icone: "★", tipo: "mensal", tipoRotulo: "1º · Mensal",
       tooltip: "A primeira meta já tem dono.",
       regraAdmin: "Trancada: 1ª pessoa a cumprir a meta semanal na 1ª semana do mês." },
-    { id: "sprint_15h", exclusivaUnica: true, nome: "Sprint de 15h", icone: "★", tipo: "mensal", tipoRotulo: "1º · Mensal",
+    { id: "sprint_15h", raridadeFixa: "unica", exclusivaUnica: true, nome: "Sprint de 15h", icone: "★", tipo: "mensal", tipoRotulo: "1º · Mensal",
       tooltip: "Arrancou na frente.",
       regraAdmin: "Trancada: 1ª pessoa a acumular 15h no mês." },
-    { id: "pioneiro_fds", exclusivaUnica: true, nome: "Pioneiro do FDS", icone: "★", tipo: "mensal", tipoRotulo: "1º · Mensal",
+    { id: "pioneiro_fds", raridadeFixa: "unica", exclusivaUnica: true, nome: "Pioneiro do FDS", icone: "★", tipo: "mensal", tipoRotulo: "1º · Mensal",
       tooltip: "Abriu o expediente fora de hora.",
       regraAdmin: "Trancada: 1ª pessoa a registrar ponto em sábado ou domingo no mês." },
-    { id: "estreou_periodo", exclusivaUnica: true, nome: "Estreou o Período", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
+    { id: "estreou_periodo", raridadeFixa: "unica", exclusivaUnica: true, nome: "Estreou o Período", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
       tooltip: "Inaugurou o ciclo inteiro.",
-      regraAdmin: "Trancada: 1ª pessoa do período a concluir um turno válido (≥ 3h)." },
-    { id: "primeiro_25h", exclusivaUnica: true, nome: "Primeiro 25h", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
+      regraAdmin: "Trancada: 1ª pessoa a registrar entrada na data oficial de início do período." },
+    { id: "primeiro_25h", raridadeFixa: "unica", exclusivaUnica: true, nome: "Primeiro 25h", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
       tooltip: "Cruzou a primeira fronteira na frente.",
       regraAdmin: "Trancada: 1ª pessoa do período a atingir 25h." },
-    { id: "primeiro_50h", exclusivaUnica: true, nome: "Primeiro 50h", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
+    { id: "primeiro_50h", raridadeFixa: "unica", exclusivaUnica: true, nome: "Primeiro 50h", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
       tooltip: "Chegou à metade antes de todo mundo.",
       regraAdmin: "Trancada: 1ª pessoa do período a atingir 50h." },
-    { id: "primeiro_100h", exclusivaUnica: true, nome: "Primeiro 100h", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
+    { id: "primeiro_100h", raridadeFixa: "unica", exclusivaUnica: true, nome: "Primeiro 100h", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
       tooltip: "Inaugurou o clube das 100h.",
       regraAdmin: "Trancada: 1ª pessoa do período a atingir 100h." },
-    { id: "primeiro_150h", exclusivaUnica: true, nome: "Primeiro 150h", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
+    { id: "primeiro_150h", raridadeFixa: "unica", exclusivaUnica: true, nome: "Primeiro 150h", icone: "★", tipo: "periodo", tipoRotulo: "1º · Período",
       tooltip: "Alcançou o topo antes de todos.",
-      regraAdmin: "Trancada: 1ª pessoa do período a atingir 150h." }
+      regraAdmin: "Trancada: 1ª pessoa do período a atingir 150h." },
+
+    // 6. ETERNAS / VITALÍCIAS (2 — somam toda a história, nunca zeram)
+    { id: "veterano_holoc", raridadeFixa: "eterna", fixaEterna: true, nome: "Veterano do HOLOC", icone: "🛡", tipo: "evento", tipoRotulo: "Eterna · Vitalícia",
+      tooltip: "500 horas entre estas paredes.",
+      regraAdmin: "Vitalícia: ≥ 500h acumuladas somando todos os períodos (nunca zera)." },
+    { id: "lenda_holoc", raridadeFixa: "eterna", fixaEterna: true, nome: "Lenda do HOLOC", icone: "👑", tipo: "evento", tipoRotulo: "Eterna · Vitalícia",
+      tooltip: "Se o laboratório fechar, ainda fica a sua marca.",
+      regraAdmin: "Vitalícia: ≥ 1.000h acumuladas somando todos os períodos (nunca zera). Exibe a data do 1º ponto." }
 ];
 
 // Helpers de datas/regras
@@ -416,10 +441,7 @@ function montarSemanasDoMes(mesIso) {
     return semanas;
 }
 
-function avaliarSemanasMes(func, regsMes, mesIso, hojeIso) {
-    const isBolsista = (func?.vinculo || func?.tipo || "").toLowerCase() === "bolsista";
-    const metaMins = isBolsista ? META_BOLSISTA_SEMANA : META_VOLUNTARIO_SEMANA;
-    const metaDias = isBolsista ? DIAS_BOLSISTA_SEMANA : DIAS_VOLUNTARIO_SEMANA;
+function avaliarSemanasMes(func, regsMes, mesIso, hojeIso, metasCfg = null) {
     const { minutosPorDia } = calcularMinutosSemSobreposicao(regsMes);
     const semanas = montarSemanasDoMes(mesIso);
 
@@ -435,6 +457,11 @@ function avaliarSemanasMes(func, regsMes, mesIso, hojeIso) {
             minsSem += m;
             if (m >= MINUTOS_DIA_VALIDO) validosSem++;
         });
+        const dataRefSem = dias[dias.length - 1] || `${mesIso}-01`;
+        const vincSem = obterVinculoPorData(func, dataRefSem);
+        const cfgSem = (metasCfg && metasCfg[vincSem]) || { horasSemana: vincSem === "bolsista" ? 12 : vincSem === "estagio" ? 20 : 6, diasSemana: vincSem === "bolsista" ? 4 : vincSem === "estagio" ? 5 : 2 };
+        const metaMins = Math.round(cfgSem.horasSemana * 60);
+        const metaDias = cfgSem.diasSemana;
         const metaOk = minsSem >= metaMins && validosSem >= metaDias;
         if (metaOk) {
             seq++;
@@ -580,7 +607,8 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
             icone: String(c.icone || "★").trim() || "★",
             tipo: c.inalcancavel ? "evento" : "periodo",
             tipoRotulo: c.inalcancavel ? "Manual · Permanente" : "Manual · Período",
-            fixaInalcancavel: Boolean(c.inalcancavel),
+            fixaInalcancavel: Boolean(c.inalcancavel) || c.raridadeFixa === "inalcancavel",
+            raridadeFixa: c.raridadeFixa || (c.inalcancavel ? "inalcancavel" : ""),
             tooltip: String(c.tooltip || "Conquista especial do HOLOC.").trim(),
             regraAdmin: String(c.regraAdmin || "Atribuída manualmente pela coordenação.").trim(),
             periodoId: c.periodoId || "",
@@ -591,7 +619,7 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
         }));
 
     const personalizadasVisiveis = personalizadasRaw.filter((c) => {
-        if (c.fixaInalcancavel) return true;
+        if (c.fixaInalcancavel || c.raridadeFixa === "eterna") return true;
         if (modoRendimento) {
             if (c.mesIso && c.mesIso === mesIso) return true;
             if (c.periodoId && periodoDoMesId && c.periodoId === periodoDoMesId) return true;
@@ -688,7 +716,7 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
         let diasDobradinhaMes = 0;
         qtdPorDiaMes.forEach((cnt) => { if (cnt >= 2) diasDobradinhaMes++; });
 
-        const semAval = avaliarSemanasMes(func, regsMes, mesIso, hojeIso);
+        const semAval = avaliarSemanasMes(func, regsMes, mesIso, hojeIso, obterMetasConfig(estado));
         if (semAval.primeiraSemanaMetaCumprida && semAval.dataFechouPrimeiraMeta) {
             if (!dataPrimeiraMetaVencedor || semAval.dataFechouPrimeiraMeta < dataPrimeiraMetaVencedor.ts) {
                 dataPrimeiraMetaVencedor = { id: func.id, ts: semAval.dataFechouPrimeiraMeta };
@@ -696,7 +724,7 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
         }
 
         if (mManha >= 180 && mTarde >= 180 && mNoite >= 180) adicionar(func.id, "morador_holoc");
-        if (mNoite >= 180) adicionar(func.id, "corujao");
+        // corujao avaliado no recorte de período (v12)
         if (diasMadrugada.size >= 3) adicionar(func.id, "madrugador");
         if (diasPontuais.size >= 3) adicionar(func.id, "relogio_suico");
         if (temNoSegundo) adicionar(func.id, "no_segundo");
@@ -707,7 +735,7 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
         if (maiorSequenciaDiasUteis(diasValidosMes) >= 4) adicionar(func.id, "embalado");
         if (semAval.fechadasTotal >= 2 && semAval.fechadasComDiaValido === semAval.fechadasTotal) adicionar(func.id, "presenca_firme");
         if (semAval.maiorSeq >= 2) adicionar(func.id, "meta_em_dia");
-        if (semAval.fechadasTotal >= 2 && semAval.fechadasMetaCumprida === semAval.fechadasTotal) adicionar(func.id, "semana_de_ouro");
+        if (semAval.fechadasTotal >= 3 && semAval.fechadasMetaCumprida === semAval.fechadasTotal) adicionar(func.id, "semana_de_ouro");
 
         noiteMesMap.set(func.id, mNoite);
         pontualMesMap.set(func.id, diasPontuais.size);
@@ -772,6 +800,7 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
         if ((primUltPeriodo.ultimos.get(func.id) || 0) >= 3) adicionar(func.id, "apaga_a_luz");
         if (temSemanaCheia) adicionar(func.id, "semana_cheia");
         if (pManha > 0 && pTarde > 0 && pNoite > 0) adicionar(func.id, "os_3_turnos");
+        if (pNoite >= 180) adicionar(func.id, "corujao");
         if (equipesSet.size >= 2) adicionar(func.id, "dupla_jornada");
         if (equipesSet.size >= 3) adicionar(func.id, "tres_em_um");
         if (temFds) adicionar(func.id, "plantao_fds");
@@ -832,8 +861,11 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
     const pFdsMes = regsMesGlobal.find((r) => ehFimDeSemana(r.data));
     if (pFdsMes) adicionar(pFdsMes.funcionarioId, "pioneiro_fds");
 
-    const pValidoPer = regsPeriodoGlobal.find((r) => calcularMinutosRegistro(r) >= MINUTOS_DIA_VALIDO);
-    if (pValidoPer) adicionar(pValidoPer.funcionarioId, "estreou_periodo");
+    const pEstreouDia1 = periodoObj?.dataInicio
+        ? regsPeriodoGlobal.find((r) => r.data === periodoObj.dataInicio && r.horaEntrada)
+        : null;
+    const pEstreou = pEstreouDia1 || regsPeriodoGlobal.find((r) => r.horaEntrada);
+    if (pEstreou) adicionar(pEstreou.funcionarioId, "estreou_periodo");
 
     const p25 = acharPrimeiroAMarcaHoras(regsPeriodoGlobal, ativosIdsSet, 25 * 60);
     if (p25) adicionar(p25, "primeiro_25h");
@@ -846,6 +878,37 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
 
     const p150 = acharPrimeiroAMarcaHoras(regsPeriodoGlobal, ativosIdsSet, 150 * 60);
     if (p150) adicionar(p150, "primeiro_150h");
+
+    // 6. ETERNAS / VITALÍCIAS (somam TODOS os períodos da história, sem nunca zerar)
+    ativos.forEach((f) => {
+        const porDia = new Map();
+        let primeiraData = "";
+        todosRegistros.forEach((r) => {
+            if (!r || r.funcionarioId !== f.id || !r.data || !r.horaEntrada) return;
+            if (!primeiraData || r.data < primeiraData) primeiraData = r.data;
+            if (!r.horaSaida) return;
+            if (!porDia.has(r.data)) porDia.set(r.data, []);
+            porDia.get(r.data).push(r);
+        });
+        let totalVidaMin = 0;
+        porDia.forEach((arrDia) => {
+            totalVidaMin += calcularMinutosSemSobreposicao(arrDia);
+        });
+        if (totalVidaMin >= 500 * 60) {
+            adicionar(f.id, "veterano_holoc");
+            if (!detalheExtraMap.has("veterano_holoc")) {
+                detalheExtraMap.set("veterano_holoc", `Total: ${formatarMinutosEmHoras(totalVidaMin)}`);
+            }
+        }
+        if (totalVidaMin >= 1000 * 60) {
+            adicionar(f.id, "lenda_holoc");
+            const dataFmt = primeiraData ? primeiraData.split("-").reverse().join("/") : "";
+            const txt = dataFmt
+                ? `1º ponto: ${dataFmt} · ${formatarMinutosEmHoras(totalVidaMin)}`
+                : `Total: ${formatarMinutosEmHoras(totalVidaMin)}`;
+            detalheExtraMap.set("lenda_holoc", txt);
+        }
+    });
 
     // Coroa Colecionador (calculada após todas as outras, excluindo Precursores e ela mesma)
     const qtdConqMap = new Map();
@@ -864,7 +927,7 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
         const ganhadores = ganhadoresMap.get(cat.id) || [];
         const qtd = ganhadores.length;
         const percentual = totalAtivos > 0 ? Math.round((qtd / totalAtivos) * 1000) / 10 : 0;
-        const tier = calcularTierRaridade(percentual, cat.fixaInalcancavel, Boolean(cat.exclusivaUnica));
+        const tier = calcularTierRaridade(percentual, cat.fixaInalcancavel, Boolean(cat.exclusivaUnica), cat.raridadeFixa || "");
         return {
             ...cat,
             quantidade: qtd,
@@ -875,8 +938,7 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
             ganhadores
         };
     }).sort((a, b) => {
-        if (a.fixaInalcancavel !== b.fixaInalcancavel) return a.fixaInalcancavel ? -1 : 1;
-        if (Boolean(a.exclusivaUnica) !== Boolean(b.exclusivaUnica)) return a.exclusivaUnica ? -1 : 1;
+        if (a.tier.ordem !== b.tier.ordem) return a.tier.ordem - b.tier.ordem;
         if (a.percentual !== b.percentual) return a.percentual - b.percentual;
         return a.nome.localeCompare(b.nome, "pt-BR");
     });
@@ -890,9 +952,9 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
             .map((id) => mapaPorId.get(id))
             .filter(Boolean)
             .sort((a, b) => {
-                if (a.fixaInalcancavel !== b.fixaInalcancavel) return a.fixaInalcancavel ? -1 : 1;
-                if (Boolean(a.exclusivaUnica) !== Boolean(b.exclusivaUnica)) return a.exclusivaUnica ? -1 : 1;
-                return a.percentual - b.percentual;
+                if (a.tier.ordem !== b.tier.ordem) return a.tier.ordem - b.tier.ordem;
+                if (a.percentual !== b.percentual) return a.percentual - b.percentual;
+                return a.nome.localeCompare(b.nome, "pt-BR");
             });
         conquistasDetalhadasPorFunc.set(funcId, items);
     });

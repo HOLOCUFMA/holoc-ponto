@@ -729,8 +729,21 @@ function verificarSaidasAutomaticas20h(registros) {
             abrirModalTodas(payload);
         } catch (_) {}
     });
+    const modalHist = document.getElementById("modalHistoricoFrequencia");
+    const abrirHist = () => {
+        if (modalHist) modalHist.classList.add("aberto");
+    };
+    const fecharHist = () => {
+        if (modalHist) modalHist.classList.remove("aberto");
+    };
+    document.getElementById("btnAbrirModalHistorico")?.addEventListener("click", abrirHist);
+    document.getElementById("btnFecharModalHistorico")?.addEventListener("click", fecharHist);
+    modalHist?.addEventListener("click", (ev) => {
+        if (ev.target === modalHist) fecharHist();
+    });
+
     document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") fecharModal();
+        if (e.key === "Escape") { fecharModal(); fecharHist(); }
     });
     window.addEventListener("scroll", esconderTooltip, true);
 })();

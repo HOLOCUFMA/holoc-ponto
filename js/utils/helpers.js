@@ -246,3 +246,72 @@ export function obterPeriodoPorData(periodosMap, dataIso, periodoAtivoFallback =
     candidatos.sort((a, b) => (b[1].dataInicio || "").localeCompare(a[1].dataInicio || ""));
     return candidatos[0][0];
 }
+
+/**
+ * Retorna o vínculo vigente ("bolsista" ou "voluntario") de um integrante em uma data específica,
+ * respeitando o historicoVinculo ordenado por dataInicio (sem alterar semanas passadas).
+ */
+const VINCULOS_VALIDOS = new Set(["bolsista", "voluntario", "estagio"]);
+
+export function normalizarVinculo(v) {
+    const raw = normalizarTexto(String(v || "voluntario"));
+    if (raw === "bolsista") return "bolsista";
+    if (raw === "estagio") return "estagio";
+    return "voluntario";
+}
+
+export function obterVinculoPorData(func, dataIso = "") {
+    const baseVinc = normalizarVinculo(func?.vinculo || func?.tipo || "voluntario");
+    const hist = Array.isArray(func?.historicoVinculo) ? func.historicoVinculo : [];
+    if (!dataIso || hist.length === 0) return baseVinc;
+
+    const ordenado = hist
+        .filter((h) => h && h.dataInicio && VINCULOS_VALIDOS.has(normalizarVinculo(h.vinculo)))
+        .map((h) => ({ ...h, vinculo: normalizarVinculo(h.vinculo), vinculoAnterior: h.vinculoAnterior ? normalizarVinculo(h.vinculoAnterior) : "" }))
+        .sort((a, b) => a.dataInicio.localeCompare(b.dataInicio));
+
+    if (ordenado.length === 0) return baseVinc;
+
+    let vigente = null;
+    for (const h of ordenado) {
+        if (h.dataInicio <= dataIso) vigente = h.vinculo;
+    }
+    if (vigente) return vigente;
+    const primeiro = ordenado[0];
+    if (primeiro.vinculoAnterior && VINCULOS_VALIDOS.has(primeiro.vinculoAnterior)) {
+        return primeiro.vinculoAnterior;
+    }
+    return baseVinc;
+}
+
+/**
+ * Retorna as metas de carga horária configuradas em configuracoes/metas,
+ * com padrões seguros para Bolsista (12h/4d/3h), Voluntário (6h/2d/3h) e Estágio (20h/5d/4h).
+ */
+export function obterMetasConfig(estado) {
+    const cfg = estado?.configuracoes?.metas || {};
+    const numPos = (v, fb) => {
+        const n = Number(v);
+        return Number.isFinite(n) && n >= 0 ? n : fb;
+    };
+    return {
+        bolsista: {
+            rotulo: "Bolsista",
+            horasSemana: numPos(cfg.bolsista?.horasSemana, 12),
+            diasSemana: numPos(cfg.bolsista?.diasSemana, 4),
+            horasDiaMin: numPos(cfg.bolsista?.horasDiaMin, 3)
+        },
+        voluntario: {
+            rotulo: "Voluntário",
+            horasSemana: numPos(cfg.voluntario?.horasSemana, 6),
+            diasSemana: numPos(cfg.voluntario?.diasSemana, 2),
+            horasDiaMin: numPos(cfg.voluntario?.horasDiaMin, 3)
+        },
+        estagio: {
+            rotulo: "Estágio",
+            horasSemana: numPos(cfg.estagio?.horasSemana, 20),
+            diasSemana: numPos(cfg.estagio?.diasSemana, 5),
+            horasDiaMin: numPos(cfg.estagio?.horasDiaMin, 4)
+        }
+    };
+}

@@ -7,7 +7,9 @@ import {
     obterDataLocalIso,
     formatarMinutosEmHoras,
     calcularMinutosRegistro,
-    normalizarTexto
+    normalizarTexto,
+    obterVinculoPorData,
+    obterMetasConfig
 } from "../utils/helpers.js";
 import { classificarTurnoComTooltip, calcularSeloTurnoSemanaPassada, calcularEstatisticasConquistas } from "./conquistas.js";
 import { obterIconeSvgConquista } from "./icones_conquistas.js";
@@ -24,14 +26,20 @@ let focoIntegranteAdminId = "";
 let mesRendimentoPublico = obterDataLocalIso().slice(0, 7);
 let funcionarioPublicoAtualId = "";
 
-export function obterMetasVinculo(func) {
-    const isBolsista = (func?.vinculo || func?.tipo || "").toLowerCase() === "bolsista";
+export function obterMetasVinculo(func, dataRefIso = "", estado = null) {
+    const vinc = obterVinculoPorData(func, dataRefIso);
+    const metasCfg = obterMetasConfig(estado);
+    const cfg = metasCfg[vinc] || metasCfg.voluntario;
+    const isBolsista = vinc === "bolsista";
+    const fmtH = (v) => String(v).replace(".0", "");
     return {
+        vinculo: vinc,
         isBolsista,
-        rotuloVinculo: isBolsista ? "Bolsista" : "Voluntário",
-        minutosSemanaMeta: isBolsista ? META_BOLSISTA_SEMANA : META_VOLUNTARIO_SEMANA,
-        diasSemanaMeta: isBolsista ? DIAS_BOLSISTA_SEMANA : DIAS_VOLUNTARIO_SEMANA,
-        horasSemanaTexto: isBolsista ? "12h/sem" : "6h/sem"
+        rotuloVinculo: cfg.rotulo,
+        minutosSemanaMeta: Math.round(cfg.horasSemana * 60),
+        minutosDiaValido: Math.round(cfg.horasDiaMin * 60),
+        diasSemanaMeta: cfg.diasSemana,
+        horasSemanaTexto: `${fmtH(cfg.horasSemana)}h/sem`
     };
 }
 
@@ -40,7 +48,7 @@ function classificarTurnoPredominante(minutosManha, minutosTarde, minutosNoite =
 }
 export function calcularMetricasMensaisIntegrante(funcId, mesIso, estado) {
     const func = estado.funcionarios?.[funcId];
-    const metas = obterMetasVinculo(func);
+    const metas = obterMetasVinculo(func, `${mesIso || obterDataLocalIso().slice(0, 7)}-28`, estado);
     const [anoStr, mesStr] = (mesIso || obterDataLocalIso().slice(0, 7)).split("-");
     const ano = parseInt(anoStr, 10);
     const mes = parseInt(mesStr, 10);

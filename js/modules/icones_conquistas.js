@@ -60,7 +60,10 @@ const ICONES_MAP = {
     "Primeiro 25h": [C(10, 14, 8.2), "M10 14V6a8 8 0 0 1 8 8z", STAR, "bl"],
     "Primeiro 50h": [C(10, 14, 8.2), "M10 14V6a8 8 0 0 1 0 16z", STAR, "bl"],
     "Primeiro 100h": [C(10, 14, 8.2), "M10 14V6a8 8 0 1 1-8 8z", STAR, "bl"],
-    "Primeiro 150h": [C(10, 14, 8.7), C(10, 14, 5), STAR, "bl"]
+    "Primeiro 150h": [C(10, 14, 8.7), C(10, 14, 5), STAR, "bl"],
+    "Veterano do HOLOC": ["", "M12 2.5l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-6l8-3zm0 4.5l1.3 2.8 3 .4-2.2 2.1.5 3L12 13.8l-2.6 1.5.5-3-2.2-2.1 3-.4L12 7z", "", "pu"],
+    "Lenda do HOLOC": ["M5 19h14M6 16l-2-8 5 4 3-6 3 6 5-4-2 8z", "", "f:M12 2.2l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z", "bl"],
+    "Rato de Laboratório": ["M18.5 14c2 0 3 .8 3 2.2 0 1.4-1.2 2.3-2.8 2.3", "M7.5 8.5a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2zm7.2 0a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2zM5 13c0-3 3.2-5 7-5 3.6 0 6.8 2 6.8 5s-2.4 5-6.8 5C7.6 18 5 16 5 13zm3.6-1a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm-2.1 3.4l-2 .6m2-1.4l-2.2-.3", "", "sw"]
 };
 
 const st = (d) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;

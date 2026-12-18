@@ -30,6 +30,8 @@ import {
     verificarLocalizacaoOuTerminal,
     isTerminalAtualAutorizado
 } from "../services/seguranca.js";
+import { calcularEstatisticasConquistas } from "./conquistas.js";
+import { exibirToastConquistasDesbloqueadas } from "./notificacoes_conquistas.js";
 
 let funcionarioSelecionadoId = "";
 let equipeFiltroDropdown = "TODAS";
@@ -471,7 +473,7 @@ export async function registrarEntrada(estado) {
             : eqsFunc[0];
 
         const novoRef = push(ref(db, DB_PATHS.registros));
-        await set(novoRef, {
+        const dadosEntrada = {
             funcionarioId: funcionarioSelecionadoId,
             nome: func.nome || "",
             categoria: equipeParaGravar,
@@ -482,7 +484,9 @@ export async function registrarEntrada(estado) {
             metodoLocalizacao: localCheck.metodo,
             terminalId: localCheck.terminalId || "",
             criadoEmServidor: serverTimestamp()
-        });
+        };
+        await set(novoRef, dadosEntrada);
+        checarNovasConquistasPosBatida(estado, novoRef.key, { ...dadosEntrada, criadoEmServidor: Date.now() }, funcionarioSelecionadoId, func.nome || "");
 
         if (abertoAnterior) {
             exibirFeedbackPonto(
@@ -577,6 +581,7 @@ export async function registrarSaida(estado) {
             metodoSaida: localCheck.metodo,
             saidaEmServidor: serverTimestamp()
         });
+        checarNovasConquistasPosBatida(estado, regId, { ...regAberto, horaSaida: horaAtual, metodoSaida: localCheck.metodo }, funcionarioSelecionadoId, func.nome || "");
 
         const minutosTurno = calcularMinutosRegistro({
             horaEntrada: regAberto.horaEntrada,
@@ -598,4 +603,26 @@ export async function registrarSaida(estado) {
 
 export function isJanelaSenhaAtiva() {
     return isSessaoSenhaLiberada();
+}
+
+function checarNovasConquistasPosBatida(estadoAntes, registroId, registroNovo, funcId, nomeFunc) {
+    try {
+        const antesIds = new Set(
+            (calcularEstatisticasConquistas(estadoAntes).conquistasDetalhadasPorFunc.get(funcId) || []).map((c) => c.id)
+        );
+        const estadoDepois = {
+            ...estadoAntes,
+            registros: {
+                ...(estadoAntes.registros || {}),
+                [registroId]: registroNovo
+            }
+        };
+        const depoisLista = calcularEstatisticasConquistas(estadoDepois).conquistasDetalhadasPorFunc.get(funcId) || [];
+        const novas = depoisLista.filter((c) => !antesIds.has(c.id));
+        if (novas.length > 0) {
+            setTimeout(() => exibirToastConquistasDesbloqueadas(novas, nomeFunc), 650);
+        }
+    } catch (e) {
+        console.warn("Aviso ao checar novas conquistas:", e);
+    }
 }

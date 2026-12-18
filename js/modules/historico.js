@@ -55,63 +55,87 @@ export function renderizarQuadrosLaterais(estado, periodoSelecionadoId) {
         }
     });
 
-    const ativos = funcionarios.filter((f) => f.ativo !== false);
-    const listaExtensao = [];
-    const listaPesquisa = [];
+    // Resumo rápido de hoje no card abaixo dos botões de ponto
+    const resumoHojeEl = document.getElementById("resumoHistHoje");
+    if (resumoHojeEl) {
+        const qtdHoje = registros.filter((r) => r && r.data === hojeIso).length;
+        resumoHojeEl.textContent = qtdHoje === 0
+            ? "Hoje · nenhum registro ainda"
+            : `Hoje · ${qtdHoje} registro${qtdHoje > 1 ? "s" : ""}`;
+    }
 
-    ativos.forEach((f) => {
-        const eqsNorm = obterEquipesIntegrante(f).map((e) => normalizarTexto(e));
-        const online = presentesAgoraSet.has(f.id);
-
-        if (eqsNorm.includes("extensao")) {
-            listaExtensao.push({
-                ...f,
-                minutos: minutosPorFuncEquipe[`${f.id}__extensao`] || 0,
-                online
-            });
-        }
-        if (eqsNorm.includes("pesquisa")) {
-            listaPesquisa.push({
-                ...f,
-                minutos: minutosPorFuncEquipe[`${f.id}__pesquisa`] || 0,
-                online
-            });
-        }
+    // Coleta todas as equipes cadastradas (Extensão, Pesquisa, extras como Estágio) respeitando quadros ocultos
+    const nomesEquipes = new Map();
+    ["Extensão", "Pesquisa"].forEach((n) => nomesEquipes.set(normalizarTexto(n), n));
+    Object.values(estado.categorias || {}).forEach((val) => {
+        const n = typeof val === "string" ? val.trim() : String(val?.nome || "").trim();
+        if (n) nomesEquipes.set(normalizarTexto(n), n);
     });
+    const ocultosMap = estado.configuracoes?.quadrosOcultos || {};
+    const equipesVisiveis = Array.from(nomesEquipes.entries())
+        .filter(([norm]) => !ocultosMap[norm])
+        .map(([norm, nome]) => ({ norm, nome }));
 
+    const ativos = funcionarios.filter((f) => f.ativo !== false);
     const ordenarMembros = (a, b) => {
         if (a.online !== b.online) return a.online ? -1 : 1;
         if (b.minutos !== a.minutos) return b.minutos - a.minutos;
         return (a.nome || "").localeCompare(b.nome || "", "pt-BR");
     };
 
-    listaExtensao.sort(ordenarMembros);
-    listaPesquisa.sort(ordenarMembros);
-
     const statsConq = calcularEstatisticasConquistas(estado);
+    const gridContainer = document.getElementById("gridQuadrosEquipes");
+    if (!gridContainer) return;
 
-    preencherQuadroEquipe("listaQuadroExtensao", "contadorQuadroExtensao", listaExtensao, "cor-extensao", statsConq.conquistasDetalhadasPorFunc);
-    preencherQuadroEquipe("listaQuadroPesquisa", "contadorQuadroPesquisa", listaPesquisa, "cor-pesquisa", statsConq.conquistasDetalhadasPorFunc);
+    const totalVis = equipesVisiveis.length;
+    if (totalVis === 0) {
+        gridContainer.innerHTML = `<div class="card-painel" style="padding:18px; text-align:center; color:var(--texto-suave);">Nenhum quadro visível. Reative em Administração → Períodos e Equipes.</div>`;
+        return;
+    }
+
+    gridContainer.innerHTML = equipesVisiveis.map(({ norm, nome }, idx) => {
+        const membros = ativos
+            .filter((f) => obterEquipesIntegrante(f).map((e) => normalizarTexto(e)).includes(norm))
+            .map((f) => ({
+                ...f,
+                minutos: minutosPorFuncEquipe[`${f.id}__${norm}`] || 0,
+                online: presentesAgoraSet.has(f.id)
+            }))
+            .sort(ordenarMembros);
+
+        const isExt = norm === "extensao";
+        const isPesq = norm === "pesquisa";
+        const isEstagio = norm === "estagio";
+        const classeQuadro = isExt ? "quadro-extensao" : isPesq ? "quadro-pesquisa" : isEstagio ? "quadro-estagio" : "quadro-extra";
+        const classeTag = isExt ? "extensao" : isPesq ? "pesquisa" : isEstagio ? "estagio" : "extra";
+        const classeCorNome = isExt ? "cor-extensao" : isPesq ? "cor-pesquisa" : isEstagio ? "cor-estagio" : "cor-outros";
+        const spanTotal = (totalVis >= 3 && totalVis % 2 === 1 && idx === totalVis - 1) ? " quadro-largura-total" : "";
+        const listaHtml = gerarHtmlListaQuadro(membros, classeCorNome, statsConq.conquistasDetalhadasPorFunc);
+
+        return `
+            <article class="card-painel quadro-equipe ${classeQuadro}${spanTotal}">
+                <div class="quadro-cabecalho">
+                    <div>
+                        <span class="etiqueta-equipe ${classeTag}">${escaparHtml(nome)}</span>
+                        <h2>Quadro de Horas · ${escaparHtml(nome)}</h2>
+                    </div>
+                    <span class="contador-membros-quadro">${membros.length}</span>
+                </div>
+                <div class="lista-quadro-scroll">${listaHtml}</div>
+            </article>
+        `;
+    }).join("");
 }
 
-function preencherQuadroEquipe(containerId, contadorId, membros, classeCorNome, conquistasPorFuncMap) {
-    const container = document.getElementById(containerId);
-    const contadorEl = document.getElementById(contadorId);
-
-    if (contadorEl) {
-        contadorEl.textContent = String(membros.length);
-    }
-    if (!container) return;
-
+function gerarHtmlListaQuadro(membros, classeCorNome, conquistasPorFuncMap) {
     if (membros.length === 0) {
-        container.innerHTML = `
+        return `
             <ul>
                 <li class="item-quadro-membro" style="justify-content:center; color:var(--texto-suave); font-style:italic;">
                     Nenhum integrante nesta equipe
                 </li>
             </ul>
         `;
-        return;
     }
 
     const itensHtml = membros.map((m) => {
@@ -161,7 +185,7 @@ function preencherQuadroEquipe(containerId, contadorId, membros, classeCorNome, 
         `;
     }).join("");
 
-    container.innerHTML = `<ul>${itensHtml}</ul>`;
+    return `<ul>${itensHtml}</ul>`;
 }
 
 // ==========================================
