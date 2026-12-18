@@ -110,7 +110,7 @@ export function renderizarQuadrosLaterais(estado, periodoSelecionadoId) {
         const classeTag = isExt ? "extensao" : isPesq ? "pesquisa" : isEstagio ? "estagio" : "extra";
         const classeCorNome = isExt ? "cor-extensao" : isPesq ? "cor-pesquisa" : isEstagio ? "cor-estagio" : "cor-outros";
         const spanTotal = (totalVis >= 3 && totalVis % 2 === 1 && idx === totalVis - 1) ? " quadro-largura-total" : "";
-        const listaHtml = gerarHtmlListaQuadro(membros, classeCorNome, statsConq.conquistasDetalhadasPorFunc);
+        const listaHtml = gerarHtmlListaQuadro(membros, classeCorNome, statsConq);
 
         return `
             <article class="card-painel quadro-equipe ${classeQuadro}${spanTotal}">
@@ -127,7 +127,7 @@ export function renderizarQuadrosLaterais(estado, periodoSelecionadoId) {
     }).join("");
 }
 
-function gerarHtmlListaQuadro(membros, classeCorNome, conquistasPorFuncMap) {
+function gerarHtmlListaQuadro(membros, classeCorNome, statsConq) {
     if (membros.length === 0) {
         return `
             <ul>
@@ -140,33 +140,54 @@ function gerarHtmlListaQuadro(membros, classeCorNome, conquistasPorFuncMap) {
 
     const itensHtml = membros.map((m) => {
         const isBolsista = (m.vinculo || m.tipo || "").toLowerCase() === "bolsista";
-        const todasConqs = conquistasPorFuncMap?.get(m.id) || [];
+        const todasConqs = statsConq?.conquistasDetalhadasPorFunc?.get(m.id) || [];
+        const coroasPerdidas = statsConq?.coroasPerdidasPorFunc?.get(m.id) || [];
+        const progresso = statsConq?.progressoPorFunc?.get(m.id) || { comBarra: [], coroasEmDisputa: [], secretasQtd: 0 };
         const conqsVis = todasConqs.slice(0, 4);
         const conqsExtras = todasConqs.slice(4);
         const fmtPct = (v) => String(v.toFixed(1)).replace(".0", "");
         const selosBadges = conqsVis.map((c, idx) => {
             const qtdTxt = `${c.quantidade} ${c.quantidade === 1 ? "pessoa" : "pessoas"} (${fmtPct(c.percentual)}%)`;
             const classeDestaque = idx === 0 ? " selo-icone-destaque" : "";
-            return `<span class="selo selo-icone-only${classeDestaque} selo-tier-${c.tier.id}" tabindex="0" aria-label="${escaparHtml(c.nome)}" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}" data-selo-qtd="${escaparHtml(qtdTxt)}" data-selo-extra="${escaparHtml(c.detalheExtra || "")}"><i>${obterIconeSvgConquista(c)}</i></span>`;
+            const dispAttr = c.disputavel ? ` data-selo-disp="1"` : "";
+            const tomadaTxt = (c.disputavel && c.coroaInfo?.donoAnteriorNome)
+                ? `Tomada de ${c.coroaInfo.donoAnteriorNome.split(" ")[0]}${c.coroaInfo.dataTrocaBr ? ` em ${c.coroaInfo.dataTrocaBr}` : ""}`
+                : "";
+            const tomadaAttr = tomadaTxt ? ` data-selo-tomada="${escaparHtml(tomadaTxt)}"` : "";
+            return `<span class="selo selo-icone-only${classeDestaque} selo-tier-${c.tier.id}" tabindex="0" aria-label="${escaparHtml(c.nome)}" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}" data-selo-qtd="${escaparHtml(qtdTxt)}" data-selo-extra="${escaparHtml(c.detalheExtra || "")}"${dispAttr}${tomadaAttr}><i>${obterIconeSvgConquista(c)}</i></span>`;
         }).join("");
+
+        const payload = JSON.stringify({
+            membro: m.nome,
+            periodoNome: statsConq?.periodoAtivoNome || "Ciclo atual",
+            total: todasConqs.length,
+            itens: todasConqs.map((c) => ({
+                id: c.id,
+                nome: c.nome,
+                icone: c.icone,
+                rar: c.tier.nome,
+                rarId: c.tier.id,
+                rarOrd: c.tier.ordem,
+                tipo: c.disputavel ? "coroa" : (c.isCustom ? "manual" : (c.tier.id === "eterna" ? "eterna" : (c.tipo || "periodo"))),
+                tipoRotulo: c.tipoRotulo || "",
+                disp: Boolean(c.disputavel),
+                desc: c.tooltip,
+                qtd: `${c.quantidade} ${c.quantidade === 1 ? "pessoa" : "pessoas"} (${fmtPct(c.percentual)}%)`,
+                extra: c.detalheExtra || "",
+                tomadaDe: (c.disputavel && c.coroaInfo?.donoAnteriorNome) ? c.coroaInfo.donoAnteriorNome : "",
+                dataTrocaBr: (c.disputavel && c.coroaInfo?.dataTrocaBr) ? c.coroaInfo.dataTrocaBr : ""
+            })),
+            coroasPerdidas,
+            progresso
+        });
+
         let maisHtml = "";
         if (conqsExtras.length > 0) {
-            const payload = JSON.stringify({
-                membro: m.nome,
-                total: todasConqs.length,
-                itens: todasConqs.map((c) => ({
-                    nome: c.nome,
-                    icone: c.icone,
-                    rar: c.tier.nome,
-                    rarId: c.tier.id,
-                    desc: c.tooltip,
-                    qtd: `${c.quantidade} ${c.quantidade === 1 ? "pessoa" : "pessoas"} (${fmtPct(c.percentual)}%)`,
-                    extra: c.detalheExtra || ""
-                }))
-            });
-            maisHtml = `<button type="button" class="selo-mais-pill" data-selo-modal="${escaparHtml(payload)}">+${conqsExtras.length}</button>`;
+            maisHtml = `<button type="button" class="selo-mais-pill" title="Ver todas as conquistas" data-selo-modal="${escaparHtml(payload)}">+${conqsExtras.length}</button>`;
+        } else if (todasConqs.length > 0 || coroasPerdidas.length > 0 || (progresso.comBarra?.length > 0)) {
+            maisHtml = `<button type="button" class="selo-mais-pill selo-mais-ver" title="Ver conquistas e progresso" data-selo-modal="${escaparHtml(payload)}">▾</button>`;
         }
-        const selosHtml = todasConqs.length > 0
+        const selosHtml = (todasConqs.length > 0 || coroasPerdidas.length > 0)
             ? `<div class="quadro-selos-linha">${selosBadges}${maisHtml}</div>`
             : "";
         return `

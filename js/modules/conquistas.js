@@ -193,6 +193,103 @@ export function calcularTierRaridade(percentual, fixaInalcancavel = false, exclu
 // 1 Permanente + 22 Mensais (13 abertas + 5 coroas + 4 trancadas)
 //              + 27 Período (17 abertas + 5 coroas + 5 trancadas)
 // ==========================================
+export const IDS_COROAS_DISPUTAVEIS = new Set([
+    "dono_da_noite", "abertura_de_ouro", "guardiao_chave", "mais_pontual", "dono_dobradinha",
+    "no_topo", "recorde_dias", "maior_sequencia", "maior_turno", "colecionador"
+]);
+
+export const IDS_COROAS_FIM_DE_DIA = new Set([
+    "abertura_de_ouro", "guardiao_chave", "dono_dobradinha"
+]);
+
+const METAS_BARRA_PROGRESSO = [
+    { id: "marco_25h", escopo: "periodo", alvo: 25 * 60, unidade: "h" },
+    { id: "marco_50h", escopo: "periodo", alvo: 50 * 60, unidade: "h" },
+    { id: "marco_100h", escopo: "periodo", alvo: 100 * 60, unidade: "h" },
+    { id: "marco_150h", escopo: "periodo", alvo: 150 * 60, unidade: "h" },
+    { id: "dias_10", escopo: "periodo", alvo: 10, unidade: "d" },
+    { id: "dias_25", escopo: "periodo", alvo: 25, unidade: "d" },
+    { id: "veterano_holoc", escopo: "vida", alvo: 500 * 60, unidade: "h" },
+    { id: "lenda_holoc", escopo: "vida", alvo: 1000 * 60, unidade: "h" }
+];
+
+const IDS_BARRA_SET = new Set(METAS_BARRA_PROGRESSO.map((m) => m.id));
+
+function formatarDataCurtaDiaMes(dataIso) {
+    if (!dataIso || dataIso.length < 10) return "";
+    const [, m, d] = dataIso.slice(0, 10).split("-");
+    return `${d}/${m}`;
+}
+
+function calcularSnapshotLideresCoroas(regsMes, regsPeriodo, ativosIdsSet) {
+    const noiteMes = new Map();
+    const pontualMes = new Map();
+    const dobradinhaMes = new Map();
+    const qtdDiaMes = new Map();
+    const horasPer = new Map();
+    const regsPorFuncPer = new Map();
+    const maiorTurnoPer = new Map();
+
+    regsMes.forEach((r) => {
+        if (!ativosIdsSet.has(r.funcionarioId)) return;
+        const dist = distribuirMinutosPorTurno(r.horaEntrada, r.horaSaida);
+        noiteMes.set(r.funcionarioId, (noiteMes.get(r.funcionarioId) || 0) + dist.noite);
+        const entMin = parseMinutos(r.horaEntrada);
+        if (entMin !== null && ((entMin >= 8 * 60 + 58 && entMin <= 9 * 60) || (entMin >= 12 * 60 + 58 && entMin <= 13 * 60))) {
+            const k = r.funcionarioId;
+            if (!pontualMes.has(k)) pontualMes.set(k, new Set());
+            pontualMes.get(k).add(r.data);
+        }
+        const kd = `${r.funcionarioId}__${r.data}`;
+        qtdDiaMes.set(kd, (qtdDiaMes.get(kd) || 0) + 1);
+    });
+    const pontualCntMes = new Map();
+    pontualMes.forEach((set, fid) => pontualCntMes.set(fid, set.size));
+    qtdDiaMes.forEach((cnt, kd) => {
+        if (cnt >= 2) {
+            const fid = kd.split("__")[0];
+            dobradinhaMes.set(fid, (dobradinhaMes.get(fid) || 0) + 1);
+        }
+    });
+
+    const primUltMes = contarPrimeiroEUltimoDoDia(regsMes, ativosIdsSet);
+
+    regsPeriodo.forEach((r) => {
+        if (!ativosIdsSet.has(r.funcionarioId)) return;
+        if (!regsPorFuncPer.has(r.funcionarioId)) regsPorFuncPer.set(r.funcionarioId, []);
+        regsPorFuncPer.get(r.funcionarioId).push(r);
+        const dur = calcularMinutosRegistro(r);
+        if (dur > (maiorTurnoPer.get(r.funcionarioId) || 0)) {
+            maiorTurnoPer.set(r.funcionarioId, dur);
+        }
+    });
+
+    const diasValidosPer = new Map();
+    const seqUteisPer = new Map();
+    regsPorFuncPer.forEach((arr, fid) => {
+        const { totalMinutos, minutosPorDia } = calcularMinutosSemSobreposicao(arr);
+        horasPer.set(fid, totalMinutos);
+        const validos = new Set();
+        minutosPorDia.forEach((m, dIso) => {
+            if (m >= MINUTOS_DIA_VALIDO) validos.add(dIso);
+        });
+        diasValidosPer.set(fid, validos.size);
+        seqUteisPer.set(fid, maiorSequenciaDiasUteis(validos));
+    });
+
+    return {
+        dono_da_noite: liderUnico(noiteMes, 180)?.id || "",
+        abertura_de_ouro: liderUnico(primUltMes.primeiros, 3)?.id || "",
+        guardiao_chave: liderUnico(primUltMes.ultimos, 3)?.id || "",
+        mais_pontual: liderUnico(pontualCntMes, 3)?.id || "",
+        dono_dobradinha: liderUnico(dobradinhaMes, 3)?.id || "",
+        no_topo: liderUnico(horasPer, 10 * 60)?.id || "",
+        recorde_dias: liderUnico(diasValidosPer, 5)?.id || "",
+        maior_sequencia: liderUnico(seqUteisPer, 4)?.id || "",
+        maior_turno: liderUnico(maiorTurnoPer, 5 * 60)?.id || ""
+    };
+}
+
 export const CATALOGO_CONQUISTAS = [
     // 1. PERMANENTE / INALCANÇÁVEL (1)
     { id: "precursores", raridadeFixa: "inalcancavel", nome: "Precursores", icone: "◆", tipo: "evento", tipoRotulo: "Evento único", fixaInalcancavel: true,
@@ -880,6 +977,7 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
     if (p150) adicionar(p150, "primeiro_150h");
 
     // 6. ETERNAS / VITALÍCIAS (somam TODOS os períodos da história, sem nunca zerar)
+    const totalVidaMinMap = new Map();
     ativos.forEach((f) => {
         const porDia = new Map();
         let primeiraData = "";
@@ -892,8 +990,10 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
         });
         let totalVidaMin = 0;
         porDia.forEach((arrDia) => {
-            totalVidaMin += calcularMinutosSemSobreposicao(arrDia);
+            const resDia = calcularMinutosSemSobreposicao(arrDia);
+            totalVidaMin += (resDia?.totalMinutos || 0);
         });
+        totalVidaMinMap.set(f.id, totalVidaMin);
         if (totalVidaMin >= 500 * 60) {
             adicionar(f.id, "veterano_holoc");
             if (!detalheExtraMap.has("veterano_holoc")) {
@@ -922,14 +1022,109 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
         detalheExtraMap.set("colecionador", `${cCol.valor} conquistas`);
     }
 
+    // === SIMULAÇÃO CRONOLÓGICA DE FIM DE DIA PARA AS COROAS DISPUTÁVEIS ===
+    // Fecha o cálculo sempre no fim de cada dia (r.data <= dIso) para evitar "roubo" falso no meio do turno aberto.
+    const coroasInfoPorId = new Map();
+    const coroasPerdidasPorFunc = new Map();
+    ativos.forEach((f) => coroasPerdidasPorFunc.set(f.id, []));
+
+    const nomesPorId = new Map(ativos.map((f) => [f.id, f.nome || "Integrante"]));
+    const catById = new Map(catalogoCompleto.map((c) => [c.id, c]));
+
+    const datasSimSet = new Set();
+    regsPeriodoGlobal.forEach((r) => { if (r.data) datasSimSet.add(r.data); });
+    regsMesGlobal.forEach((r) => { if (r.data) datasSimSet.add(r.data); });
+    const datasSim = [...datasSimSet].sort();
+
+    const histPorCoroa = new Map();
+    const donoSimAnterior = new Map();
+    const perdeuParaMap = new Map(); // `${conqId}__${funcId}` -> { tomadaPorId, tomadaPorNome, dataTroca }
+
+    IDS_COROAS_DISPUTAVEIS.forEach((cid) => {
+        histPorCoroa.set(cid, []);
+        donoSimAnterior.set(cid, "");
+    });
+
+    datasSim.forEach((dIso) => {
+        const rMesAte = regsMesGlobal.filter((r) => r.data <= dIso);
+        const rPerAte = regsPeriodoGlobal.filter((r) => r.data <= dIso);
+        const snap = calcularSnapshotLideresCoroas(rMesAte, rPerAte, ativosIdsSet);
+        Object.entries(snap).forEach(([cid, novoDonoId]) => {
+            const antId = donoSimAnterior.get(cid) || "";
+            if (novoDonoId && novoDonoId !== antId) {
+                if (antId) {
+                    const entry = {
+                        deId: antId,
+                        deNome: nomesPorId.get(antId) || "Integrante",
+                        paraId: novoDonoId,
+                        paraNome: nomesPorId.get(novoDonoId) || "Integrante",
+                        data: dIso
+                    };
+                    histPorCoroa.get(cid).push(entry);
+                    perdeuParaMap.set(`${cid}__${antId}`, {
+                        tomadaPorId: novoDonoId,
+                        tomadaPorNome: entry.paraNome,
+                        dataTroca: dIso
+                    });
+                }
+                donoSimAnterior.set(cid, novoDonoId);
+            }
+        });
+    });
+
+    IDS_COROAS_DISPUTAVEIS.forEach((cid) => {
+        const ganhadores = ganhadoresMap.get(cid) || [];
+        const donoAtual = ganhadores[0] || null;
+        const donoAtualId = donoAtual?.id || "";
+        const donoAtualNome = donoAtual?.nome || "";
+        const hist = histPorCoroa.get(cid) || [];
+        // Última troca envolvendo o dono atual
+        const ultimaTroca = [...hist].reverse().find((h) => h.paraId === donoAtualId) || null;
+        coroasInfoPorId.set(cid, {
+            donoAtualId,
+            donoAtualNome,
+            donoAnteriorId: ultimaTroca?.deId || "",
+            donoAnteriorNome: ultimaTroca?.deNome || "",
+            dataTroca: ultimaTroca?.data || "",
+            dataTrocaBr: ultimaTroca ? formatarDataCurtaDiaMes(ultimaTroca.data) : "",
+            historico: hist
+        });
+
+        // Registra coroas perdidas para qualquer ex-dono que não a detém hoje
+        const exDonosIds = new Set(hist.map((h) => h.deId));
+        exDonosIds.forEach((exId) => {
+            if (exId === donoAtualId || !coroasPerdidasPorFunc.has(exId)) return;
+            const infoPerda = perdeuParaMap.get(`${cid}__${exId}`);
+            const cat = catById.get(cid);
+            if (!cat) return;
+            coroasPerdidasPorFunc.get(exId).push({
+                id: cid,
+                nome: cat.nome,
+                icone: cat.icone,
+                rarId: cat.raridadeFixa || "mitica",
+                rar: (TIERS_FIXOS[cat.raridadeFixa] || TIERS_FIXOS.mitica).nome,
+                tomadaPorId: infoPerda?.tomadaPorId || donoAtualId,
+                tomadaPorNome: infoPerda?.tomadaPorNome || donoAtualNome,
+                donoAtualId,
+                donoAtualNome,
+                dataTroca: infoPerda?.dataTroca || "",
+                dataTrocaBr: infoPerda?.dataTroca ? formatarDataCurtaDiaMes(infoPerda.dataTroca) : ""
+            });
+        });
+    });
+
     // Monta ranking ordenado da mais rara (Inalcançável fixa no topo) para a mais comum
     const lista = catalogoCompleto.map((cat) => {
         const ganhadores = ganhadoresMap.get(cat.id) || [];
         const qtd = ganhadores.length;
         const percentual = totalAtivos > 0 ? Math.round((qtd / totalAtivos) * 1000) / 10 : 0;
         const tier = calcularTierRaridade(percentual, cat.fixaInalcancavel, Boolean(cat.exclusivaUnica), cat.raridadeFixa || "");
+        const disputavel = IDS_COROAS_DISPUTAVEIS.has(cat.id);
+        const coroaInfo = disputavel ? (coroasInfoPorId.get(cat.id) || null) : null;
         return {
             ...cat,
+            disputavel,
+            coroaInfo,
             quantidade: qtd,
             totalAtivos,
             percentual,
@@ -959,6 +1154,80 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
         conquistasDetalhadasPorFunc.set(funcId, items);
     });
 
+    // === PROGRESSO "AINDA POR CONQUISTAR" (REGRAS ANTI-SPOILER) ===
+    // 1) Barra numérica APENAS em marcos óbvios (25/50/100/150h, 10/25 dias, 500/1000h vitalícias).
+    // 2) Coroas disputáveis não conquistadas mostram nome + dono atual (sem spoiler de regra/piso).
+    // 3) Demais conquistas secretas aparecem como "???" sem barra nem dica de regra.
+    // 4) Inalcançáveis e Únicas já tomadas no ciclo ficam fora.
+    const progressoPorFunc = new Map();
+    ativos.forEach((f) => {
+        const conquistadasSet = new Set(conquistasPorFunc.get(f.id) || []);
+        const minsPer = horasPeriodoMap.get(f.id) || 0;
+        const diasPer = diasValidosPeriodoMap.get(f.id) || 0;
+        const minsVida = totalVidaMinMap.get(f.id) || 0;
+
+        const comBarra = [];
+        METAS_BARRA_PROGRESSO.forEach((meta) => {
+            if (conquistadasSet.has(meta.id)) return;
+            const cat = mapaPorId.get(meta.id);
+            if (!cat) return;
+            const atual = meta.escopo === "vida" ? minsVida : (meta.unidade === "d" ? diasPer : minsPer);
+            const pct = Math.max(0, Math.min(99, Math.round((atual / meta.alvo) * 100)));
+            let txt = "";
+            if (meta.unidade === "h") {
+                const falta = Math.max(0, meta.alvo - atual);
+                txt = `${formatarMinutosEmHoras(atual)} de ${Math.round(meta.alvo / 60)}h · faltam ${formatarMinutosEmHoras(falta)}`;
+            } else {
+                const falta = Math.max(0, meta.alvo - atual);
+                txt = `${atual} de ${meta.alvo} dias · ${falta === 1 ? "falta 1 dia" : `faltam ${falta} dias`}`;
+            }
+            comBarra.push({
+                id: cat.id,
+                nome: cat.nome,
+                icone: cat.icone,
+                rarId: cat.tier.id,
+                rar: cat.tier.nome,
+                escopo: meta.escopo === "vida" ? "Eterna" : "Período",
+                pct,
+                txt
+            });
+        });
+
+        const perdidasIds = new Set((coroasPerdidasPorFunc.get(f.id) || []).map((c) => c.id));
+        const coroasEmDisputa = [];
+        IDS_COROAS_DISPUTAVEIS.forEach((cid) => {
+            if (conquistadasSet.has(cid) || perdidasIds.has(cid)) return;
+            const cat = mapaPorId.get(cid);
+            if (!cat) return;
+            const info = coroasInfoPorId.get(cid);
+            coroasEmDisputa.push({
+                id: cat.id,
+                nome: cat.nome,
+                icone: cat.icone,
+                rarId: cat.tier.id,
+                rar: cat.tier.nome,
+                donoAtualNome: info?.donoAtualNome || ""
+            });
+        });
+
+        let secretasQtd = 0;
+        lista.forEach((cat) => {
+            if (conquistadasSet.has(cat.id)) return;
+            if (cat.fixaInalcancavel || cat.tier.id === "inalcancavel") return;
+            if (cat.exclusivaUnica && cat.quantidade > 0) return;
+            if (cat.isCustom) return;
+            if (IDS_BARRA_SET.has(cat.id)) return;
+            if (IDS_COROAS_DISPUTAVEIS.has(cat.id)) return;
+            secretasQtd++;
+        });
+
+        progressoPorFunc.set(f.id, {
+            comBarra,
+            coroasEmDisputa,
+            secretasQtd
+        });
+    });
+
     const qtdNinguem = lista.filter((c) => !c.fixaInalcancavel && c.quantidade === 0).length;
 
     return {
@@ -970,6 +1239,9 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
         qtdNinguem,
         lista,
         mapaPorId,
-        conquistasDetalhadasPorFunc
+        conquistasDetalhadasPorFunc,
+        coroasInfoPorId,
+        coroasPerdidasPorFunc,
+        progressoPorFunc
     };
 }

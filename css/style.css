@@ -2236,3 +2236,350 @@ body {
 .selo.selo-icone-only.selo-icone-destaque {
     line-height: 1;
 }
+
+/* ==========================================
+   MODAL DE CONQUISTAS v17 — DISPUTÁVEIS, COROAS PERDIDAS & PROGRESSO
+   ========================================== */
+.selo-mais-ver {
+    padding: 0 7px !important;
+    min-width: 24px !important;
+    font-size: 0.7rem !important;
+    opacity: 0.85;
+}
+.holoc-tip-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+.tip-disp-pill,
+.cm-disp-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #fde68a;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    white-space: nowrap;
+}
+.modal-conq-caixa-pro {
+    max-width: 600px !important;
+    max-height: 86vh !important;
+}
+.cm-filtros {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    background: rgba(11, 15, 25, 0.55);
+    flex-wrap: wrap;
+}
+.cm-chips {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    flex: 1 1 280px;
+}
+.cm-chip {
+    --tip-cor: #94a3b8;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(20, 26, 41, 0.85);
+    color: #cbd5e1;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.cm-chip:hover {
+    border-color: color-mix(in srgb, var(--tip-cor) 70%, transparent);
+    color: #f8fafc;
+}
+.cm-chip.ativo {
+    border-color: color-mix(in srgb, var(--tip-cor) 85%, transparent);
+    background: color-mix(in srgb, var(--tip-cor) 20%, #0f172a);
+    color: #f8fafc;
+    box-shadow: 0 0 8px color-mix(in srgb, var(--tip-cor) 25%, transparent);
+}
+.cm-chip.tip-rar-inalcancavel { --tip-cor: #fb7185; }
+.cm-chip.tip-rar-unica { --tip-cor: #22d3ee; }
+.cm-chip.tip-rar-eterna { --tip-cor: #818cf8; }
+.cm-chip.tip-rar-mitica { --tip-cor: #ec4899; }
+.cm-chip.tip-rar-lendaria { --tip-cor: #f59e0b; }
+.cm-chip.tip-rar-epica { --tip-cor: #a855f7; }
+.cm-chip.tip-rar-ultra_rara { --tip-cor: #14b8a6; }
+.cm-chip.tip-rar-rara { --tip-cor: #38bdf8; }
+.cm-chip.tip-rar-incomum { --tip-cor: #22c55e; }
+.cm-chip.tip-rar-comum { --tip-cor: #94a3b8; }
+
+.cm-tipo-select {
+    background: #0e1420;
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    cursor: pointer;
+}
+.cm-grupo {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 10px;
+    --tip-cor: #94a3b8;
+}
+.cm-grupo.tip-rar-inalcancavel { --tip-cor: #fb7185; }
+.cm-grupo.tip-rar-unica { --tip-cor: #22d3ee; }
+.cm-grupo.tip-rar-eterna { --tip-cor: #818cf8; }
+.cm-grupo.tip-rar-mitica { --tip-cor: #ec4899; }
+.cm-grupo.tip-rar-lendaria { --tip-cor: #f59e0b; }
+.cm-grupo.tip-rar-epica { --tip-cor: #a855f7; }
+.cm-grupo.tip-rar-ultra_rara { --tip-cor: #14b8a6; }
+.cm-grupo.tip-rar-rara { --tip-cor: #38bdf8; }
+.cm-grupo.tip-rar-incomum { --tip-cor: #22c55e; }
+.cm-grupo.tip-rar-comum { --tip-cor: #94a3b8; }
+
+.cm-grupo-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid color-mix(in srgb, var(--tip-cor) 32%, transparent);
+    background: color-mix(in srgb, var(--tip-cor) 10%, #101624);
+    backdrop-filter: blur(6px);
+    color: #f1f5f9;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    text-align: left;
+}
+.cm-grupo-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--tip-cor);
+    box-shadow: 0 0 8px var(--tip-cor);
+    flex-shrink: 0;
+}
+.cm-dot-perdida {
+    background: #ef4444;
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.7);
+}
+.cm-dot-pend {
+    background: #64748b;
+    box-shadow: none;
+}
+.cm-grupo-titulo { flex: 1; }
+.cm-grupo-qtd {
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    background: rgba(15, 23, 42, 0.7);
+    color: #cbd5e1;
+}
+.cm-grupo-chev { font-size: 0.75rem; color: #94a3b8; }
+.cm-grupo.fechado .cm-grupo-itens { display: none; }
+.cm-grupo-itens {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.cm-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 12px;
+}
+.cm-medalha-wrap {
+    flex: 0 0 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 2px;
+}
+.cm-medalha-grande {
+    width: 42px !important;
+    height: 42px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+.cm-medalha-grande i {
+    width: 38px !important;
+    height: 38px !important;
+}
+.cm-medalha-sm {
+    width: 30px !important;
+    height: 30px !important;
+    padding: 0 !important;
+    flex: 0 0 30px;
+}
+.cm-medalha-sm i {
+    width: 26px !important;
+    height: 26px !important;
+}
+.cm-medalha-perdida {
+    width: 34px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    flex: 0 0 34px;
+    filter: grayscale(1) opacity(0.55);
+}
+.cm-medalha-perdida i {
+    width: 30px !important;
+    height: 30px !important;
+}
+.cm-medalha-apagada {
+    filter: grayscale(0.55) opacity(0.75);
+}
+.cm-card-corpo {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.cm-card-nome {
+    color: #f8fafc;
+    font-size: 0.88rem;
+    line-height: 1.25;
+}
+.cm-troca-linha {
+    margin-top: 5px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #fcd34d;
+}
+
+/* Coroas perdidas */
+.cm-grupo-perdidas { --tip-cor: #ef4444; }
+.cm-perdida-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(30, 18, 22, 0.75);
+    border: 1px dashed rgba(239, 68, 68, 0.45);
+}
+.cm-perdida-pill {
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    color: #fecaca;
+    background: rgba(239, 68, 68, 0.18);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+}
+.cm-perdida-txt {
+    font-size: 0.75rem;
+    color: #fca5a5;
+}
+
+/* Ainda por conquistar (anti-spoiler) */
+.cm-grupo-pendentes { --tip-cor: #64748b; }
+.cm-prog-item {
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+}
+.cm-prog-topo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.cm-prog-info {
+    flex: 1;
+    min-width: 0;
+}
+.cm-prog-linha {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.82rem;
+    color: #e2e8f0;
+    margin-bottom: 5px;
+}
+.cm-prog-escopo {
+    font-size: 0.65rem;
+    padding: 1px 6px;
+    border-radius: 999px;
+    color: #94a3b8;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+}
+.cm-barra-trilha {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.18);
+    overflow: hidden;
+    margin-bottom: 4px;
+}
+.cm-barra-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--tip-cor) 70%, #334155), var(--tip-cor));
+    transition: width 0.35s ease;
+}
+.cm-prog-txt {
+    font-size: 0.72rem;
+    color: #94a3b8;
+}
+.cm-disp-pendente {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(20, 24, 36, 0.75);
+    border: 1px solid rgba(251, 191, 36, 0.22);
+}
+.cm-secreta-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px dashed rgba(148, 163, 184, 0.25);
+    color: #cbd5e1;
+    font-size: 0.8rem;
+}
+.cm-secreta-ico {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(51, 65, 85, 0.65);
+    color: #94a3b8;
+    font-weight: 800;
+    font-size: 0.9rem;
+}
+.cm-vazio {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 0.82rem;
+    padding: 18px 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+    .cm-barra-fill { transition: none !important; }
+}

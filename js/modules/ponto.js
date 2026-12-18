@@ -30,7 +30,7 @@ import {
     verificarLocalizacaoOuTerminal,
     isTerminalAtualAutorizado
 } from "../services/seguranca.js";
-import { calcularEstatisticasConquistas } from "./conquistas.js";
+import { calcularEstatisticasConquistas, IDS_COROAS_FIM_DE_DIA } from "./conquistas.js";
 import { exibirToastConquistasDesbloqueadas } from "./notificacoes_conquistas.js";
 
 let funcionarioSelecionadoId = "";
@@ -607,8 +607,9 @@ export function isJanelaSenhaAtiva() {
 
 function checarNovasConquistasPosBatida(estadoAntes, registroId, registroNovo, funcId, nomeFunc) {
     try {
+        const statsAntes = calcularEstatisticasConquistas(estadoAntes);
         const antesIds = new Set(
-            (calcularEstatisticasConquistas(estadoAntes).conquistasDetalhadasPorFunc.get(funcId) || []).map((c) => c.id)
+            (statsAntes.conquistasDetalhadasPorFunc.get(funcId) || []).map((c) => c.id)
         );
         const estadoDepois = {
             ...estadoAntes,
@@ -617,8 +618,19 @@ function checarNovasConquistasPosBatida(estadoAntes, registroId, registroNovo, f
                 [registroId]: registroNovo
             }
         };
-        const depoisLista = calcularEstatisticasConquistas(estadoDepois).conquistasDetalhadasPorFunc.get(funcId) || [];
-        const novas = depoisLista.filter((c) => !antesIds.has(c.id));
+        const statsDepois = calcularEstatisticasConquistas(estadoDepois);
+        const depoisLista = statsDepois.conquistasDetalhadasPorFunc.get(funcId) || [];
+        const novas = depoisLista
+            .filter((c) => !antesIds.has(c.id))
+            .map((c) => {
+                if (c.disputavel && !IDS_COROAS_FIM_DE_DIA.has(c.id)) {
+                    const infoAntes = statsAntes.coroasInfoPorId?.get(c.id);
+                    if (infoAntes?.donoAtualId && infoAntes.donoAtualId !== funcId) {
+                        return { ...c, roubadaDeNome: infoAntes.donoAtualNome || "" };
+                    }
+                }
+                return c;
+            });
         if (novas.length > 0) {
             setTimeout(() => exibirToastConquistasDesbloqueadas(novas, nomeFunc), 650);
         }

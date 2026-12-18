@@ -630,16 +630,20 @@ function verificarSaidasAutomaticas20h(registros) {
             rarId: alvo.getAttribute("data-selo-rar-id") || "comum",
             desc: alvo.getAttribute("data-selo-desc") || "",
             qtd: alvo.getAttribute("data-selo-qtd") || "",
-            extra: alvo.getAttribute("data-selo-extra") || ""
+            extra: alvo.getAttribute("data-selo-extra") || "",
+            disp: alvo.getAttribute("data-selo-disp") === "1",
+            tomada: alvo.getAttribute("data-selo-tomada") || ""
         };
-        const extraHtml = item.extra ? `<div class="holoc-tip-extra">${esc(item.extra)}</div>` : "";
+        const dispBadge = item.disp ? `<span class="tip-disp-pill">♛ Em disputa</span>` : "";
+        const extraParts = [item.extra, item.tomada, item.disp ? "Pode mudar de dono" : ""].filter(Boolean);
+        const extraHtml = extraParts.length ? `<div class="holoc-tip-extra">${esc(extraParts.join(" · "))}</div>` : "";
         const qtdHtml = item.qtd ? `<div class="holoc-tip-qtd">${esc(item.qtd)}</div>` : "";
         el.className = "holoc-selo-tooltip visivel";
         el.innerHTML = `
             <div class="holoc-tip-card tip-rar-${esc(item.rarId)}">
                 <div class="holoc-tip-topo">
                     <strong class="holoc-tip-nome">${esc(item.nome)}</strong>
-                    <span class="holoc-tip-rar">${esc(item.rar)}</span>
+                    <div class="holoc-tip-badges">${dispBadge}<span class="holoc-tip-rar">${esc(item.rar)}</span></div>
                 </div>
                 <div class="holoc-tip-desc">${esc(item.desc)}</div>
                 ${(extraHtml || qtdHtml) ? `<div class="holoc-tip-rodape">${extraHtml}${qtdHtml}</div>` : ""}
@@ -660,6 +664,19 @@ function verificarSaidasAutomaticas20h(registros) {
         }
     }
 
+    const TIER_ORDEM_MODAL = [
+        { id: "inalcancavel", nome: "Inalcançáveis" },
+        { id: "unica",        nome: "Únicas · 1º a bater" },
+        { id: "eterna",       nome: "Eternas · Vitalícias" },
+        { id: "mitica",       nome: "Míticas" },
+        { id: "lendaria",     nome: "Lendárias" },
+        { id: "epica",        nome: "Épicas" },
+        { id: "ultra_rara",   nome: "Ultra-raras" },
+        { id: "rara",         nome: "Raras" },
+        { id: "incomum",      nome: "Incomuns" },
+        { id: "comum",        nome: "Comuns" }
+    ];
+
     function abrirModalTodas(data) {
         fecharModal();
         esconderTooltip();
@@ -668,36 +685,251 @@ function verificarSaidasAutomaticas20h(registros) {
         modalEl.setAttribute("role", "dialog");
         modalEl.setAttribute("aria-modal", "true");
 
-        const listaHtml = (data.itens || []).map((item) => {
-            const extraHtml = item.extra ? `<div class="holoc-tip-extra">${esc(item.extra)}</div>` : "";
-            const qtdHtml = item.qtd ? `<div class="holoc-tip-qtd">${esc(item.qtd)}</div>` : "";
-            return `
-                <div class="conq-modal-item tip-rar-${esc(item.rarId || "comum")}">
-                    <div class="conq-modal-topo">
-                        <span class="selo selo-sm selo-tier-${esc(item.rarId || "comum")}"><i>${obterIconeSvgConquista(item)}</i><span>${esc(item.nome)}</span></span>
-                        <span class="holoc-tip-rar">${esc(item.rar)}</span>
+        const itens = Array.isArray(data.itens) ? data.itens : [];
+        const coroasPerdidas = Array.isArray(data.coroasPerdidas) ? data.coroasPerdidas : [];
+        const progresso = data.progresso || { comBarra: [], coroasEmDisputa: [], secretasQtd: 0 };
+        const qtdCoroas = itens.filter((i) => i.disp).length;
+
+        const raridadesPresentes = TIER_ORDEM_MODAL.filter((t) => itens.some((i) => (i.rarId || "comum") === t.id));
+        let rarFiltro = "todas";
+        let tipoFiltro = "todos";
+        const gruposFechados = new Set();
+
+        const renderConteudo = () => {
+            const filtrados = itens.filter((i) => {
+                if (rarFiltro !== "todas" && (i.rarId || "comum") !== rarFiltro) return false;
+                if (tipoFiltro === "coroa" && !i.disp) return false;
+                if (tipoFiltro === "mensal" && i.tipo !== "mensal" && !(i.disp && (i.tipoRotulo || "").toLowerCase().includes("mensal"))) return false;
+                if (tipoFiltro === "periodo" && i.tipo !== "periodo" && !(i.disp && (i.tipoRotulo || "").toLowerCase().includes("período"))) return false;
+                if (tipoFiltro === "eterna" && (i.rarId || "") !== "eterna") return false;
+                if (tipoFiltro === "evento" && i.tipo !== "evento") return false;
+                if (tipoFiltro === "manual" && i.tipo !== "manual") return false;
+                return true;
+            });
+
+            const gruposHtml = TIER_ORDEM_MODAL.map((t) => {
+                const arr = filtrados.filter((i) => (i.rarId || "comum") === t.id);
+                if (arr.length === 0) return "";
+                const fechado = gruposFechados.has(t.id);
+                const cardsHtml = arr.map((item) => {
+                    const dispBadge = item.disp ? `<span class="cm-disp-pill">♛ Em disputa</span>` : "";
+                    const trocaTxt = item.disp
+                        ? (item.tomadaDe
+                            ? `Tomada de ${item.tomadaDe.split(" ")[0]}${item.dataTrocaBr ? ` em ${item.dataTrocaBr}` : ""}`
+                            : "Primeiro dono do ciclo")
+                        : "";
+                    const trocaHtml = trocaTxt ? `<div class="cm-troca-linha">♛ ${esc(trocaTxt)} · pode mudar de dono</div>` : "";
+                    const extraHtml = item.extra ? `<div class="holoc-tip-extra">${esc(item.extra)}</div>` : "";
+                    const qtdHtml = item.qtd ? `<div class="holoc-tip-qtd">${esc(item.qtd)}</div>` : "";
+                    return `
+                        <div class="conq-modal-item cm-card tip-rar-${esc(item.rarId || "comum")}">
+                            <div class="cm-medalha-wrap">
+                                <span class="selo selo-icone-only cm-medalha-grande selo-tier-${esc(item.rarId || "comum")}"><i>${obterIconeSvgConquista(item)}</i></span>
+                            </div>
+                            <div class="cm-card-corpo">
+                                <div class="conq-modal-topo">
+                                    <strong class="cm-card-nome">${esc(item.nome)}</strong>
+                                    <div class="holoc-tip-badges">${dispBadge}<span class="holoc-tip-rar">${esc(item.rar)}</span></div>
+                                </div>
+                                <div class="holoc-tip-desc">${esc(item.desc)}</div>
+                                ${trocaHtml}
+                                ${(extraHtml || qtdHtml) ? `<div class="holoc-tip-rodape">${extraHtml}${qtdHtml}</div>` : ""}
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+
+                return `
+                    <section class="cm-grupo tip-rar-${t.id}${fechado ? " fechado" : ""}" data-grupo-rar="${t.id}">
+                        <button type="button" class="cm-grupo-header" data-toggle-grupo="${t.id}">
+                            <span class="cm-grupo-dot"></span>
+                            <span class="cm-grupo-titulo">${esc(t.nome)}</span>
+                            <span class="cm-grupo-qtd">${arr.length}</span>
+                            <span class="cm-grupo-chev">${fechado ? "▸" : "▾"}</span>
+                        </button>
+                        <div class="cm-grupo-itens">${cardsHtml}</div>
+                    </section>
+                `;
+            }).join("");
+
+            const vazioHtml = !gruposHtml
+                ? `<div class="cm-vazio">Nenhuma conquista para este filtro.</div>`
+                : "";
+
+            // Seção: Coroas perdidas
+            let perdidasHtml = "";
+            if (coroasPerdidas.length > 0) {
+                const abertoPerd = !gruposFechados.has("__perdidas");
+                const rowsPerd = coroasPerdidas.map((cp) => {
+                    const primeiroTomador = (cp.tomadaPorNome || cp.donoAtualNome || "outro integrante").split(" ")[0];
+                    const primeiroAtual = (cp.donoAtualNome || "").split(" ")[0];
+                    const mudouDepois = cp.donoAtualId && cp.tomadaPorId && cp.donoAtualId !== cp.tomadaPorId;
+                    const infoPerda = `Tomada por ${primeiroTomador}${cp.dataTrocaBr ? ` em ${cp.dataTrocaBr}` : ""}${mudouDepois ? ` · hoje com ${primeiroAtual}` : ""}`;
+                    return `
+                        <div class="cm-perdida-item">
+                            <span class="selo selo-icone-only cm-medalha-perdida selo-tier-${esc(cp.rarId || "mitica")}"><i>${obterIconeSvgConquista(cp)}</i></span>
+                            <div class="cm-card-corpo">
+                                <div class="conq-modal-topo">
+                                    <strong class="cm-card-nome">${esc(cp.nome)}</strong>
+                                    <span class="cm-perdida-pill">Perdida</span>
+                                </div>
+                                <div class="cm-perdida-txt">${esc(infoPerda)}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+                perdidasHtml = `
+                    <section class="cm-grupo cm-grupo-perdidas${abertoPerd ? "" : " fechado"}">
+                        <button type="button" class="cm-grupo-header" data-toggle-grupo="__perdidas">
+                            <span class="cm-grupo-dot cm-dot-perdida"></span>
+                            <span class="cm-grupo-titulo">Coroas perdidas</span>
+                            <span class="cm-grupo-qtd">${coroasPerdidas.length}</span>
+                            <span class="cm-grupo-chev">${abertoPerd ? "▾" : "▸"}</span>
+                        </button>
+                        <div class="cm-grupo-itens">${rowsPerd}</div>
+                    </section>
+                `;
+            }
+
+            // Seção: Ainda por conquistar (anti-spoiler)
+            const comBarra = Array.isArray(progresso.comBarra) ? progresso.comBarra : [];
+            const coroasEmDisp = Array.isArray(progresso.coroasEmDisputa) ? progresso.coroasEmDisputa : [];
+            const secretasQtd = Number(progresso.secretasQtd || 0);
+            const totalPend = comBarra.length + coroasEmDisp.length + secretasQtd;
+            let pendentesHtml = "";
+            if (totalPend > 0) {
+                const abertoPend = !gruposFechados.has("__pendentes");
+                const barrasRows = comBarra.map((b) => `
+                    <div class="cm-prog-item tip-rar-${esc(b.rarId || "comum")}">
+                        <div class="cm-prog-topo">
+                            <span class="selo selo-icone-only cm-medalha-sm selo-tier-${esc(b.rarId || "comum")}"><i>${obterIconeSvgConquista(b)}</i></span>
+                            <div class="cm-prog-info">
+                                <div class="cm-prog-linha">
+                                    <strong>${esc(b.nome)}</strong>
+                                    <span class="cm-prog-escopo">${esc(b.escopo)}</span>
+                                </div>
+                                <div class="cm-barra-trilha"><div class="cm-barra-fill" style="width:${b.pct}%"></div></div>
+                                <div class="cm-prog-txt">${esc(b.txt)}</div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="holoc-tip-desc">${esc(item.desc)}</div>
-                    ${(extraHtml || qtdHtml) ? `<div class="holoc-tip-rodape">${extraHtml}${qtdHtml}</div>` : ""}
-                </div>
-            `;
-        }).join("");
+                `).join("");
+
+                const coroasDispRows = coroasEmDisp.map((cd) => {
+                    const donoTxt = cd.donoAtualNome ? `Com ${cd.donoAtualNome.split(" ")[0]}` : "Sem dono ainda";
+                    return `
+                        <div class="cm-disp-pendente tip-rar-${esc(cd.rarId || "mitica")}">
+                            <span class="selo selo-icone-only cm-medalha-sm cm-medalha-apagada selo-tier-${esc(cd.rarId || "mitica")}"><i>${obterIconeSvgConquista(cd)}</i></span>
+                            <div class="cm-card-corpo">
+                                <div class="conq-modal-topo">
+                                    <strong class="cm-card-nome">${esc(cd.nome)}</strong>
+                                    <span class="cm-disp-pill">♛ Em disputa</span>
+                                </div>
+                                <div class="cm-prog-txt">${esc(donoTxt)}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+
+                const secretaRow = secretasQtd > 0 ? `
+                    <div class="cm-secreta-box">
+                        <span class="cm-secreta-ico">?</span>
+                        <div>
+                            <strong>+${secretasQtd} conquista(s) secreta(s) (???)</strong>
+                            <div class="cm-prog-txt">Continue registrando no HOLOC para descobrir.</div>
+                        </div>
+                    </div>
+                ` : "";
+
+                pendentesHtml = `
+                    <section class="cm-grupo cm-grupo-pendentes${abertoPend ? "" : " fechado"}">
+                        <button type="button" class="cm-grupo-header" data-toggle-grupo="__pendentes">
+                            <span class="cm-grupo-dot cm-dot-pend"></span>
+                            <span class="cm-grupo-titulo">Ainda por conquistar</span>
+                            <span class="cm-grupo-qtd">${totalPend}</span>
+                            <span class="cm-grupo-chev">${abertoPend ? "▾" : "▸"}</span>
+                        </button>
+                        <div class="cm-grupo-itens">
+                            ${barrasRows}
+                            ${coroasDispRows}
+                            ${secretaRow}
+                        </div>
+                    </section>
+                `;
+            }
+
+            const body = modalEl.querySelector(".modal-conq-lista");
+            if (body) body.innerHTML = gruposHtml + vazioHtml + perdidasHtml + pendentesHtml;
+            modalEl.querySelectorAll("[data-rar-chip]").forEach((ch) => {
+                ch.classList.toggle("ativo", ch.getAttribute("data-rar-chip") === rarFiltro);
+            });
+        };
+
+        const chipsHtml = [
+            `<button type="button" class="cm-chip ativo" data-rar-chip="todas">Todas (${itens.length})</button>`,
+            ...raridadesPresentes.map((t) => {
+                const cnt = itens.filter((i) => (i.rarId || "comum") === t.id).length;
+                return `<button type="button" class="cm-chip tip-rar-${t.id}" data-rar-chip="${t.id}">${esc(t.nome.split(" · ")[0])} (${cnt})</button>`;
+            })
+        ].join("");
+
+        const subPartes = [
+            `${data.total || itens.length} conquista(s)`,
+            qtdCoroas > 0 ? `${qtdCoroas} em disputa` : "",
+            coroasPerdidas.length > 0 ? `${coroasPerdidas.length} perdida(s)` : "",
+            data.periodoNome ? data.periodoNome : ""
+        ].filter(Boolean);
 
         modalEl.innerHTML = `
-            <div class="modal-conq-caixa">
+            <div class="modal-conq-caixa modal-conq-caixa-pro">
                 <div class="modal-conq-header">
                     <div>
                         <h3>${esc(data.membro || "Integrante")}</h3>
-                        <div class="modal-conq-sub">${data.total || 0} conquista(s) no ciclo atual</div>
+                        <div class="modal-conq-sub">${esc(subPartes.join(" · "))}</div>
                     </div>
                     <button type="button" class="modal-conq-fechar" aria-label="Fechar">✕</button>
                 </div>
-                <div class="modal-conq-lista">${listaHtml}</div>
+                <div class="cm-filtros">
+                    <div class="cm-chips">${chipsHtml}</div>
+                    <select class="cm-tipo-select" aria-label="Filtrar por tipo">
+                        <option value="todos">Todos os tipos</option>
+                        <option value="coroa">♛ Coroas (em disputa)</option>
+                        <option value="eterna">Eternas (vitalícias)</option>
+                        <option value="mensal">Mensais</option>
+                        <option value="periodo">Período</option>
+                        <option value="evento">Evento único</option>
+                        <option value="manual">Manual</option>
+                    </select>
+                </div>
+                <div class="modal-conq-lista"></div>
             </div>
         `;
+
         modalEl.addEventListener("click", (ev) => {
-            if (ev.target === modalEl || ev.target.closest(".modal-conq-fechar")) fecharModal();
+            if (ev.target === modalEl || ev.target.closest(".modal-conq-fechar")) {
+                fecharModal();
+                return;
+            }
+            const chip = ev.target.closest("[data-rar-chip]");
+            if (chip) {
+                rarFiltro = chip.getAttribute("data-rar-chip") || "todas";
+                renderConteudo();
+                return;
+            }
+            const toggle = ev.target.closest("[data-toggle-grupo]");
+            if (toggle) {
+                const gid = toggle.getAttribute("data-toggle-grupo");
+                if (gruposFechados.has(gid)) gruposFechados.delete(gid);
+                else gruposFechados.add(gid);
+                renderConteudo();
+            }
         });
+        modalEl.querySelector(".cm-tipo-select")?.addEventListener("change", (ev) => {
+            tipoFiltro = ev.target.value || "todos";
+            renderConteudo();
+        });
+
+        renderConteudo();
         document.body.appendChild(modalEl);
     }
 

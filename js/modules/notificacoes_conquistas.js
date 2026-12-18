@@ -201,9 +201,9 @@ export function exibirToastConquistasDesbloqueadas(conquistasNovas, nomePessoa) 
                     ${fx ? `<div class="hc-fx">${fx}</div>` : ""}
                 </div>
                 <div class="hc-tx">
-                    <small class="hc-k">Conquista desbloqueada</small>
+                    <small class="hc-k">${c.roubadaDeNome ? "♛ Coroa tomada!" : "Conquista desbloqueada"}</small>
                     <strong class="hc-titulo">${escaparHtml(c.nome)}</strong>
-                    <span class="hc-rar-txt">${escaparHtml(c.tier?.nome || "")}</span>
+                    <span class="hc-rar-txt">${escaparHtml(c.tier?.nome || "")}${c.roubadaDeNome ? ` · tomada de ${escaparHtml(c.roubadaDeNome.split(" ")[0])}` : ""}</span>
                     <span class="hc-who">${escaparHtml(nomePessoa || "")}</span>
                 </div>
                 <i class="hc-pb"></i>
@@ -218,7 +218,7 @@ export function exibirToastConquistasDesbloqueadas(conquistasNovas, nomePessoa) 
                     <div class="hc-mw hc-mw-sm"><div class="hc-md">${obterIconeSvgConquista(c)}</div></div>
                     <div class="hc-tx">
                         <strong class="hc-lr-nome">${escaparHtml(c.nome)}</strong>
-                        <span class="hc-rar-txt">${escaparHtml(c.tier?.nome || "")}</span>
+                        <span class="hc-rar-txt">${escaparHtml(c.tier?.nome || "")}${c.roubadaDeNome ? ` · ♛ de ${escaparHtml(c.roubadaDeNome.split(" ")[0])}` : ""}</span>
                     </div>
                 </div>
             `;
