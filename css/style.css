@@ -2122,3 +2122,72 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
+/* === MEDALHAS SÓ ÍCONE NOS QUADROS LATERAIS + DESTAQUE DA MAIS RARA (v15) === */
+.quadro-membro-topo {
+    gap: 8px;
+}
+.quadro-membro-nome {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.badge-horas-lateral {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+.quadro-selos-linha {
+    gap: 6px !important;
+    padding: 2px 0;
+    overflow: visible;
+}
+.selo.selo-icone-only {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    border-radius: 0;
+    display: inline-grid;
+    place-items: center;
+    overflow: visible;
+    flex: 0 0 auto;
+    transition: transform 0.16s ease, filter 0.16s ease;
+    cursor: pointer;
+}
+.selo.selo-icone-only::after {
+    display: none;
+}
+.selo.selo-icone-only i {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    clip-path: var(--forma);
+    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--c) 55%, transparent));
+}
+.selo.selo-icone-only i .selo-svg {
+    width: 68%;
+    height: 68%;
+}
+.selo.selo-icone-only.selo-icone-destaque {
+    width: 30px;
+    height: 30px;
+}
+.selo.selo-icone-only.selo-icone-destaque i {
+    width: 30px;
+    height: 30px;
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 80%, transparent));
+}
+.selo.selo-icone-only:hover,
+.selo.selo-icone-only:focus-visible {
+    transform: translateY(-1px) scale(1.12);
+    outline: none;
+}
+.quadro-selos-linha .selo-mais-pill {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 0.7rem;
+    font-weight: 700;
+}

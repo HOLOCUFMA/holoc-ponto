@@ -141,12 +141,13 @@ function gerarHtmlListaQuadro(membros, classeCorNome, conquistasPorFuncMap) {
     const itensHtml = membros.map((m) => {
         const isBolsista = (m.vinculo || m.tipo || "").toLowerCase() === "bolsista";
         const todasConqs = conquistasPorFuncMap?.get(m.id) || [];
-        const conqsVis = todasConqs.slice(0, 3);
-        const conqsExtras = todasConqs.slice(3);
+        const conqsVis = todasConqs.slice(0, 4);
+        const conqsExtras = todasConqs.slice(4);
         const fmtPct = (v) => String(v.toFixed(1)).replace(".0", "");
-        const selosBadges = conqsVis.map((c) => {
+        const selosBadges = conqsVis.map((c, idx) => {
             const qtdTxt = `${c.quantidade} ${c.quantidade === 1 ? "pessoa" : "pessoas"} (${fmtPct(c.percentual)}%)`;
-            return `<span class="selo selo-sm selo-tier-${c.tier.id}" tabindex="0" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}" data-selo-qtd="${escaparHtml(qtdTxt)}" data-selo-extra="${escaparHtml(c.detalheExtra || "")}"><i>${obterIconeSvgConquista(c)}</i><span>${escaparHtml(c.nome)}</span></span>`;
+            const classeDestaque = idx === 0 ? " selo-icone-destaque" : "";
+            return `<span class="selo selo-icone-only${classeDestaque} selo-tier-${c.tier.id}" tabindex="0" aria-label="${escaparHtml(c.nome)}" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}" data-selo-qtd="${escaparHtml(qtdTxt)}" data-selo-extra="${escaparHtml(c.detalheExtra || "")}"><i>${obterIconeSvgConquista(c)}</i></span>`;
         }).join("");
         let maisHtml = "";
         if (conqsExtras.length > 0) {
