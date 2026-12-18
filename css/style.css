@@ -2191,3 +2191,48 @@ body {
     font-size: 0.7rem;
     font-weight: 700;
 }
+
+/* === CORREÇÃO ALTURA DOS CARDS E FOLGA DAS MEDALHAS (v16) === */
+.lista-quadro-scroll {
+    padding-right: 6px;
+}
+.lista-quadro-scroll li,
+.item-quadro-membro,
+.item-quadro-com-selos {
+    flex-shrink: 0 !important;
+    height: auto !important;
+    min-height: 78px;
+    padding: 8px 12px 11px;
+    gap: 6px;
+    overflow: visible !important;
+    box-sizing: border-box;
+}
+.quadro-membro-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+.quadro-membro-ident {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+}
+.quadro-selos-linha {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px !important;
+    padding: 0 0 2px;
+    margin-top: -1px;
+    min-height: 32px;
+    overflow: visible;
+}
+.selo.selo-icone-only,
+.selo.selo-icone-only.selo-icone-destaque {
+    line-height: 1;
+}
