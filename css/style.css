@@ -1829,7 +1829,7 @@ body {
 }
 .hc-mw-sm .hc-md { font-size: 13px; }
 .hc-rar-eterna .hc-md { background: linear-gradient(135deg, #fde68a, #818cf8 55%, #4f46e5); }
-.hc-rar-unica .hc-md { background: linear-gradient(135deg, #f8fafc, #22d3ee 65%); }
+.hc-rar-unica .hc-md { background: transparent; }
 .hc-rar-inalcancavel .hc-md { background: linear-gradient(135deg, #f1f5f9, #e11d48 62%); }
 .hc-md svg { width: 70%; height: 70%; display: block; }
 .hc-tx { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
@@ -2311,7 +2311,7 @@ body {
     box-shadow: 0 0 8px color-mix(in srgb, var(--tip-cor) 25%, transparent);
 }
 .cm-chip.tip-rar-inalcancavel { --tip-cor: #fb7185; }
-.cm-chip.tip-rar-unica { --tip-cor: #22d3ee; }
+.cm-chip.tip-rar-unica { --tip-cor: #a3e635; }
 .cm-chip.tip-rar-eterna { --tip-cor: #818cf8; }
 .cm-chip.tip-rar-mitica { --tip-cor: #ec4899; }
 .cm-chip.tip-rar-lendaria { --tip-cor: #f59e0b; }
@@ -2338,7 +2338,7 @@ body {
     --tip-cor: #94a3b8;
 }
 .cm-grupo.tip-rar-inalcancavel { --tip-cor: #fb7185; }
-.cm-grupo.tip-rar-unica { --tip-cor: #22d3ee; }
+.cm-grupo.tip-rar-unica { --tip-cor: #a3e635; }
 .cm-grupo.tip-rar-eterna { --tip-cor: #818cf8; }
 .cm-grupo.tip-rar-mitica { --tip-cor: #ec4899; }
 .cm-grupo.tip-rar-lendaria { --tip-cor: #f59e0b; }
@@ -2849,31 +2849,26 @@ body {
     filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c, #94a3b8) 65%, transparent));
 }
 
-/* 2. Nova cor Branco-pérola / Platina + champagne para as conquistas ÚNICAS (bem diferente de Rara azul!) */
-:root { --rar-unica: #f8fafc; }
+/* 2. Token Lima Elétrico (#a3e635) unificado para as conquistas ÚNICAS */
+:root { --rar-unica: #a3e635; }
 .raridade-unica {
-    border-color: #f8fafc !important;
-    background: linear-gradient(135deg, rgba(248, 250, 252, 0.22), rgba(254, 243, 199, 0.16)) !important;
-    box-shadow: 0 0 12px rgba(248, 250, 252, 0.35), inset 0 0 0 1px rgba(254, 243, 199, 0.42);
-    color: #fffbeb !important;
+    border-color: rgba(163, 230, 53, 0.55) !important;
+    background: rgba(163, 230, 53, 0.13) !important;
+    box-shadow: 0 0 16px -6px rgba(190, 242, 100, 0.5);
+    color: #a3e635 !important;
 }
 .selo-tier-unica {
-    --c: #f8fafc;
-}
-.selo-tier-unica i {
-    background: linear-gradient(145deg, #ffffff 12%, #e2e8f0 52%, #fde68a 92%) !important;
-    color: #0f172a !important;
-    filter: drop-shadow(0 0 7px rgba(248, 250, 252, 0.72));
+    --c: #a3e635;
 }
 .tip-rar-unica,
 .holoc-tip-card.tip-rar-unica,
 .conq-modal-item.tip-rar-unica,
 .cm-chip.tip-rar-unica,
 .cm-grupo.tip-rar-unica {
-    --tip-cor: #f8fafc !important;
+    --tip-cor: #a3e635 !important;
 }
 .hc-rar-unica {
-    --hc-c: #f8fafc !important;
+    --hc-c: #a3e635 !important;
 }
 
 /* 3. Paleta rotativa de cores para novos quadros extras */
