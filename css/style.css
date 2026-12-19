@@ -2832,3 +2832,91 @@ body {
     border-color: rgba(248, 113, 113, 0.7);
     color: #fecaca;
 }
+
+/* ==========================================
+   AJUSTES v22: ÍCONES FLUTUANTES, ÚNICA PLATINA, PALETA QUADROS & CALENDÁRIO
+   ========================================== */
+/* 1. Remover fundo/borda quadrada atrás das medalhas — só o símbolo flutuando! */
+.selo-icone-only,
+.selo-icone-only::after,
+.selo-icone-only::before {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    content: none !important;
+}
+.selo-icone-only i {
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c, #94a3b8) 65%, transparent));
+}
+
+/* 2. Nova cor Branco-pérola / Platina + champagne para as conquistas ÚNICAS (bem diferente de Rara azul!) */
+:root { --rar-unica: #f8fafc; }
+.raridade-unica {
+    border-color: #f8fafc !important;
+    background: linear-gradient(135deg, rgba(248, 250, 252, 0.22), rgba(254, 243, 199, 0.16)) !important;
+    box-shadow: 0 0 12px rgba(248, 250, 252, 0.35), inset 0 0 0 1px rgba(254, 243, 199, 0.42);
+    color: #fffbeb !important;
+}
+.selo-tier-unica {
+    --c: #f8fafc;
+}
+.selo-tier-unica i {
+    background: linear-gradient(145deg, #ffffff 12%, #e2e8f0 52%, #fde68a 92%) !important;
+    color: #0f172a !important;
+    filter: drop-shadow(0 0 7px rgba(248, 250, 252, 0.72));
+}
+.tip-rar-unica,
+.holoc-tip-card.tip-rar-unica,
+.conq-modal-item.tip-rar-unica,
+.cm-chip.tip-rar-unica,
+.cm-grupo.tip-rar-unica {
+    --tip-cor: #f8fafc !important;
+}
+.hc-rar-unica {
+    --hc-c: #f8fafc !important;
+}
+
+/* 3. Paleta rotativa de cores para novos quadros extras */
+.quadro-extra-paleta {
+    border-top: 3px solid var(--extra-cor, #a855f7) !important;
+}
+.etiqueta-equipe.extra-paleta {
+    color: var(--extra-clara, #d8b4fe) !important;
+    background: var(--extra-bg, rgba(168, 85, 247, 0.14)) !important;
+    border-color: var(--extra-bd, rgba(192, 132, 252, 0.45)) !important;
+}
+.cor-extra-paleta {
+    color: var(--extra-clara, #d8b4fe) !important;
+}
+
+/* 4. Sem expediente (vermelho transparente) e pontinhos discretos de turno no Mapa Mensal */
+.celula-dia-cal {
+    flex-direction: column;
+    gap: 2px;
+}
+.celula-dia-cal.sem-expediente {
+    background: rgba(239, 68, 68, 0.11) !important;
+    border: 1px solid rgba(248, 113, 113, 0.34) !important;
+    color: #fca5a5 !important;
+}
+.cal-turnos-dots {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    line-height: 1;
+}
+.cal-tdot {
+    display: inline-block;
+    width: 4.5px;
+    height: 4.5px;
+    border-radius: 999px;
+}
+.cal-tdot.manha { background: #38bdf8; }
+.cal-tdot.tarde { background: #f59e0b; }
+.cal-tdot.noite { background: #818cf8; }
+.leg-turnos-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}

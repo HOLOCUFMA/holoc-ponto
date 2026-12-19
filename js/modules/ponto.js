@@ -369,6 +369,11 @@ export function abrirDropdownNomes() {
 
     const buscaInput = document.getElementById("buscaDropdownNome");
     if (buscaInput) {
+        buscaInput.removeAttribute("readonly");
+        if (buscaInput.value && buscaInput.value.includes("@")) {
+            buscaInput.value = "";
+            buscaInput.dispatchEvent(new Event("input", { bubbles: true }));
+        }
         setTimeout(() => buscaInput.focus(), 40);
     }
 }
@@ -382,6 +387,8 @@ export function fecharDropdownNomes() {
     painel.classList.remove("aberto");
     trigger.classList.remove("aberto");
     trigger.setAttribute("aria-expanded", "false");
+    const buscaInput = document.getElementById("buscaDropdownNome");
+    if (buscaInput) buscaInput.setAttribute("readonly", "readonly");
 }
 
 // ==========================================

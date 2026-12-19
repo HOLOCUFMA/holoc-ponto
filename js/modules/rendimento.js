@@ -61,6 +61,7 @@ export function calcularMetricasMensaisIntegrante(funcId, mesIso, estado) {
     });
 
     const minutosPorDia = {};
+    const turnosPorDia = {};
     let minutosTotais = 0;
     let minutosManha = 0;
     let minutosTarde = 0;
@@ -87,10 +88,16 @@ export function calcularMetricasMensaisIntegrante(funcId, mesIso, estado) {
         const FIM_MANHA = 12 * 60 + 30;     // 12:30
         const INICIO_NOITE = 19 * 60;       // 19:00
 
-        minutosNoite += sobreposicao(entTotal, saiTotal, 0, INICIO_MANHA);
-        minutosManha += sobreposicao(entTotal, saiTotal, INICIO_MANHA, FIM_MANHA);
-        minutosTarde += sobreposicao(entTotal, saiTotal, FIM_MANHA, INICIO_NOITE);
-        minutosNoite += sobreposicao(entTotal, saiTotal, INICIO_NOITE, 24 * 60);
+        const dNoite = sobreposicao(entTotal, saiTotal, 0, INICIO_MANHA) + sobreposicao(entTotal, saiTotal, INICIO_NOITE, 24 * 60);
+        const dManha = sobreposicao(entTotal, saiTotal, INICIO_MANHA, FIM_MANHA);
+        const dTarde = sobreposicao(entTotal, saiTotal, FIM_MANHA, INICIO_NOITE);
+        minutosNoite += dNoite;
+        minutosManha += dManha;
+        minutosTarde += dTarde;
+        if (!turnosPorDia[r.data]) turnosPorDia[r.data] = { manha: 0, tarde: 0, noite: 0 };
+        turnosPorDia[r.data].manha += dManha;
+        turnosPorDia[r.data].tarde += dTarde;
+        turnosPorDia[r.data].noite += dNoite;
     });
     // Agrupa os dias do mês em semanas de calendário (com desconto de feriados/recessos e compensação de horas extras)
     const diasSemFuncSet = new Set(Object.keys(estado?.configuracoes?.diasSemFuncionamento || {}));
@@ -200,6 +207,7 @@ export function calcularMetricasMensaisIntegrante(funcId, mesIso, estado) {
         semanas,
         metaMensalEstimada,
         percentualMensal,
+        turnosPorDia,
         diasSemFuncMap: estado?.configuracoes?.diasSemFuncionamento || {}
     };
 }
@@ -758,20 +766,40 @@ function construirHtmlCalendarioMes(metricas) {
         const chaveData = `${metricas.anoStr}-${metricas.mesStr}-${diaStr}`;
         const minsNoDia = metricas.minutosPorDia[chaveData] || 0;
         const dsf = metricas.diasSemFuncMap?.[chaveData] || null;
+        const [aC, mC, dC] = chaveData.split("-").map(Number);
+        const dowC = new Date(aC, mC - 1, dC).getDay();
+        const diasRegSetCal = new Set(metricas.metas?.diasRegulares || [1, 2, 3, 4]);
+        const ehDiaNaoRegular = !diasRegSetCal.has(dowC);
+        const trn = metricas.turnosPorDia?.[chaveData] || null;
 
         let classeStatus = "";
-        if (minsNoDia >= MINUTOS_DIA_VALIDO) {
+        if (minsNoDia >= (metricas.metas?.minutosDiaValido || MINUTOS_DIA_VALIDO)) {
             classeStatus = "valido";
         } else if (minsNoDia > 0) {
             classeStatus = "curto";
+        } else if (ehDiaNaoRegular) {
+            classeStatus = "sem-expediente";
         } else if (dsf) {
             classeStatus = "sem-func";
+        }
+
+        const nomesTurnosDia = [];
+        let dotsHtml = "";
+        if (minsNoDia > 0 && trn) {
+            const dots = [];
+            if (trn.manha > 0) { nomesTurnosDia.push("Manhã"); dots.push('<i class="cal-tdot manha"></i>'); }
+            if (trn.tarde > 0) { nomesTurnosDia.push("Tarde"); dots.push('<i class="cal-tdot tarde"></i>'); }
+            if (trn.noite > 0) { nomesTurnosDia.push("Noite"); dots.push('<i class="cal-tdot noite"></i>'); }
+            if (dots.length > 0) dotsHtml = `<span class="cal-turnos-dots">${dots.join("")}</span>`;
         }
 
         const classeHoje = chaveData === hojeIso ? "hoje" : "";
         let dicaDia = "";
         if (minsNoDia > 0) {
-            dicaDia = `${formatarDataBr(chaveData)}: ${formatarMinutosEmHoras(minsNoDia)}${dsf ? ` (${dsf.tipo || "Sem funcionamento"}${dsf.motivo ? ` — ${dsf.motivo}` : ""})` : ""}`;
+            const tTxt = nomesTurnosDia.length ? ` · ${nomesTurnosDia.join(", ")}` : "";
+            dicaDia = `${formatarDataBr(chaveData)}: ${formatarMinutosEmHoras(minsNoDia)}${tTxt}${dsf ? ` (${dsf.tipo || "Sem funcionamento"}${dsf.motivo ? ` — ${dsf.motivo}` : ""})` : ""}`;
+        } else if (ehDiaNaoRegular) {
+            dicaDia = `${formatarDataBr(chaveData)}: Sem expediente${dsf ? ` (${dsf.tipo || ""}${dsf.motivo ? ` — ${dsf.motivo}` : ""})` : ""}`;
         } else if (dsf) {
             dicaDia = `${formatarDataBr(chaveData)}: ${dsf.tipo || "Sem funcionamento"}${dsf.motivo ? ` — ${dsf.motivo}` : ""}`;
         } else {
@@ -780,7 +808,7 @@ function construirHtmlCalendarioMes(metricas) {
 
         celulasHtml += `
             <div class="celula-dia-cal ${classeStatus} ${classeHoje}" title="${escaparHtml(dicaDia)}">
-                ${dia}
+                <span>${dia}</span>${dotsHtml}
             </div>
         `;
     }
@@ -812,6 +840,15 @@ function construirHtmlCalendarioMes(metricas) {
                 <span>
                     <i class="quadrado-legenda" style="background: rgba(100, 116, 139, 0.25); border: 1px dashed rgba(148, 163, 184, 0.65);"></i>
                     Sem funcionamento
+                </span>
+                <span>
+                    <i class="quadrado-legenda" style="background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(248, 113, 113, 0.42);"></i>
+                    Sem expediente
+                </span>
+                <span class="leg-turnos-dots">
+                    <i class="cal-tdot manha"></i> Manhã
+                    <i class="cal-tdot tarde"></i> Tarde
+                    <i class="cal-tdot noite"></i> Noite
                 </span>
             </div>
         </div>

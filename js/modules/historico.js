@@ -106,14 +106,30 @@ export function renderizarQuadrosLaterais(estado, periodoSelecionadoId) {
         const isExt = norm === "extensao";
         const isPesq = norm === "pesquisa";
         const isEstagio = norm === "estagio";
-        const classeQuadro = isExt ? "quadro-extensao" : isPesq ? "quadro-pesquisa" : isEstagio ? "quadro-estagio" : "quadro-extra";
-        const classeTag = isExt ? "extensao" : isPesq ? "pesquisa" : isEstagio ? "estagio" : "extra";
-        const classeCorNome = isExt ? "cor-extensao" : isPesq ? "cor-pesquisa" : isEstagio ? "cor-estagio" : "cor-outros";
+        const paletaExtra = [
+            { cor: "#a855f7", clara: "#d8b4fe", bg: "rgba(168, 85, 247, 0.14)", bd: "rgba(192, 132, 252, 0.45)" },
+            { cor: "#38bdf8", clara: "#7dd3fc", bg: "rgba(56, 189, 248, 0.14)", bd: "rgba(125, 211, 252, 0.45)" },
+            { cor: "#ec4899", clara: "#f9a8d4", bg: "rgba(236, 72, 153, 0.14)", bd: "rgba(244, 114, 182, 0.45)" },
+            { cor: "#84cc16", clara: "#bef264", bg: "rgba(132, 204, 22, 0.14)",  bd: "rgba(163, 230, 53, 0.45)" },
+            { cor: "#818cf8", clara: "#c7d2fe", bg: "rgba(129, 140, 248, 0.14)", bd: "rgba(165, 180, 252, 0.45)" },
+            { cor: "#fb7185", clara: "#fda4af", bg: "rgba(251, 113, 133, 0.14)", bd: "rgba(253, 164, 175, 0.45)" }
+        ];
+        const ehExtra = !isExt && !isPesq;
+        const extraIdx = ehExtra
+            ? equipesVisiveis.slice(0, idx).filter((e) => e.norm !== "extensao" && e.norm !== "pesquisa").length
+            : 0;
+        const pExtra = ehExtra ? paletaExtra[extraIdx % paletaExtra.length] : null;
+        const styleExtra = pExtra
+            ? ` style="--extra-cor:${pExtra.cor};--extra-clara:${pExtra.clara};--extra-bg:${pExtra.bg};--extra-bd:${pExtra.bd};"`
+            : "";
+        const classeQuadro = isExt ? "quadro-extensao" : isPesq ? "quadro-pesquisa" : "quadro-extra-paleta";
+        const classeTag = isExt ? "extensao" : isPesq ? "pesquisa" : "extra-paleta";
+        const classeCorNome = isExt ? "cor-extensao" : isPesq ? "cor-pesquisa" : "cor-extra-paleta";
         const spanTotal = (totalVis >= 3 && totalVis % 2 === 1 && idx === totalVis - 1) ? " quadro-largura-total" : "";
         const listaHtml = gerarHtmlListaQuadro(membros, classeCorNome, statsConq);
 
         return `
-            <article class="card-painel quadro-equipe ${classeQuadro}${spanTotal}">
+            <article class="card-painel quadro-equipe ${classeQuadro}${spanTotal}"${styleExtra}>
                 <div class="quadro-cabecalho">
                     <div>
                         <span class="etiqueta-equipe ${classeTag}">${escaparHtml(nome)}</span>

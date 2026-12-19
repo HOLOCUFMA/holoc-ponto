@@ -61,7 +61,7 @@
                 </div>
 
                 <div class="campo-grupo">
-                    <label for="seletorNomeTrigger">Integrante (Bolsista / Voluntário)</label>
+                    <label for="seletorNomeTrigger">Integrante (Bolsista / Voluntário / Estágio)</label>
                     <div class="seletor-customizado-wrapper">
                         <button type="button" class="seletor-trigger" id="seletorNomeTrigger" aria-expanded="false">
                             <span id="textoNomeSelecionado" class="placeholder-seletor">Selecione seu nome na lista...</span>
@@ -73,7 +73,7 @@
                         <div class="dropdown-nomes-painel" id="painelDropdownNome">
                             <div class="dropdown-abas-equipe" id="abasEquipeDropdown" role="tablist" aria-label="Filtrar integrantes por equipe"></div>
                             <div class="dropdown-busca-box">
-                                <input type="text" id="buscaDropdownNome" placeholder="Filtrar por nome..." autocomplete="off">
+                                <input type="search" id="buscaDropdownNome" name="filtro_nome_integrante_holoc" placeholder="Filtrar por nome..." autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly>
                             </div>
                             <ul class="lista-nomes-opcoes" id="listaOpcoesNomes"></ul>
                         </div>
@@ -115,7 +115,7 @@
                         </span>
                     </div>
                     <div class="campo-senha-wrapper">
-                        <input type="password" id="senhaPonto" placeholder="Digite a senha do laboratório" autocomplete="off">
+                        <input type="password" id="senhaPonto" placeholder="Digite a senha do laboratório" autocomplete="new-password">
                         <button type="button" class="btn-toggle-senha" data-toggle-senha="senhaPonto" aria-label="Mostrar ou ocultar senha" title="Mostrar senha">
                             <svg class="icone-olho-aberto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
