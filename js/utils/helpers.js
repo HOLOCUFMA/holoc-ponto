@@ -294,24 +294,32 @@ export function obterMetasConfig(estado) {
         const n = Number(v);
         return Number.isFinite(n) && n >= 0 ? n : fb;
     };
+    const diasArr = (v, fb) => {
+        if (!Array.isArray(v)) return [...fb];
+        const clean = [...new Set(v.map((x) => Number(x)).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))];
+        return clean.length > 0 ? clean : [...fb];
+    };
     return {
         bolsista: {
             rotulo: "Bolsista",
             horasSemana: numPos(cfg.bolsista?.horasSemana, 12),
             diasSemana: numPos(cfg.bolsista?.diasSemana, 4),
-            horasDiaMin: numPos(cfg.bolsista?.horasDiaMin, 3)
+            horasDiaMin: numPos(cfg.bolsista?.horasDiaMin, 3),
+            diasRegulares: diasArr(cfg.bolsista?.diasRegulares, [1, 2, 3, 4])
         },
         voluntario: {
             rotulo: "Voluntário",
             horasSemana: numPos(cfg.voluntario?.horasSemana, 6),
             diasSemana: numPos(cfg.voluntario?.diasSemana, 2),
-            horasDiaMin: numPos(cfg.voluntario?.horasDiaMin, 3)
+            horasDiaMin: numPos(cfg.voluntario?.horasDiaMin, 3),
+            diasRegulares: diasArr(cfg.voluntario?.diasRegulares, [1, 2, 3, 4])
         },
         estagio: {
             rotulo: "Estágio",
             horasSemana: numPos(cfg.estagio?.horasSemana, 20),
             diasSemana: numPos(cfg.estagio?.diasSemana, 5),
-            horasDiaMin: numPos(cfg.estagio?.horasDiaMin, 4)
+            horasDiaMin: numPos(cfg.estagio?.horasDiaMin, 4),
+            diasRegulares: diasArr(cfg.estagio?.diasRegulares, [1, 2, 3, 4, 5])
         }
     };
 }

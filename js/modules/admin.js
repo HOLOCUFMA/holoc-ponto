@@ -159,21 +159,30 @@ export function inicializarEventosAdmin(getEstadoFn) {
             const v = Number(document.getElementById(id)?.value);
             return Number.isFinite(v) && v >= 0 ? v : fb;
         };
+        const lerDias = (prefix, fb) => {
+            const marcados = Array.from(document.querySelectorAll(`input[data-meta-dia="${prefix}"]:checked`))
+                .map((el) => Number(el.value))
+                .filter((n) => Number.isInteger(n) && n >= 0 && n <= 6);
+            return marcados.length > 0 ? marcados : fb;
+        };
         const metas = {
             bolsista: {
                 horasSemana: ler("metaBolHorasSem", 12),
                 diasSemana: ler("metaBolDiasSem", 4),
-                horasDiaMin: ler("metaBolHorasDia", 3)
+                horasDiaMin: ler("metaBolHorasDia", 3),
+                diasRegulares: lerDias("bolsista", [1, 2, 3, 4])
             },
             voluntario: {
                 horasSemana: ler("metaVolHorasSem", 6),
                 diasSemana: ler("metaVolDiasSem", 2),
-                horasDiaMin: ler("metaVolHorasDia", 3)
+                horasDiaMin: ler("metaVolHorasDia", 3),
+                diasRegulares: lerDias("voluntario", [1, 2, 3, 4])
             },
             estagio: {
                 horasSemana: ler("metaEstHorasSem", 20),
                 diasSemana: ler("metaEstDiasSem", 5),
-                horasDiaMin: ler("metaEstHorasDia", 4)
+                horasDiaMin: ler("metaEstHorasDia", 4),
+                diasRegulares: lerDias("estagio", [1, 2, 3, 4, 5])
             }
         };
         await update(ref(db, DB_PATHS.configuracoes), { metas });
@@ -187,6 +196,97 @@ export function inicializarEventosAdmin(getEstadoFn) {
             fb.textContent = "✓ Metas salvas com sucesso!";
             fb.style.color = "#2dd4bf";
             setTimeout(() => { fb.textContent = ""; }, 3500);
+        }
+    });
+
+    // Eventos do mini-calendário de Dias sem Funcionamento (v18)
+    const moverMesDsf = (delta) => {
+        const [a, m] = obterMesDsfAtual().split("-").map(Number);
+        const dt = new Date(a, m - 1 + delta, 1);
+        mesDsfAtual = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
+        renderizarDiasSemFuncAdmin(obterEstadoAtual());
+    };
+    document.getElementById("btnDsfMesAnt")?.addEventListener("click", () => moverMesDsf(-1));
+    document.getElementById("btnDsfMesProx")?.addEventListener("click", () => moverMesDsf(1));
+
+    document.getElementById("dsfCalendarioGrid")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-dsf-data]");
+        if (!btn) return;
+        const dIso = btn.getAttribute("data-dsf-data");
+        selecionarDataDsf(dIso, obterEstadoAtual());
+    });
+
+    document.getElementById("dsfDataInput")?.addEventListener("change", (e) => {
+        const dIso = e.target.value;
+        if (dIso && dIso.length === 10) {
+            mesDsfAtual = dIso.slice(0, 7);
+            selecionarDataDsf(dIso, obterEstadoAtual());
+        }
+    });
+
+    document.getElementById("formDiaSemFunc")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const dataIso = document.getElementById("dsfDataInput")?.value || "";
+        const tipo = document.getElementById("dsfTipoSelect")?.value || "Feriado";
+        const motivo = document.getElementById("dsfMotivoInput")?.value.trim() || "";
+        if (!dataIso || !motivo) return;
+        const estado = obterEstadoAtual();
+        const mapa = { ...(estado.configuracoes?.diasSemFuncionamento || {}) };
+        mapa[dataIso] = { tipo, motivo, criadoEm: new Date().toISOString() };
+        await update(ref(db, DB_PATHS.configuracoes), { diasSemFuncionamento: mapa });
+        await registrarAuditoria({
+            acao: "DIA_SEM_FUNCIONAMENTO_MARCADO",
+            detalhes: `${formatarDataBr(dataIso)} — ${tipo}: ${motivo}`,
+            autor: obterEmailAdmin()
+        });
+        const fb = document.getElementById("feedbackDsf");
+        if (fb) {
+            fb.textContent = "✓ Dia salvo!";
+            fb.style.color = "#2dd4bf";
+            setTimeout(() => { fb.textContent = ""; }, 3000);
+        }
+        dataDsfSelecionada = dataIso;
+        renderizarDiasSemFuncAdmin({ ...estado, configuracoes: { ...estado.configuracoes, diasSemFuncionamento: mapa } });
+    });
+
+    const removerDataDsf = async (dataIso) => {
+        if (!dataIso) return;
+        const estado = obterEstadoAtual();
+        const mapa = { ...(estado.configuracoes?.diasSemFuncionamento || {}) };
+        const ant = mapa[dataIso];
+        if (!ant) return;
+        delete mapa[dataIso];
+        await update(ref(db, DB_PATHS.configuracoes), { diasSemFuncionamento: mapa });
+        await registrarAuditoria({
+            acao: "DIA_SEM_FUNCIONAMENTO_REMOVIDO",
+            detalhes: `${formatarDataBr(dataIso)} — ${ant.tipo || ""}: ${ant.motivo || ""}`,
+            autor: obterEmailAdmin()
+        });
+        const fb = document.getElementById("feedbackDsf");
+        if (fb) {
+            fb.textContent = "Marcação removida.";
+            fb.style.color = "#94a3b8";
+            setTimeout(() => { fb.textContent = ""; }, 3000);
+        }
+        renderizarDiasSemFuncAdmin({ ...estado, configuracoes: { ...estado.configuracoes, diasSemFuncionamento: mapa } });
+    };
+
+    document.getElementById("btnDsfRemover")?.addEventListener("click", async () => {
+        const dataIso = document.getElementById("dsfDataInput")?.value || dataDsfSelecionada;
+        await removerDataDsf(dataIso);
+    });
+
+    document.getElementById("listaDiasSemFunc")?.addEventListener("click", async (e) => {
+        const btnRem = e.target.closest("button[data-dsf-rem]");
+        if (btnRem) {
+            await removerDataDsf(btnRem.getAttribute("data-dsf-rem"));
+            return;
+        }
+        const btnEd = e.target.closest("button[data-dsf-edit]");
+        if (btnEd) {
+            const dIso = btnEd.getAttribute("data-dsf-edit");
+            mesDsfAtual = dIso.slice(0, 7);
+            selecionarDataDsf(dIso, obterEstadoAtual());
         }
     });
 
@@ -715,6 +815,99 @@ function renderizarPeriodosECategoriasAdmin(estado) {
     setVal("metaEstHorasSem", metasCfg.estagio.horasSemana);
     setVal("metaEstDiasSem", metasCfg.estagio.diasSemana);
     setVal("metaEstHorasDia", metasCfg.estagio.horasDiaMin);
+    const setDias = (prefix, arr) => {
+        const setD = new Set(Array.isArray(arr) ? arr.map(Number) : []);
+        document.querySelectorAll(`input[data-meta-dia="${prefix}"]`).forEach((el) => {
+            el.checked = setD.has(Number(el.value));
+        });
+    };
+    setDias("bolsista", metasCfg.bolsista.diasRegulares);
+    setDias("voluntario", metasCfg.voluntario.diasRegulares);
+    setDias("estagio", metasCfg.estagio.diasRegulares);
+    renderizarDiasSemFuncAdmin(estado);
+}
+
+let mesDsfAtual = "";
+let dataDsfSelecionada = "";
+
+function obterMesDsfAtual() {
+    if (!mesDsfAtual) mesDsfAtual = obterDataLocalIso().slice(0, 7);
+    return mesDsfAtual;
+}
+
+function selecionarDataDsf(dataIso, estado) {
+    dataDsfSelecionada = dataIso;
+    const inpData = document.getElementById("dsfDataInput");
+    const selTipo = document.getElementById("dsfTipoSelect");
+    const inpMotivo = document.getElementById("dsfMotivoInput");
+    const btnRem = document.getElementById("btnDsfRemover");
+    const info = estado?.configuracoes?.diasSemFuncionamento?.[dataIso] || null;
+    if (inpData) inpData.value = dataIso;
+    if (info) {
+        if (selTipo) selTipo.value = info.tipo || "Feriado";
+        if (inpMotivo) inpMotivo.value = info.motivo || "";
+        if (btnRem) btnRem.style.display = "inline-flex";
+    } else {
+        if (inpMotivo) inpMotivo.value = "";
+        if (btnRem) btnRem.style.display = "none";
+    }
+    renderizarDiasSemFuncAdmin(estado);
+}
+
+function renderizarDiasSemFuncAdmin(estado) {
+    const grid = document.getElementById("dsfCalendarioGrid");
+    const titulo = document.getElementById("dsfMesTitulo");
+    const lista = document.getElementById("listaDiasSemFunc");
+    if (!grid || !titulo || !lista) return;
+
+    const mesIso = obterMesDsfAtual();
+    const [ano, mes] = mesIso.split("-").map(Number);
+    const nomesMes = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+    titulo.textContent = `${nomesMes[mes - 1]} / ${ano}`;
+
+    const mapa = estado?.configuracoes?.diasSemFuncionamento || {};
+    const primDow = new Date(ano, mes - 1, 1).getDay();
+    const totalDias = new Date(ano, mes, 0).getDate();
+
+    let cells = "";
+    for (let i = 0; i < primDow; i++) {
+        cells += `<span class="dsf-dia-vazio"></span>`;
+    }
+    for (let d = 1; d <= totalDias; d++) {
+        const dIso = `${ano}-${String(mes).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const dow = new Date(ano, mes - 1, d).getDay();
+        const marcado = mapa[dIso];
+        const cls = [
+            "dsf-dia-btn",
+            (dow === 0 || dow === 6) ? "fds" : "",
+            marcado ? "marcado" : "",
+            dataDsfSelecionada === dIso ? "selecionado" : ""
+        ].filter(Boolean).join(" ");
+        const tip = marcado ? `${marcado.tipo || "Sem funcionamento"}: ${marcado.motivo || ""}` : `Marcar ${formatarDataBr(dIso)}`;
+        cells += `<button type="button" class="${cls}" data-dsf-data="${dIso}" title="${escaparHtml(tip)}">${d}</button>`;
+    }
+    grid.innerHTML = cells;
+
+    const marcados = Object.entries(mapa)
+        .filter(([, v]) => v && (v.motivo || v.tipo))
+        .sort(([a], [b]) => b.localeCompare(a));
+
+    if (marcados.length === 0) {
+        lista.innerHTML = `<div class="dsf-vazio">Nenhum dia sem funcionamento marcado ainda.</div>`;
+    } else {
+        lista.innerHTML = marcados.map(([dIso, info]) => `
+            <div class="dsf-item">
+                <div class="dsf-item-meta">
+                    <strong>${formatarDataBr(dIso)} · ${escaparHtml(info.tipo || "Sem expediente")}</strong>
+                    <span>${escaparHtml(info.motivo || "")}</span>
+                </div>
+                <div style="display:flex; gap:5px; flex-shrink:0;">
+                    <button type="button" class="btn-admin-sec" style="padding:3px 7px; font-size:0.7rem;" data-dsf-edit="${dIso}">Editar</button>
+                    <button type="button" class="btn-admin-sec" style="padding:3px 7px; font-size:0.7rem; color:#fca5a5;" data-dsf-rem="${dIso}">Remover</button>
+                </div>
+            </div>
+        `).join("");
+    }
 }
 
 async function criarNovoPeriodo() {
@@ -1231,11 +1424,36 @@ function gerarRelatorioFrequenciaPeriodoPdf(estado, periodoIdArg, equipeFiltroAr
         ? `${formatarDataBr(periodoObj.dataInicio)} a ${formatarDataBr(periodoObj.dataFim)}`
         : "Histórico completo acumulado";
 
+    const diasSemFuncMap = estado.configuracoes?.diasSemFuncionamento || {};
+    const siglaTipoDsf = (tipo) => {
+        const t = normalizarTexto(tipo || "");
+        if (t.includes("feriado")) return "FER";
+        if (t.includes("recesso")) return "REC";
+        if (t.includes("manut")) return "MAN";
+        return "—";
+    };
+
+    // Inclui também meses que tenham dias sem funcionamento dentro do período
+    const mesesComDsf = new Set(mesesOrdenados);
+    Object.keys(diasSemFuncMap).forEach((dIso) => {
+        if (!dIso || dIso.length < 7) return;
+        if (periodoObj?.dataInicio && dIso < periodoObj.dataInicio) return;
+        if (periodoObj?.dataFim && dIso > periodoObj.dataFim) return;
+        mesesComDsf.add(dIso.slice(0, 7));
+    });
+    const mesesFinais = Array.from(mesesComDsf).sort();
+
     let secoesMesHtml = "";
-    mesesOrdenados.forEach((mesChave) => {
+    mesesFinais.forEach((mesChave) => {
         const [ano, mes] = mesChave.split("-");
         const nomeMes = `${NOMES_MESES_REL[mes] || mes} / ${ano}`;
-        const datasMes = Array.from(datasPorMes.get(mesChave)).sort();
+        const datasBaseMes = new Set(datasPorMes.get(mesChave) || []);
+        const dsfDoMes = Object.keys(diasSemFuncMap)
+            .filter((dIso) => dIso.startsWith(`${mesChave}-`) &&
+                (!periodoObj?.dataInicio || dIso >= periodoObj.dataInicio) &&
+                (!periodoObj?.dataFim || dIso <= periodoObj.dataFim))
+            .sort();
+        dsfDoMes.forEach((dIso) => datasBaseMes.add(dIso));
 
         equipesUnicas.forEach((nomeEq) => {
             const normEq = normalizarTexto(nomeEq);
@@ -1247,18 +1465,31 @@ function gerarRelatorioFrequenciaPeriodoPdf(estado, periodoIdArg, equipeFiltroAr
             });
             if (membrosEq.length === 0) return;
 
+            // Filtra dias por equipe: mantém apenas dias em que >= 1 integrante daquela equipe foi
+            // OU dias marcados pela gerência em diasSemFuncionamento (exibidos como neutros).
+            const datasMesEq = Array.from(datasBaseMes)
+                .filter((d) => Boolean(diasSemFuncMap[d]) || membrosEq.some((m) => (minutosPorFuncEqDia.get(`${m.id}__${normEq}__${d}`) || 0) > 0))
+                .sort();
+            if (datasMesEq.length === 0) return;
+
             const clsEq = normEq === "pesquisa" ? "pesquisa" : normEq === "extensao" ? "extensao" : "outros";
 
-            const cabecalhosDias = datasMes.map((d) => {
+            const cabecalhosDias = datasMesEq.map((d) => {
                 const diaMes = `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-                return `<th><span class="dia-sem">${obterDiaSemanaCurto(d)}</span><span class="dia-dt">${diaMes}</span></th>`;
+                const clsDsf = diasSemFuncMap[d] ? ` class="th-dsf"` : "";
+                return `<th${clsDsf}><span class="dia-sem">${obterDiaSemanaCurto(d)}</span><span class="dia-dt">${diaMes}</span></th>`;
             }).join("");
 
             const linhas = membrosEq.map((m) => {
                 let minsMes = 0;
-                const celulas = datasMes.map((d) => {
+                const celulas = datasMesEq.map((d) => {
                     const mins = minutosPorFuncEqDia.get(`${m.id}__${normEq}__${d}`) || 0;
                     minsMes += mins;
+                    const dsf = diasSemFuncMap[d];
+                    if (dsf && mins === 0) {
+                        const sig = siglaTipoDsf(dsf.tipo);
+                        return `<td class="td-dsf"><span class="q-pres neutro" title="${escaparHtml(`${dsf.tipo}: ${dsf.motivo}`)}">${sig}</span></td>`;
+                    }
                     const presente = mins > 0;
                     return `<td><span class="q-pres ${presente ? "verde" : "vermelho"}">${presente ? "P" : "F"}</span></td>`;
                 }).join("");
@@ -1280,6 +1511,17 @@ function gerarRelatorioFrequenciaPeriodoPdf(estado, periodoIdArg, equipeFiltroAr
                 `;
             }).join("");
 
+            const dsfRodapeItens = datasMesEq
+                .filter((d) => Boolean(diasSemFuncMap[d]))
+                .map((d) => {
+                    const info = diasSemFuncMap[d];
+                    const diaMes = `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+                    return `<span><strong>${diaMes} (${siglaTipoDsf(info.tipo)})</strong> · ${escaparHtml(info.tipo || "Sem expediente")}${info.motivo ? ` — ${escaparHtml(info.motivo)}` : ""}</span>`;
+                });
+            const rodapeDsfHtml = dsfRodapeItens.length > 0
+                ? `<div class="rodape-dsf"><strong>Dias sem funcionamento:</strong> ${dsfRodapeItens.join(" &nbsp;|&nbsp; ")}</div>`
+                : "";
+
             secoesMesHtml += `
                 <section class="bloco-mes-equipe">
                     <div class="eq-header ${clsEq}">
@@ -1296,6 +1538,7 @@ function gerarRelatorioFrequenciaPeriodoPdf(estado, periodoIdArg, equipeFiltroAr
                         </thead>
                         <tbody>${linhas}</tbody>
                     </table>
+                    ${rodapeDsfHtml}
                 </section>
             `;
         });
@@ -1346,7 +1589,8 @@ function gerarRelatorioFrequenciaPeriodoPdf(estado, periodoIdArg, equipeFiltroAr
 <style>
   @page { size: A4 landscape; margin: 11mm 11mm 13mm 11mm; }
   *, *::before, *::after { box-sizing: border-box; }
-  body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; font-size: 9pt; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; font-size: 9pt; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   .cabecalho { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f3d3e; padding-bottom: 8px; margin-bottom: 12px; }
   .cab-esq { display: flex; align-items: center; gap: 10px; }
   .logo-badge { background: #0f172a; padding: 5px 8px; border-radius: 5px; display: inline-flex; align-items: center; }
@@ -1356,8 +1600,9 @@ function gerarRelatorioFrequenciaPeriodoPdf(estado, periodoIdArg, equipeFiltroAr
   .legenda { display: flex; gap: 12px; font-size: 8.5pt; color: #334155; }
   .leg-i { display: inline-flex; align-items: center; gap: 4px; }
   .leg-q { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
-  .leg-q.verde { background: #16a34a; }
-  .leg-q.vermelho { background: #dc2626; }
+  .leg-q.verde { background: #16a34a; border: 1px solid #15803d; }
+  .leg-q.vermelho { background: #dc2626; border: 1px solid #b91c1c; }
+  .leg-q.neutro { background: #e2e8f0; border: 1px solid #94a3b8; }
   .bloco-mes-equipe { margin-bottom: 14px; page-break-after: always; break-after: page; }
   .eq-header { display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 4px 4px 0 0; font-size: 10pt; border: 1px solid #cbd5e1; border-bottom: none; }
   .eq-header.extensao { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
@@ -1372,9 +1617,18 @@ function gerarRelatorioFrequenciaPeriodoPdf(estado, periodoIdArg, equipeFiltroAr
   table.tbl-freq th.col-total, table.tbl-freq td.col-total { width: 72px; font-weight: 700; background: #f8fafc; color: #0f3d3e; }
   .dia-sem { display: block; font-size: 7pt; color: #334155; }
   .dia-dt { display: block; font-size: 7pt; font-weight: 400; color: #475569; }
-  .q-pres { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 17px; border-radius: 3px; font-weight: 700; font-size: 7.5pt; color: #fff; }
-  .q-pres.verde { background: #16a34a; }
-  .q-pres.vermelho { background: #dc2626; }
+  .th-dsf { background: #e2e8f0 !important; color: #475569 !important; }
+  .td-dsf { background: #f1f5f9 !important; }
+  .q-pres { display: inline-flex; align-items: center; justify-content: center; min-width: 19px; height: 17px; padding: 0 3px; border-radius: 3px; font-weight: 800; font-size: 7.2pt; color: #fff; }
+  .q-pres.verde { background: #16a34a; border: 1px solid #15803d; color: #ffffff; }
+  .q-pres.vermelho { background: #dc2626; border: 1px solid #b91c1c; color: #ffffff; }
+  .q-pres.neutro { background: #e2e8f0; border: 1px solid #94a3b8; color: #475569; font-size: 6.2pt; }
+  .rodape-dsf { margin-top: 6px; padding: 5px 9px; background: #f8fafc; border: 1px solid #cbd5e1; border-left: 3px solid #64748b; border-radius: 3px; font-size: 7.5pt; color: #334155; }
+  @media print {
+    .q-pres.verde { color: #15803d !important; background: #dcfce7 !important; border: 1.2px solid #16a34a !important; }
+    .q-pres.vermelho { color: #b91c1c !important; background: #fee2e2 !important; border: 1.2px solid #dc2626 !important; }
+    .q-pres.neutro { color: #475569 !important; background: #e2e8f0 !important; border: 1px solid #94a3b8 !important; }
+  }
   .assinatura { margin-top: 28px; display: flex; justify-content: space-between; align-items: flex-end; }
   .traco { width: 270px; border-top: 1px solid #111827; margin-bottom: 4px; }
   .acoes-tela { margin-bottom: 12px; display: flex; justify-content: flex-end; gap: 8px; }
@@ -1384,7 +1638,7 @@ function gerarRelatorioFrequenciaPeriodoPdf(estado, periodoIdArg, equipeFiltroAr
 </head>
 <body>
   <div class="acoes-tela">
-    <button onclick="window.print()">Imprimir / Salvar como PDF</button>
+    <button type="button" id="btnImprimirFreqPdf">Imprimir / Salvar como PDF</button>
   </div>
   <header class="cabecalho">
     <div class="cab-esq">
@@ -1397,6 +1651,7 @@ function gerarRelatorioFrequenciaPeriodoPdf(estado, periodoIdArg, equipeFiltroAr
     <div class="legenda">
       <span class="leg-i"><i class="leg-q verde"></i> Presente (P)</span>
       <span class="leg-i"><i class="leg-q vermelho"></i> Ausente (F)</span>
+      <span class="leg-i"><i class="leg-q neutro"></i> Sem funcionamento</span>
     </div>
   </header>
 
@@ -1439,6 +1694,10 @@ function gerarRelatorioFrequenciaPeriodoPdf(estado, periodoIdArg, equipeFiltroAr
     janela.document.open();
     janela.document.write(htmlDoc);
     janela.document.close();
+    janela.document.getElementById("btnImprimirFreqPdf")?.addEventListener("click", () => {
+        janela.focus();
+        janela.print();
+    });
 }
 
 // ==========================================

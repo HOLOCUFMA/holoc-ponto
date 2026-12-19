@@ -221,7 +221,7 @@ function formatarDataCurtaDiaMes(dataIso) {
     return `${d}/${m}`;
 }
 
-function calcularSnapshotLideresCoroas(regsMes, regsPeriodo, ativosIdsSet) {
+function calcularSnapshotLideresCoroas(regsMes, regsPeriodo, ativosIdsSet, diasSemFuncSet = null) {
     const noiteMes = new Map();
     const pontualMes = new Map();
     const dobradinhaMes = new Map();
@@ -274,7 +274,7 @@ function calcularSnapshotLideresCoroas(regsMes, regsPeriodo, ativosIdsSet) {
             if (m >= MINUTOS_DIA_VALIDO) validos.add(dIso);
         });
         diasValidosPer.set(fid, validos.size);
-        seqUteisPer.set(fid, maiorSequenciaDiasUteis(validos));
+        seqUteisPer.set(fid, maiorSequenciaDiasUteis(validos, diasSemFuncSet));
     });
 
     return {
@@ -338,6 +338,27 @@ export const CATALOGO_CONQUISTAS = [
       regraAdmin: "Cumpriu a meta semanal em todas as semanas fechadas do mês (mín. 3)." },
 
     // 3. PERÍODO ABERTAS (17)
+    { id: "primeiro_passo", raridadeFixa: "comum", nome: "Primeiro Passo", icone: "▸", tipo: "periodo", tipoRotulo: "Período",
+      tooltip: "Todo começo conta.",
+      regraAdmin: "Concluiu o 1º registro completo (entrada + saída) no período." },
+    { id: "manha_holoc", raridadeFixa: "comum", nome: "Manhã no HOLOC", icone: "☀", tipo: "mensal", tipoRotulo: "Mensal",
+      tooltip: "Bom dia, laboratório.",
+      regraAdmin: "Acumulou ≥ 1h (60 min) no turno da manhã (05:40–12:30) no mês." },
+    { id: "tarde_holoc", raridadeFixa: "comum", nome: "Tarde no HOLOC", icone: "◐", tipo: "mensal", tipoRotulo: "Mensal",
+      tooltip: "Movimento no meio do dia.",
+      regraAdmin: "Acumulou ≥ 1h (60 min) no turno da tarde (12:31–18:59) no mês." },
+    { id: "duas_na_semana", raridadeFixa: "comum", nome: "Duas na Semana", icone: "⇄", tipo: "mensal", tipoRotulo: "Mensal",
+      tooltip: "Pegando o ritmo.",
+      regraAdmin: "Compareceu em ≥ 2 dias diferentes na mesma semana no mês." },
+    { id: "conta_fechada", raridadeFixa: "incomum", nome: "Conta Fechada", icone: "⚖", tipo: "mensal", tipoRotulo: "Mensal",
+      tooltip: "Faltou num dia, recuperou em outro.",
+      regraAdmin: "Faltou em dia regular da semana, compensou fora do expediente e bateu a meta semanal ajustada." },
+    { id: "hora_extra", raridadeFixa: "rara", nome: "Hora Extra", icone: "+", tipo: "mensal", tipoRotulo: "Mensal",
+      tooltip: "Passou do combinado — com folga.",
+      regraAdmin: "Acumulou ≥ 10h extras reais (pós-compensação acima das metas semanais) no mês." },
+    { id: "alem_do_expediente", raridadeFixa: "lendaria", nome: "Além do Expediente", icone: "⌛", tipo: "periodo", tipoRotulo: "Período",
+      tooltip: "Quando o relógio vira detalhe.",
+      regraAdmin: "Acumulou ≥ 40h extras reais (pós-compensação acima das metas semanais) no período." },
     { id: "bateu_cartao", raridadeFixa: "comum", nome: "Bateu Cartão", icone: "✓", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "Primeira marca no caderno.",
       regraAdmin: "Completou o 1º turno válido (≥ 3h) no período." },
@@ -500,16 +521,107 @@ function ehDiaUtil(dataIso) {
     return !ehFimDeSemana(dataIso);
 }
 
-function maiorSequenciaDiasUteis(setDatasValidas) {
-    const uteis = Array.from(setDatasValidas).filter(ehDiaUtil).sort();
+function ehDiaUtilEsperado(dataIso, diasSemFuncSet) {
+    return ehDiaUtil(dataIso) && !(diasSemFuncSet && diasSemFuncSet.has(dataIso));
+}
+
+function somarDiaIso(dataIso, dias = 1) {
+    const [a, m, d] = dataIso.split("-").map(Number);
+    const dt = new Date(a, m - 1, d + dias);
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+}
+
+function saoDiasUteisConsecutivos(dAnt, dAtual, diasSemFuncSet) {
+    if (dAtual <= dAnt) return false;
+    let cur = somarDiaIso(dAnt, 1);
+    while (cur < dAtual) {
+        if (ehDiaUtilEsperado(cur, diasSemFuncSet)) return false;
+        cur = somarDiaIso(cur, 1);
+    }
+    return true;
+}
+
+function calcularExtrasECompensacao(func, regs, estado, diasSemFuncSet) {
+    if (!regs || regs.length === 0) return { extrasMin: 0, compensouFora: false, maxDiasMesmaSem: 0 };
+    const metasCfg = obterMetasConfig(estado);
+    const porSemana = new Map();
+    const diasPorSemana = new Map();
+
+    regs.forEach((r) => {
+        if (!r.data) return;
+        const [a, m, d] = r.data.split("-").map(Number);
+        const dt = new Date(a, m - 1, d);
+        const dow = dt.getDay();
+        const seg = new Date(dt);
+        seg.setDate(dt.getDate() - (dow === 0 ? 6 : dow - 1));
+        const chaveSem = `${seg.getFullYear()}-${String(seg.getMonth() + 1).padStart(2, "0")}-${String(seg.getDate()).padStart(2, "0")}`;
+        if (!porSemana.has(chaveSem)) porSemana.set(chaveSem, []);
+        porSemana.get(chaveSem).push(r);
+        if (!diasPorSemana.has(chaveSem)) diasPorSemana.set(chaveSem, new Set());
+        diasPorSemana.get(chaveSem).add(r.data);
+    });
+
+    let maxDiasMesmaSem = 0;
+    diasPorSemana.forEach((setD) => { if (setD.size > maxDiasMesmaSem) maxDiasMesmaSem = setD.size; });
+
+    let extrasMin = 0;
+    let compensouFora = false;
+
+    porSemana.forEach((arrSem, chaveSem) => {
+        const vinc = obterVinculoPorData(func, chaveSem);
+        const cfg = metasCfg[vinc] || metasCfg.voluntario;
+        const diasRegSet = new Set(Array.isArray(cfg.diasRegulares) ? cfg.diasRegulares : [1, 2, 3, 4]);
+        const minDiaVal = Math.max(60, Math.round((cfg.horasDiaMin || 3) * 60));
+        const metaSemMin = Math.round((cfg.horasSemana || 6) * 60);
+        const diasSemMeta = cfg.diasSemana || 2;
+
+        // Conta feriados/recessos nos dias regulares daquela semana (seg..dom)
+        let feriadosReg = 0;
+        let diasRegDisp = 0;
+        const [as, ms, ds] = chaveSem.split("-").map(Number);
+        for (let i = 0; i < 7; i++) {
+            const dt = new Date(as, ms - 1, ds + i);
+            const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+            if (diasRegSet.has(dt.getDay())) {
+                if (diasSemFuncSet && diasSemFuncSet.has(iso)) feriadosReg++;
+                else diasRegDisp++;
+            }
+        }
+        const metaMinAjust = Math.max(0, metaSemMin - feriadosReg * minDiaVal);
+        const diasMetaAjust = Math.max(0, Math.min(diasSemMeta, diasRegDisp));
+
+        const { totalMinutos, minutosPorDia } = calcularMinutosSemSobreposicao(arrSem);
+        let diasVal = 0;
+        let diasRegPres = 0;
+        let diasForaPres = 0;
+        minutosPorDia.forEach((m, iso) => {
+            if (m >= minDiaVal) diasVal++;
+            const [a, mm, dd] = iso.split("-").map(Number);
+            const dow = new Date(a, mm - 1, dd).getDay();
+            const ehReg = diasRegSet.has(dow) && !(diasSemFuncSet && diasSemFuncSet.has(iso));
+            if (m > 0) {
+                if (ehReg) diasRegPres++;
+                else diasForaPres++;
+            }
+        });
+
+        if (totalMinutos > metaMinAjust) {
+            extrasMin += (totalMinutos - metaMinAjust);
+        }
+        if (metaMinAjust > 0 && totalMinutos >= metaMinAjust && diasVal >= diasMetaAjust && diasRegPres < diasMetaAjust && diasForaPres > 0) {
+            compensouFora = true;
+        }
+    });
+
+    return { extrasMin, compensouFora, maxDiasMesmaSem };
+}
+
+function maiorSequenciaDiasUteis(setDatasValidas, diasSemFuncSet = null) {
+    const uteis = Array.from(setDatasValidas).filter((d) => ehDiaUtilEsperado(d, diasSemFuncSet)).sort();
     if (uteis.length === 0) return 0;
     let max = 1, cur = 1;
     for (let i = 1; i < uteis.length; i++) {
-        const diff = diferencaDias(uteis[i - 1], uteis[i]);
-        // Próximo dia útil: 1 dia depois, ou 3 dias depois se for sexta -> segunda
-        const [a, m, d] = uteis[i - 1].split("-").map(Number);
-        const dowAnt = new Date(a, m - 1, d).getDay();
-        if (diff === 1 || (dowAnt === 5 && diff === 3)) {
+        if (saoDiasUteisConsecutivos(uteis[i - 1], uteis[i], diasSemFuncSet)) {
             cur++;
             if (cur > max) max = cur;
         } else {
@@ -643,6 +755,7 @@ function liderUnico(mapaValores, piso) {
 export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = {}) {
     const modoRendimento = opcoes?.modoRendimento === true;
     const hojeIso = obterDataLocalIso();
+    const diasSemFuncSet = new Set(Object.keys(estado.configuracoes?.diasSemFuncionamento || {}));
     const mesIso = mesIsoRef || hojeIso.slice(0, 7);
 
     const periodoAtivoId = obterPeriodoPorData(
@@ -820,6 +933,12 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
             }
         }
 
+        const extMes = calcularExtrasECompensacao(func, regsMes, estado, diasSemFuncSet);
+        if (mManha >= 60) adicionar(func.id, "manha_holoc");
+        if (mTarde >= 60) adicionar(func.id, "tarde_holoc");
+        if (extMes.maxDiasMesmaSem >= 2) adicionar(func.id, "duas_na_semana");
+        if (extMes.compensouFora) adicionar(func.id, "conta_fechada");
+        if (extMes.extrasMin >= 10 * 60) adicionar(func.id, "hora_extra");
         if (mManha >= 180 && mTarde >= 180 && mNoite >= 180) adicionar(func.id, "morador_holoc");
         // corujao avaliado no recorte de período (v12)
         if (diasMadrugada.size >= 3) adicionar(func.id, "madrugador");
@@ -829,7 +948,7 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
         if (temSextou) adicionar(func.id, "sextou");
         if (diasSegundasValidas.size >= 3) adicionar(func.id, "segunda_braba");
         if (regsMes.length >= 3 && !temAuto) adicionar(func.id, "zero_esquecimento");
-        if (maiorSequenciaDiasUteis(diasValidosMes) >= 4) adicionar(func.id, "embalado");
+        if (maiorSequenciaDiasUteis(diasValidosMes, diasSemFuncSet) >= 4) adicionar(func.id, "embalado");
         if (semAval.fechadasTotal >= 2 && semAval.fechadasComDiaValido === semAval.fechadasTotal) adicionar(func.id, "presenca_firme");
         if (semAval.maiorSeq >= 2) adicionar(func.id, "meta_em_dia");
         if (semAval.fechadasTotal >= 3 && semAval.fechadasMetaCumprida === semAval.fechadasTotal) adicionar(func.id, "semana_de_ouro");
@@ -890,13 +1009,16 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
         let temSemanaCheia = false;
         diasUteisPorSem.forEach((setDow) => { if (setDow.size >= 5) temSemanaCheia = true; });
 
+        const extPer = calcularExtrasECompensacao(func, regsPeriodo, estado, diasSemFuncSet);
+        if (regsPeriodo.length >= 1) adicionar(func.id, "primeiro_passo");
+        if (extPer.extrasMin >= 40 * 60) adicionar(func.id, "alem_do_expediente");
         if (diasValidosPer.size >= 1) adicionar(func.id, "bateu_cartao");
         if (temLargada) adicionar(func.id, "largada");
         if (temFechou) adicionar(func.id, "fechou_ciclo");
         if ((primUltPeriodo.primeiros.get(func.id) || 0) >= 3) adicionar(func.id, "primeiro_do_dia");
         if ((primUltPeriodo.ultimos.get(func.id) || 0) >= 3) adicionar(func.id, "apaga_a_luz");
         if (temSemanaCheia) adicionar(func.id, "semana_cheia");
-        if (pManha > 0 && pTarde > 0 && pNoite > 0) adicionar(func.id, "os_3_turnos");
+        if (pManha >= 60 && pTarde >= 60 && pNoite >= 60) adicionar(func.id, "os_3_turnos");
         if (pNoite >= 180) adicionar(func.id, "corujao");
         if (equipesSet.size >= 2) adicionar(func.id, "dupla_jornada");
         if (equipesSet.size >= 3) adicionar(func.id, "tres_em_um");
@@ -911,7 +1033,7 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
 
         horasPeriodoMap.set(func.id, totalMinutos);
         diasValidosPeriodoMap.set(func.id, diasValidosPer.size);
-        seqUteisPeriodoMap.set(func.id, maiorSequenciaDiasUteis(diasValidosPer));
+        seqUteisPeriodoMap.set(func.id, maiorSequenciaDiasUteis(diasValidosPer, diasSemFuncSet));
         maiorTurnoPeriodoMap.set(func.id, maxTurnoUnico);
     });
 
@@ -1048,7 +1170,7 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
     datasSim.forEach((dIso) => {
         const rMesAte = regsMesGlobal.filter((r) => r.data <= dIso);
         const rPerAte = regsPeriodoGlobal.filter((r) => r.data <= dIso);
-        const snap = calcularSnapshotLideresCoroas(rMesAte, rPerAte, ativosIdsSet);
+        const snap = calcularSnapshotLideresCoroas(rMesAte, rPerAte, ativosIdsSet, diasSemFuncSet);
         Object.entries(snap).forEach(([cid, novoDonoId]) => {
             const antId = donoSimAnterior.get(cid) || "";
             if (novoDonoId && novoDonoId !== antId) {

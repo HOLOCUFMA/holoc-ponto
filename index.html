@@ -482,6 +482,7 @@
                                     <label>Dias mín./sem<input type="number" step="1" min="0" max="7" id="metaBolDiasSem"></label>
                                     <label>Mín. por dia (h)<input type="number" step="0.5" min="0" max="12" id="metaBolHorasDia"></label>
                                 </div>
+                                <div class="meta-dias-wrap"><span class="meta-dias-lbl">Dias regulares</span><div class="meta-dias-linha"><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="bolsista" value="1"><span>Seg</span></label><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="bolsista" value="2"><span>Ter</span></label><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="bolsista" value="3"><span>Qua</span></label><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="bolsista" value="4"><span>Qui</span></label><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="bolsista" value="5"><span>Sex</span></label><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="bolsista" value="6"><span>Sáb</span></label><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="bolsista" value="0"><span>Dom</span></label></div></div>
                             </div>
                             <div class="meta-vinculo-box">
                                 <strong>Voluntário</strong>
@@ -490,6 +491,7 @@
                                     <label>Dias mín./sem<input type="number" step="1" min="0" max="7" id="metaVolDiasSem"></label>
                                     <label>Mín. por dia (h)<input type="number" step="0.5" min="0" max="12" id="metaVolHorasDia"></label>
                                 </div>
+                                <div class="meta-dias-wrap"><span class="meta-dias-lbl">Dias regulares</span><div class="meta-dias-linha"><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="voluntario" value="1"><span>Seg</span></label><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="voluntario" value="2"><span>Ter</span></label><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="voluntario" value="3"><span>Qua</span></label><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="voluntario" value="4"><span>Qui</span></label><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="voluntario" value="5"><span>Sex</span></label><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="voluntario" value="6"><span>Sáb</span></label><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="voluntario" value="0"><span>Dom</span></label></div></div>
                             </div>
                             <div class="meta-vinculo-box">
                                 <strong>Estágio</strong>
@@ -498,12 +500,62 @@
                                     <label>Dias mín./sem<input type="number" step="1" min="0" max="7" id="metaEstDiasSem"></label>
                                     <label>Mín. por dia (h)<input type="number" step="0.5" min="0" max="12" id="metaEstHorasDia"></label>
                                 </div>
+                                <div class="meta-dias-wrap"><span class="meta-dias-lbl">Dias regulares</span><div class="meta-dias-linha"><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="estagio" value="1"><span>Seg</span></label><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="estagio" value="2"><span>Ter</span></label><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="estagio" value="3"><span>Qua</span></label><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="estagio" value="4"><span>Qui</span></label><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="estagio" value="5"><span>Sex</span></label><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="estagio" value="6"><span>Sáb</span></label><label class="meta-dia-chk"><input type="checkbox" data-meta-dia="estagio" value="0"><span>Dom</span></label></div></div>
                             </div>
                             <div class="meta-vinculo-acoes">
                                 <button type="submit" class="btn-admin-primary">Salvar Metas de Carga Horária</button>
                                 <span id="feedbackMetasVinculo" class="texto-ajuda-admin"></span>
                             </div>
                         </form>
+                    </div>
+
+                    <div class="bloco-config-admin" style="margin-top:16px;">
+                        <h3>Dias sem Funcionamento (Feriados, Recessos e Sem Expediente)</h3>
+                        <p class="texto-ajuda-admin" style="margin-bottom:12px;">
+                            Clique em um dia no calendário para marcar quando o HOLOC não funcionou. Esses dias não contam falta no PDF de frequência (exibem o motivo no rodapé) e não quebram a sequência de dias úteis nas conquistas.
+                        </p>
+                        <div class="dsf-layout">
+                            <div class="dsf-cal-box">
+                                <div class="dsf-cal-topo">
+                                    <button type="button" class="btn-admin-sec dsf-nav-btn" id="btnDsfMesAnt" title="Mês anterior">‹</button>
+                                    <strong id="dsfMesTitulo">Dezembro / 2026</strong>
+                                    <button type="button" class="btn-admin-sec dsf-nav-btn" id="btnDsfMesProx" title="Próximo mês">›</button>
+                                </div>
+                                <div class="dsf-sem-header">
+                                    <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+                                </div>
+                                <div id="dsfCalendarioGrid" class="dsf-cal-grid"></div>
+                            </div>
+                            <div class="dsf-lado-direito">
+                                <form id="formDiaSemFunc" class="form-admin-empilhado">
+                                    <div class="linha-dupla-inputs">
+                                        <div class="campo-grupo">
+                                            <label for="dsfDataInput">Data</label>
+                                            <input type="date" id="dsfDataInput" required>
+                                        </div>
+                                        <div class="campo-grupo">
+                                            <label for="dsfTipoSelect">Tipo</label>
+                                            <select id="dsfTipoSelect">
+                                                <option value="Feriado">Feriado</option>
+                                                <option value="Recesso UFMA">Recesso UFMA</option>
+                                                <option value="Sem expediente">Sem expediente</option>
+                                                <option value="Manutenção">Manutenção / Outro</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="campo-grupo">
+                                        <label for="dsfMotivoInput">Motivo</label>
+                                        <input type="text" id="dsfMotivoInput" placeholder="Ex.: Proclamação da República" maxlength="120" required>
+                                    </div>
+                                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                        <button type="submit" class="btn-admin-primary">Marcar dia sem funcionamento</button>
+                                        <button type="button" class="btn-admin-sec" id="btnDsfRemover" style="display:none;">Remover marcação</button>
+                                        <span id="feedbackDsf" class="texto-ajuda-admin"></span>
+                                    </div>
+                                </form>
+                                <div id="listaDiasSemFunc" class="dsf-lista"></div>
+                            </div>
+                        </div>
                     </div>
                 </section>
 

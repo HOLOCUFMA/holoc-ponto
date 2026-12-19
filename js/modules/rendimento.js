@@ -39,6 +39,7 @@ export function obterMetasVinculo(func, dataRefIso = "", estado = null) {
         minutosSemanaMeta: Math.round(cfg.horasSemana * 60),
         minutosDiaValido: Math.round(cfg.horasDiaMin * 60),
         diasSemanaMeta: cfg.diasSemana,
+        diasRegulares: Array.isArray(cfg.diasRegulares) ? cfg.diasRegulares : [1, 2, 3, 4],
         horasSemanaTexto: `${fmtH(cfg.horasSemana)}h/sem`
     };
 }
@@ -91,7 +92,11 @@ export function calcularMetricasMensaisIntegrante(funcId, mesIso, estado) {
         minutosTarde += sobreposicao(entTotal, saiTotal, FIM_MANHA, INICIO_NOITE);
         minutosNoite += sobreposicao(entTotal, saiTotal, INICIO_NOITE, 24 * 60);
     });
-    // Agrupa os dias do mês em semanas de calendário
+    // Agrupa os dias do mês em semanas de calendário (com desconto de feriados/recessos e compensação de horas extras)
+    const diasSemFuncSet = new Set(Object.keys(estado?.configuracoes?.diasSemFuncionamento || {}));
+    const diasRegSet = new Set(metas.diasRegulares || [1, 2, 3, 4]);
+    const minDiaVal = metas.minutosDiaValido > 0 ? metas.minutosDiaValido : MINUTOS_DIA_VALIDO;
+
     const semanasMap = new Map();
     let diasValidosTotal = 0;
     let diasCurtosTotal = 0;
@@ -99,9 +104,12 @@ export function calcularMetricasMensaisIntegrante(funcId, mesIso, estado) {
     for (let dia = 1; dia <= totalDiasMes; dia++) {
         const diaPad = String(dia).padStart(2, "0");
         const dataIso = `${anoStr}-${mesStr}-${diaPad}`;
+        const dow = new Date(ano, mes - 1, dia).getDay();
         const minsDia = minutosPorDia[dataIso] || 0;
+        const ehRegular = diasRegSet.has(dow);
+        const ehSemFunc = diasSemFuncSet.has(dataIso);
 
-        if (minsDia >= MINUTOS_DIA_VALIDO) {
+        if (minsDia >= minDiaVal) {
             diasValidosTotal += 1;
         } else if (minsDia > 0) {
             diasCurtosTotal += 1;
@@ -114,21 +122,50 @@ export function calcularMetricasMensaisIntegrante(funcId, mesIso, estado) {
                 diaInicio: diaPad,
                 diaFim: diaPad,
                 minutos: 0,
-                diasValidos: 0
+                diasValidos: 0,
+                feriadosRegulares: 0,
+                diasRegDisponiveis: 0,
+                diasRegPresentes: 0,
+                diasForaRegulares: 0
             });
         }
         const sem = semanasMap.get(indiceSemana);
         sem.diaFim = diaPad;
         sem.minutos += minsDia;
-        if (minsDia >= MINUTOS_DIA_VALIDO) {
+        if (ehRegular && ehSemFunc) sem.feriadosRegulares += 1;
+        if (ehRegular && !ehSemFunc) sem.diasRegDisponiveis += 1;
+        if (ehRegular && !ehSemFunc && minsDia > 0) sem.diasRegPresentes += 1;
+        if ((!ehRegular || ehSemFunc) && minsDia > 0) sem.diasForaRegulares += 1;
+        if (minsDia >= minDiaVal) {
             sem.diasValidos += 1;
         }
     }
 
-    const semanas = Array.from(semanasMap.values()).map((s) => ({
-        ...s,
-        metaCumprida: s.minutos >= metas.minutosSemanaMeta && s.diasValidos >= metas.diasSemanaMeta
-    }));
+    let minutosRegularesTotal = 0;
+    let minutosExtrasTotal = 0;
+
+    const semanas = Array.from(semanasMap.values()).map((s) => {
+        const descontoMin = s.feriadosRegulares * minDiaVal;
+        const metaMinAjust = Math.max(0, metas.minutosSemanaMeta - descontoMin);
+        const diasMetaAjust = Math.max(0, Math.min(metas.diasSemanaMeta, s.diasRegDisponiveis));
+        const metaCumprida = metaMinAjust === 0
+            ? true
+            : (s.minutos >= metaMinAjust && s.diasValidos >= diasMetaAjust);
+        const minutosRegulares = Math.min(s.minutos, metaMinAjust);
+        const minutosExtras = Math.max(0, s.minutos - metaMinAjust);
+        minutosRegularesTotal += minutosRegulares;
+        minutosExtrasTotal += minutosExtras;
+        const compensouFora = metaCumprida && s.diasRegPresentes < diasMetaAjust && s.diasForaRegulares > 0;
+        return {
+            ...s,
+            metaMinAjust,
+            diasMetaAjust,
+            minutosRegulares,
+            minutosExtras,
+            compensouFora,
+            metaCumprida
+        };
+    });
 
     const metaMensalEstimada = metas.minutosSemanaMeta * 4;
     const percentualMensal = metaMensalEstimada > 0
@@ -145,6 +182,8 @@ export function calcularMetricasMensaisIntegrante(funcId, mesIso, estado) {
         metas,
         minutosPorDia,
         minutosTotais,
+        minutosRegularesTotal,
+        minutosExtrasTotal,
         minutosManha,
         minutosTarde,
         minutosNoite,

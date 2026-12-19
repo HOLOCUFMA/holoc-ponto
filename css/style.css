@@ -2583,3 +2583,175 @@ body {
 @media (prefers-reduced-motion: reduce) {
     .cm-barra-fill { transition: none !important; }
 }
+
+/* ==========================================
+   CALENDÁRIO DE DIAS SEM FUNCIONAMENTO (ADMIN v18)
+   ========================================== */
+.dsf-layout {
+    display: grid;
+    grid-template-columns: minmax(250px, 310px) 1fr;
+    gap: 16px;
+    align-items: start;
+}
+@media (max-width: 780px) {
+    .dsf-layout { grid-template-columns: 1fr; }
+}
+.dsf-cal-box {
+    background: #0e1420;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 12px;
+    padding: 12px;
+}
+.dsf-cal-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    color: #f1f5f9;
+    font-size: 0.9rem;
+}
+.dsf-nav-btn {
+    padding: 3px 10px !important;
+    min-width: 30px;
+    font-size: 1rem !important;
+    line-height: 1.2;
+}
+.dsf-sem-header,
+.dsf-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+}
+.dsf-sem-header {
+    font-size: 0.7rem;
+    color: #94a3b8;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+.dsf-dia-btn {
+    height: 32px;
+    border-radius: 7px;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    background: rgba(30, 41, 59, 0.45);
+    color: #e2e8f0;
+    font-size: 0.78rem;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.15s ease;
+}
+.dsf-dia-btn:hover {
+    border-color: rgba(45, 212, 191, 0.6);
+    background: rgba(45, 212, 191, 0.14);
+}
+.dsf-dia-btn.fds { color: #64748b; }
+.dsf-dia-btn.marcado {
+    background: rgba(245, 158, 11, 0.2);
+    border-color: rgba(251, 191, 36, 0.65);
+    color: #fde68a;
+    font-weight: 700;
+}
+.dsf-dia-btn.selecionado {
+    outline: 2px solid #2dd4bf;
+    outline-offset: 1px;
+}
+.dsf-dia-vazio { height: 32px; }
+.dsf-lado-direito {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.dsf-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 185px;
+    overflow-y: auto;
+}
+.dsf-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(251, 191, 36, 0.28);
+    font-size: 0.78rem;
+    color: #e2e8f0;
+}
+.dsf-item-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.dsf-item-meta span {
+    color: #94a3b8;
+    font-size: 0.72rem;
+}
+.dsf-vazio {
+    color: #94a3b8;
+    font-size: 0.78rem;
+    font-style: italic;
+}
+
+/* ==========================================
+   DIAS REGULARES POR VÍNCULO & HORAS EXTRAS (v19)
+   ========================================== */
+.meta-dias-wrap {
+    margin-top: 8px;
+}
+.meta-dias-lbl {
+    display: block;
+    font-size: 0.72rem;
+    color: #94a3b8;
+    margin-bottom: 5px;
+}
+.meta-dias-linha {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+.meta-dia-chk {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+}
+.meta-dia-chk input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+.meta-dia-chk span {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #94a3b8;
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    transition: all 0.15s ease;
+}
+.meta-dia-chk input:checked + span {
+    color: #0f172a;
+    background: #2dd4bf;
+    border-color: #2dd4bf;
+}
+.rend-extra-linha {
+    margin-top: 4px;
+    font-size: 0.76rem;
+    color: #94a3b8;
+}
+.rend-extra-badge {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #fde68a;
+    background: rgba(245, 158, 11, 0.18);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+}
