@@ -608,7 +608,7 @@ function calcularExtrasECompensacao(func, regs, estado, diasSemFuncSet) {
         if (totalMinutos > metaMinAjust) {
             extrasMin += (totalMinutos - metaMinAjust);
         }
-        if (metaMinAjust > 0 && totalMinutos >= metaMinAjust && diasVal >= diasMetaAjust && diasRegPres < diasMetaAjust && diasForaPres > 0) {
+        if (metaMinAjust > 0 && totalMinutos >= metaMinAjust && diasRegPres < diasMetaAjust && diasForaPres > 0) {
             compensouFora = true;
         }
     });

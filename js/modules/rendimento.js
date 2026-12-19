@@ -145,12 +145,17 @@ export function calcularMetricasMensaisIntegrante(funcId, mesIso, estado) {
     let minutosExtrasTotal = 0;
 
     const semanas = Array.from(semanasMap.values()).map((s) => {
-        const descontoMin = s.feriadosRegulares * minDiaVal;
-        const metaMinAjust = Math.max(0, metas.minutosSemanaMeta - descontoMin);
-        const diasMetaAjust = Math.max(0, Math.min(metas.diasSemanaMeta, s.diasRegDisponiveis));
+        // Cada semana usa o vínculo vigente naquela própria semana (via historicoVinculo)
+        const dataRefSem = `${anoStr}-${mesStr}-${s.diaFim}`;
+        const metasSem = obterMetasVinculo(func, dataRefSem, estado);
+        const minDiaSem = metasSem.minutosDiaValido > 0 ? metasSem.minutosDiaValido : minDiaVal;
+        const descontoMin = s.feriadosRegulares * minDiaSem;
+        const metaMinAjust = Math.max(0, metasSem.minutosSemanaMeta - descontoMin);
+        const diasMetaAjust = Math.max(0, Math.min(metasSem.diasSemanaMeta, s.diasRegDisponiveis));
+        // Compensação: bater as horas ajustadas da semana já cumpre a meta mesmo em menos dias
         const metaCumprida = metaMinAjust === 0
             ? true
-            : (s.minutos >= metaMinAjust && s.diasValidos >= diasMetaAjust);
+            : (s.minutos >= metaMinAjust);
         const minutosRegulares = Math.min(s.minutos, metaMinAjust);
         const minutosExtras = Math.max(0, s.minutos - metaMinAjust);
         minutosRegularesTotal += minutosRegulares;
@@ -158,6 +163,7 @@ export function calcularMetricasMensaisIntegrante(funcId, mesIso, estado) {
         const compensouFora = metaCumprida && s.diasRegPresentes < diasMetaAjust && s.diasForaRegulares > 0;
         return {
             ...s,
+            vinculoSemana: metasSem.vinculo,
             metaMinAjust,
             diasMetaAjust,
             minutosRegulares,
@@ -724,9 +730,7 @@ function construirHtmlGraficoSemanas(metricas) {
                 <span class="grafico-titulo-meta">Meta: ${escaparHtml(metricas.metas.horasSemanaTexto)}</span>
             </div>
             <div class="grafico-barras-area">
-                <div class="linha-meta-grafico" style="bottom: ${linhaMetaPct}%;">
-                    <span>Meta (${escaparHtml(metricas.metas.horasSemanaTexto)})</span>
-                </div>
+                <div class="linha-meta-grafico" style="bottom: ${linhaMetaPct}%;" title="Meta (${escaparHtml(metricas.metas.horasSemanaTexto)})"></div>
                 ${colunasHtml}
             </div>
             <div class="grafico-eixo-x">

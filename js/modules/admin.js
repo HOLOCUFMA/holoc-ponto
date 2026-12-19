@@ -209,10 +209,29 @@ export function inicializarEventosAdmin(getEstadoFn) {
     document.getElementById("btnDsfMesAnt")?.addEventListener("click", () => moverMesDsf(-1));
     document.getElementById("btnDsfMesProx")?.addEventListener("click", () => moverMesDsf(1));
 
+    const gerarIntervaloDsf = (ini, fim) => {
+        if (!ini) return [];
+        if (!fim || fim <= ini) return [ini];
+        const res = [];
+        const [a1, m1, d1] = ini.split("-").map(Number);
+        const dt = new Date(a1, m1 - 1, d1);
+        const [a2, m2, d2] = fim.split("-").map(Number);
+        const dtFim = new Date(a2, m2 - 1, d2);
+        let guard = 0;
+        while (dt <= dtFim && guard < 180) {
+            res.push(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`);
+            dt.setDate(dt.getDate() + 1);
+            guard++;
+        }
+        return res;
+    };
+
     document.getElementById("dsfCalendarioGrid")?.addEventListener("click", (e) => {
         const btn = e.target.closest("button[data-dsf-data]");
         if (!btn) return;
         const dIso = btn.getAttribute("data-dsf-data");
+        if (datasDsfSelecionadas.has(dIso)) datasDsfSelecionadas.delete(dIso);
+        else datasDsfSelecionadas.add(dIso);
         selecionarDataDsf(dIso, obterEstadoAtual());
     });
 
@@ -220,60 +239,102 @@ export function inicializarEventosAdmin(getEstadoFn) {
         const dIso = e.target.value;
         if (dIso && dIso.length === 10) {
             mesDsfAtual = dIso.slice(0, 7);
+            datasDsfSelecionadas.add(dIso);
             selecionarDataDsf(dIso, obterEstadoAtual());
         }
     });
 
+    document.getElementById("btnDsfAplicarIntervalo")?.addEventListener("click", () => {
+        const ini = document.getElementById("dsfDataInput")?.value || "";
+        const fim = document.getElementById("dsfDataFimInput")?.value || "";
+        if (!ini) return;
+        const lista = gerarIntervaloDsf(ini, fim);
+        lista.forEach((d) => datasDsfSelecionadas.add(d));
+        mesDsfAtual = ini.slice(0, 7);
+        dataDsfSelecionada = ini;
+        renderizarDiasSemFuncAdmin(obterEstadoAtual());
+    });
+
+    document.getElementById("btnDsfLimparSel")?.addEventListener("click", () => {
+        datasDsfSelecionadas.clear();
+        dataDsfSelecionada = "";
+        const inpFim = document.getElementById("dsfDataFimInput");
+        if (inpFim) inpFim.value = "";
+        renderizarDiasSemFuncAdmin(obterEstadoAtual());
+    });
+
     document.getElementById("formDiaSemFunc")?.addEventListener("submit", async (e) => {
         e.preventDefault();
-        const dataIso = document.getElementById("dsfDataInput")?.value || "";
+        const ini = document.getElementById("dsfDataInput")?.value || "";
+        const fim = document.getElementById("dsfDataFimInput")?.value || "";
         const tipo = document.getElementById("dsfTipoSelect")?.value || "Feriado";
         const motivo = document.getElementById("dsfMotivoInput")?.value.trim() || "";
-        if (!dataIso || !motivo) return;
+        const alvoSet = new Set(datasDsfSelecionadas);
+        if (ini && fim && fim >= ini) {
+            gerarIntervaloDsf(ini, fim).forEach((d) => alvoSet.add(d));
+        } else if (alvoSet.size === 0 && ini) {
+            alvoSet.add(ini);
+        }
+        const alvos = Array.from(alvoSet).sort();
+        if (alvos.length === 0 || !motivo) return;
         const estado = obterEstadoAtual();
         const mapa = { ...(estado.configuracoes?.diasSemFuncionamento || {}) };
-        mapa[dataIso] = { tipo, motivo, criadoEm: new Date().toISOString() };
+        const agoraIso = new Date().toISOString();
+        alvos.forEach((dIso) => {
+            mapa[dIso] = { tipo, motivo, criadoEm: agoraIso };
+        });
         await update(ref(db, DB_PATHS.configuracoes), { diasSemFuncionamento: mapa });
         await registrarAuditoria({
             acao: "DIA_SEM_FUNCIONAMENTO_MARCADO",
-            detalhes: `${formatarDataBr(dataIso)} — ${tipo}: ${motivo}`,
+            detalhes: `${alvos.length === 1 ? formatarDataBr(alvos[0]) : `${alvos.length} dia(s) (${formatarDataBr(alvos[0])} a ${formatarDataBr(alvos[alvos.length - 1])})`} — ${tipo}: ${motivo}`,
             autor: obterEmailAdmin()
         });
         const fb = document.getElementById("feedbackDsf");
         if (fb) {
-            fb.textContent = "✓ Dia salvo!";
+            fb.textContent = alvos.length === 1 ? "✓ Dia salvo!" : `✓ ${alvos.length} dias salvos!`;
             fb.style.color = "#2dd4bf";
-            setTimeout(() => { fb.textContent = ""; }, 3000);
+            setTimeout(() => { fb.textContent = ""; }, 3500);
         }
-        dataDsfSelecionada = dataIso;
+        datasDsfSelecionadas.clear();
+        const inpFim = document.getElementById("dsfDataFimInput");
+        if (inpFim) inpFim.value = "";
         renderizarDiasSemFuncAdmin({ ...estado, configuracoes: { ...estado.configuracoes, diasSemFuncionamento: mapa } });
     });
 
     const removerDataDsf = async (dataIso) => {
         if (!dataIso) return;
+        await removerDatasDsf([dataIso]);
+    };
+
+    const removerDatasDsf = async (listaDatas) => {
         const estado = obterEstadoAtual();
         const mapa = { ...(estado.configuracoes?.diasSemFuncionamento || {}) };
-        const ant = mapa[dataIso];
-        if (!ant) return;
-        delete mapa[dataIso];
+        const removidas = listaDatas.filter((d) => Boolean(mapa[d]));
+        if (removidas.length === 0) return;
+        removidas.forEach((d) => delete mapa[d]);
         await update(ref(db, DB_PATHS.configuracoes), { diasSemFuncionamento: mapa });
         await registrarAuditoria({
             acao: "DIA_SEM_FUNCIONAMENTO_REMOVIDO",
-            detalhes: `${formatarDataBr(dataIso)} — ${ant.tipo || ""}: ${ant.motivo || ""}`,
+            detalhes: removidas.length === 1
+                ? `${formatarDataBr(removidas[0])}`
+                : `${removidas.length} dia(s) removidos`,
             autor: obterEmailAdmin()
         });
         const fb = document.getElementById("feedbackDsf");
         if (fb) {
-            fb.textContent = "Marcação removida.";
+            fb.textContent = removidas.length === 1 ? "Marcação removida." : `${removidas.length} marcações removidas.`;
             fb.style.color = "#94a3b8";
             setTimeout(() => { fb.textContent = ""; }, 3000);
         }
+        datasDsfSelecionadas.clear();
         renderizarDiasSemFuncAdmin({ ...estado, configuracoes: { ...estado.configuracoes, diasSemFuncionamento: mapa } });
     };
 
     document.getElementById("btnDsfRemover")?.addEventListener("click", async () => {
-        const dataIso = document.getElementById("dsfDataInput")?.value || dataDsfSelecionada;
-        await removerDataDsf(dataIso);
+        const alvos = datasDsfSelecionadas.size > 0
+            ? Array.from(datasDsfSelecionadas)
+            : (dataDsfSelecionada ? [dataDsfSelecionada] : []);
+        await removerDatasDsf(alvos);
     });
 
     document.getElementById("listaDiasSemFunc")?.addEventListener("click", async (e) => {
@@ -829,6 +890,7 @@ function renderizarPeriodosECategoriasAdmin(estado) {
 
 let mesDsfAtual = "";
 let dataDsfSelecionada = "";
+const datasDsfSelecionadas = new Set();
 
 function obterMesDsfAtual() {
     if (!mesDsfAtual) mesDsfAtual = obterDataLocalIso().slice(0, 7);
@@ -881,12 +943,31 @@ function renderizarDiasSemFuncAdmin(estado) {
             "dsf-dia-btn",
             (dow === 0 || dow === 6) ? "fds" : "",
             marcado ? "marcado" : "",
-            dataDsfSelecionada === dIso ? "selecionado" : ""
+            (datasDsfSelecionadas.has(dIso) || dataDsfSelecionada === dIso) ? "selecionado" : ""
         ].filter(Boolean).join(" ");
         const tip = marcado ? `${marcado.tipo || "Sem funcionamento"}: ${marcado.motivo || ""}` : `Marcar ${formatarDataBr(dIso)}`;
         cells += `<button type="button" class="${cls}" data-dsf-data="${dIso}" title="${escaparHtml(tip)}">${d}</button>`;
     }
     grid.innerHTML = cells;
+    const selInfo = document.getElementById("dsfSelecaoInfo");
+    const btnSalvar = document.getElementById("btnDsfSalvar");
+    const btnLimpar = document.getElementById("btnDsfLimparSel");
+    const btnRem = document.getElementById("btnDsfRemover");
+    const qtdSel = datasDsfSelecionadas.size;
+    if (selInfo) {
+        selInfo.textContent = qtdSel > 0
+            ? `${qtdSel} dia(s) selecionado(s) no calendário.`
+            : "Clique em um ou mais dias no calendário ou use De / Até.";
+    }
+    if (btnSalvar) {
+        btnSalvar.textContent = qtdSel > 1 ? `Marcar ${qtdSel} dias` : "Marcar dia sem funcionamento";
+    }
+    if (btnLimpar) btnLimpar.style.display = qtdSel > 0 ? "inline-flex" : "none";
+    const algumMarcado = Array.from(datasDsfSelecionadas).some((d) => Boolean(mapa[d]));
+    if (btnRem) {
+        btnRem.style.display = (algumMarcado || (dataDsfSelecionada && mapa[dataDsfSelecionada])) ? "inline-flex" : "none";
+        btnRem.textContent = qtdSel > 1 && algumMarcado ? "Remover selecionados" : "Remover marcação";
+    }
 
     const marcados = Object.entries(mapa)
         .filter(([, v]) => v && (v.motivo || v.tipo))
@@ -1729,7 +1810,11 @@ function renderizarConquistasAdmin(estado) {
         .sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
 
     const filtradas = stats.lista.filter((c) => {
-        if (filtroTipoConqAdmin !== "todas" && c.tipo !== filtroTipoConqAdmin) return false;
+        if (filtroTipoConqAdmin === "ninguem") {
+            if (c.fixaInalcancavel || c.quantidade > 0) return false;
+        } else if (filtroTipoConqAdmin !== "todas" && c.tipo !== filtroTipoConqAdmin) {
+            return false;
+        }
         if (termo) {
             const matchConq = normalizarTexto(c.nome).includes(termo) ||
                 normalizarTexto(c.tooltip).includes(termo) ||
@@ -1804,6 +1889,7 @@ function renderizarConquistasAdmin(estado) {
 
     const filtros = [
         ["todas", "Todas"],
+        ["ninguem", `Ninguém ainda (${stats.qtdNinguem})`],
         ["evento", "Evento único / Inalcançável"],
         ["mensal", "Mensais"],
         ["periodo", "Período"]
@@ -1828,7 +1914,7 @@ function renderizarConquistasAdmin(estado) {
                 <strong class="conq-resumo-valor">${stats.totalConquistas}</strong>
                 <span class="conq-resumo-sub">Período: ${escaparHtml(stats.periodoAtivoNome)}</span>
             </div>
-            <div class="conq-resumo-card">
+            <div class="conq-resumo-card conq-resumo-card-clicavel" data-conq-filtro="ninguem" title="Clique para filtrar apenas conquistas sem ganhadores">
                 <span class="conq-resumo-label">Ninguém ainda (0%)</span>
                 <strong class="conq-resumo-valor">${stats.qtdNinguem}</strong>
                 <span class="conq-resumo-sub">Exceto Inalcançável, reiniciam por período</span>

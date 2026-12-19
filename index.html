@@ -530,9 +530,15 @@
                                 <form id="formDiaSemFunc" class="form-admin-empilhado">
                                     <div class="linha-dupla-inputs">
                                         <div class="campo-grupo">
-                                            <label for="dsfDataInput">Data</label>
-                                            <input type="date" id="dsfDataInput" required>
+                                            <label for="dsfDataInput">Data inicial (De)</label>
+                                            <input type="date" id="dsfDataInput">
                                         </div>
+                                        <div class="campo-grupo">
+                                            <label for="dsfDataFimInput">Data final (Até · opcional)</label>
+                                            <input type="date" id="dsfDataFimInput">
+                                        </div>
+                                    </div>
+                                    <div class="linha-dupla-inputs">
                                         <div class="campo-grupo">
                                             <label for="dsfTipoSelect">Tipo</label>
                                             <select id="dsfTipoSelect">
@@ -542,14 +548,17 @@
                                                 <option value="Manutenção">Manutenção / Outro</option>
                                             </select>
                                         </div>
+                                        <div class="campo-grupo">
+                                            <label for="dsfMotivoInput">Motivo</label>
+                                            <input type="text" id="dsfMotivoInput" placeholder="Ex.: Recesso / Feriado" maxlength="120" required>
+                                        </div>
                                     </div>
-                                    <div class="campo-grupo">
-                                        <label for="dsfMotivoInput">Motivo</label>
-                                        <input type="text" id="dsfMotivoInput" placeholder="Ex.: Proclamação da República" maxlength="120" required>
-                                    </div>
+                                    <div class="dsf-sel-info" id="dsfSelecaoInfo">Clique em um ou mais dias no calendário ou use De / Até.</div>
                                     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                                        <button type="submit" class="btn-admin-primary">Marcar dia sem funcionamento</button>
-                                        <button type="button" class="btn-admin-sec" id="btnDsfRemover" style="display:none;">Remover marcação</button>
+                                        <button type="submit" class="btn-admin-primary" id="btnDsfSalvar">Marcar dia(s) sem funcionamento</button>
+                                        <button type="button" class="btn-admin-sec dsf-btn-dark" id="btnDsfAplicarIntervalo">Aplicar intervalo</button>
+                                        <button type="button" class="btn-admin-sec dsf-btn-dark" id="btnDsfLimparSel" style="display:none;">Limpar seleção</button>
+                                        <button type="button" class="btn-admin-sec dsf-btn-dark" id="btnDsfRemover" style="display:none; color:#fca5a5;">Remover marcação</button>
                                         <span id="feedbackDsf" class="texto-ajuda-admin"></span>
                                     </div>
                                 </form>
