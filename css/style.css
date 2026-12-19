@@ -1258,7 +1258,7 @@ body {
     font-size: 11px;
     line-height: 1;
     flex-shrink: 0;
-    clip-path: var(--forma);
+    clip-path: none;
 }
 
 /* Versão compacta para os quadros laterais */
@@ -1821,7 +1821,7 @@ body {
     width: 100%;
     height: 100%;
     background: var(--hc-c);
-    clip-path: var(--hc-forma);
+    clip-path: none;
     display: grid;
     place-items: center;
     color: #0b0f19;
@@ -2164,12 +2164,12 @@ body {
     height: 24px;
     display: grid;
     place-items: center;
-    clip-path: var(--forma);
+    clip-path: none;
     filter: drop-shadow(0 0 3px color-mix(in srgb, var(--c) 55%, transparent));
 }
 .selo.selo-icone-only i .selo-svg {
-    width: 68%;
-    height: 68%;
+    width: 100%;
+    height: 100%;
 }
 .selo.selo-icone-only.selo-icone-destaque {
     width: 30px;
@@ -3056,7 +3056,7 @@ body {
     animation: v23-beat 2.4s ease-in-out infinite;
 }
 /* Em 24px reduz um pouco o blur para não borrar a silhueta */
-.selo-icone-only:not(.selo-destaque):not(.cm-medalha-grande) .selo-svg {
+.selo-icone-only:not(.selo-icone-destaque):not(.cm-medalha-grande) .selo-svg {
     filter: drop-shadow(0 0 min(var(--blur, 0px), 3px) var(--glow, transparent));
 }
 /* Remove o antigo shimmer diagonal ::after das medalhas puras de outras raridades */
@@ -3165,4 +3165,90 @@ body {
     .selo-icone-only i::before {
         opacity: calc(var(--g-o, 0) * 0.55);
     }
+}
+
+/* ============================================================================
+   HOLOC PONTO v24 — MEDALHAS SEM RECORTE, TAMANHOS 28/34/48px E BRILHO TOTAL
+   ============================================================================ */
+
+/* Nunca recortar medalhas nem esconder brilho/anel cônico */
+.selo i,
+.selo.selo-icone-only,
+.selo.selo-icone-only i,
+.hc-toast .hc-icone,
+.hc-toast .hc-icone > i,
+.hc-toast .hc-icone > span {
+    clip-path: none !important;
+    overflow: visible !important;
+}
+
+/* Remove fundo sólido antigo dentro do ícone das pills e dos toasts */
+.selo:not(.selo-icone-only) i {
+    width: 20px !important;
+    height: 20px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+.selo:not(.selo-icone-only) i .selo-svg {
+    width: 100% !important;
+    height: 100% !important;
+}
+.hc-toast .hc-icone,
+.hc-toast .hc-icone > span {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+.hc-toast .hc-icone .selo-svg {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* Tamanhos maiores e nítidos no quadro lateral, destaque e modal */
+.quadro-selos-linha {
+    gap: 8px !important;
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+    overflow: visible !important;
+}
+.selo.selo-icone-only,
+.selo.selo-icone-only i {
+    width: 28px !important;
+    height: 28px !important;
+}
+.selo.selo-icone-only.selo-icone-destaque,
+.selo.selo-icone-only.selo-icone-destaque i {
+    width: 34px !important;
+    height: 34px !important;
+}
+.selo.selo-icone-only.cm-medalha-grande,
+.selo.selo-icone-only.cm-medalha-grande i {
+    width: 48px !important;
+    height: 48px !important;
+}
+.selo.selo-icone-only.cm-medalha-sm,
+.selo.selo-icone-only.cm-medalha-sm i {
+    width: 28px !important;
+    height: 28px !important;
+}
+.selo.selo-icone-only i .selo-svg {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* Garante anel cônico + brilho intenso mesmo em 28px/34px/48px */
+.selo-icone-only.selo-tier-inalcancavel i::after {
+    inset: -3px !important;
+    --rt: 2.2px;
+}
+.selo-icone-only.cm-medalha-grande.selo-tier-inalcancavel i::after {
+    inset: -4px !important;
+    --rt: 2.8px;
+}
+.selo-icone-only i::before {
+    inset: -38% !important;
+}
+.selo-icone-only.selo-icone-destaque .selo-svg,
+.selo-icone-only.cm-medalha-grande .selo-svg {
+    filter: drop-shadow(0 0 var(--blur, 0px) var(--glow, transparent)) !important;
 }
