@@ -1,105 +1,160 @@
 // ==========================================
-// ÍCONES SVG ANIMADOS DAS 50 CONQUISTAS - HOLOC UFMA
+// ÍCONES SVG ANIMADOS DAS 60 CONQUISTAS - HOLOC UFMA (v23)
 // ==========================================
-// Todos os SVGs usam currentColor para herdar automaticamente a cor dinâmica
-// da raridade de cada selo (.selo-tier-*). Animações leves em CSS (.g, .a-*).
+// Paleta baseada em tokens CSS (--c1, --c2, --glow) definidos por raridade.
+// Precursores e Rato de Laboratório (Inalcançável) têm moldura circular com raios.
 import { escaparHtml } from "../utils/helpers.js";
 
-const C = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
-const ST = "M12 12V3a9 9 0 0 1";
-const STAR = "f:M19 1.5l1.1 2.4 2.4 1.1-2.4 1.1L19 8.5l-1.1-2.4-2.4-1.1 2.4-1.1z";
+const HEX_FRAME = "<polygon class=\"p\" points=\"12,1.5 21,6.75 21,17.25 12,22.5 3,17.25 3,6.75\"/><polygon class=\"k\" points=\"12,4.6 18.3,8.3 18.3,15.7 12,19.4 5.7,15.7 5.7,8.3\"/>";
 
-// Formato: nome => [traço, preenchimento, parteAnimada, animacao, transformOrigin]
-const ICONES_MAP = {
-    "Precursores": ["M7 21V3", "M7 4h12l-3 4 3 4H7z", "", "fl"],
-    "Morador do HOLOC": ["", "M12 3L2.5 11.5H5V20h5.5v-5.5h3V20H19v-8.5h2.5z", "", "pu"],
-    "Corujão": ["", "M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z", "f:M18 3l.9 2.1L21 6l-2.1.9L18 9l-.9-2.1L15 6l2.1-.9z", "bl"],
-    "Madrugador": ["M3 20h18M12 4.5v3M5.4 8.6l1.9 1.9M18.6 8.6l-1.9 1.9", "M7 19a5 5 0 0 1 10 0z", "", "pu"],
-    "Relógio Suíço": [C(12, 12, 9), "", "s:M12 7v5l3.5 2", "hd"],
-    "No Segundo": [C(12, 13.5, 7.5) + "M10 2.5h4M12 2.5V6", "", "s:M12 13.5V9.5", "hd", "12px 13.5px"],
-    "Dobradinha": ["", "M3 4h13v7H3zM8 13h13v7H8z", "", "fl"],
-    "Sextou?": ["M12 14v6M8 20h8", "M3 4h18l-9 10z", "", "sw"],
-    "Segunda Braba": ["", "M13.5 2L4 14h6.5l-1 8L20 10h-6.5z", "", "pu"],
-    "Zero Esquecimento": ["", "M12 2.5l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-6zM7.5 12l1.6-1.6 2 2 4-4 1.6 1.6-5.6 5.6z", "", "pu"],
-    "Embalado": ["", "M12 2c.8 3.6 6 5.4 6 11.5a6 6 0 0 1-12 0c0-2.8 1.6-4.2 2.8-6 .5 1.8 1.2 2.8 2.2 3.2C11 8.5 10.6 5 12 2z", "", "fl"],
-    "Presença Firme": ["", "M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 4.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z", "", "fl"],
-    "Meta em Dia": [C(12, 12, 9), C(12, 12, 4), "", "pu"],
-    "Semana de Ouro": ["", "M7 2h4l1 5-3 1.5zM17 2h-4l-1 5 3 1.5z" + C(12, 15, 6.5) + C(12, 15, 3), "", "sw"],
-    "Primeiro Passo": ["M5 12h12M13 7l5 5-5 5", "", "", "sl"],
-    "Manhã no HOLOC": ["M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4", C(12, 12, 4), "", "sp"],
-    "Tarde no HOLOC": ["M3 15h18M5.5 18.5h13M12 5v2.5M5.8 8.8L7.4 10.4M18.2 8.8l-1.6 1.6", "M7.5 14a4.5 4.5 0 0 1 9 0z", "", "fl"],
-    "Duas na Semana": ["M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M8 3v4M16 3v4", C(9, 15, 1.5) + C(15, 15, 1.5), "", "pu"],
-    "Conta Fechada": ["M12 3v18M6 21h12M4 8h16M6 8l-2 6h4zM18 8l-2 6h4z", "", "", "sw"],
-    "Hora Extra": [C(11, 12, 7) + "M11 8v4l2.5 1.5", "", "s:M18 4v5M15.5 6.5h5", "pu"],
-    "Além do Expediente": ["M6 3h12M6 21h12M7 3v3l5 6-5 6v3M17 3v3l-5 6 5 6v3", "", "s:M12 14v4", "fl"],
-    "Bateu Cartão": ["", "M3 5h18v14H3z" + C(8.5, 11, 2.2) + "M13 9h5v2h-5zM13 13h5v2h-5zM5.5 15h6v1.5h-6z", "", "fl"],
-    "Largada": ["", C(12, 12, 10) + "M10 8l6 4-6 4z", "", "pu"],
-    "Fechou o Ciclo": ["M20 12a8 8 0 1 1-2.6-5.9", "M20.5 3v6.5H14z", "", "sp"],
-    "Primeiro do Dia": ["M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M5 19l2-2", C(12, 12, 4.5), "", "sp"],
-    "Apaga a Luz": ["", "M12 2a6.5 6.5 0 0 0-3.5 12c.5.5 1 1.2 1 2h5c0-.8.5-1.5 1-2A6.5 6.5 0 0 0 12 2zM9.5 18h5v1.5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2z", "", "bl"],
-    "Semana Cheia": ["", "M7 2h2v3H7zM15 2h2v3h-2zM3 6h18v15H3zM6 11h3v3H6zM10.5 11h3v3h-3zM15 11h3v3h-3zM6 15.5h3v3H6zM10.5 15.5h3v3h-3z", "", "fl"],
-    "Os 3 Turnos": ["M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5", "", "", "fl"],
-    "Dupla Jornada": [C(9, 12, 6) + C(15, 12, 6), "", "", "pu"],
-    "Três em Um": [C(12, 8, 5) + C(8, 15, 5) + C(16, 15, 5), "", "", "pu"],
-    "Plantão FDS": ["M17 10h1.5a2.5 2.5 0 0 1 0 5H17M3 21.5h15", "M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z", "s:M8.5 2v3M12.5 2v3", "fl"],
-    "Maratonista": ["M5 5l7 7-7 7M12 5l7 7-7 7", "", "", "sl"],
-    "10 Dias Válidos": [C(12, 12, 9) + "M7.5 12.5l3 3 6-6.5", "", "", "pu"],
-    "25 Dias Válidos": ["M2.5 13l4.5 4.5L15 8.5M10 16.5l1.5 1.5L21.5 7.5", "", "", "pu"],
-    "25 Horas": [C(12, 12, 9), ST + " 9 9z", "", ""],
-    "50 Horas": [C(12, 12, 9), ST + " 0 18z", "", ""],
-    "100 Horas": [C(12, 12, 9), "M12 12V3a9 9 0 1 1-9 9z", "", ""],
-    "150 Horas": [C(12, 12, 10.2), C(12, 12, 6.8), "", "pu"],
-    "Dono da Noite": ["", "M4.5 3.5l3.5 2.5h8l3.5-2.5V13a7.5 7.5 0 0 1-15 0z" + C(9, 10, 2.3) + C(15, 10, 2.3) + "M12 12.5l1.4 2h-2.8z", "", "fl"],
-    "Abertura de Ouro": ["M4 21h16M18 21V4h-5", "M6 3l8 2.5v14.5L6 22zM11 11.5h1.5v2H11z", "", "fl"],
-    "Guardião da Chave": [C(8, 12, 4.5) + "M12.5 12H21M18 12v4M21 12v3.5", "", "", "sw"],
-    "Mais Pontual": [C(12, 13, 7.5) + "M3 6l3-3M21 6l-3-3", "", "s:M12 9v4l2.5 1.5", "hd", "12px 13px"],
-    "Dono da Dobradinha": ["M4 4h11v11H4z", "M9 9h11v11H9z", "", "fl"],
-    "No Topo": ["M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3", "M7 3h10v6a5 5 0 0 1-10 0zM11 14h2v4h-2zM7 21v-2.5h10V21z", "", "fl"],
-    "Recorde de Dias": ["", "M3 14h4v7H3zM10 9h4v12h-4zM17 3h4v18h-4z", "", "fl"],
-    "Maior Sequência": ["M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1", "", "", "pu"],
-    "Maior Turno": ["", "M6 2h12v2.5c0 3-3 4.5-4 7.5 1 3 4 4.5 4 7.5V22H6v-2.5c0-3 3-4.5 4-7.5-1-3-4-4.5-4-7.5z", "", "fl"],
-    "Colecionador": ["", "M6 3h12l4 6-10 12L2 9zM12 17.5L7.8 10h8.4z", "", "pu"],
-    "Abriu o Mês": ["M8 11V7a4 4 0 0 1 7.6-1.8", "M5 11h14v10H5zM11 14h2v4h-2z", "", "sw"],
-    "Primeira Meta": ["", C(12, 9, 6.5) + C(12, 9, 2.8) + "M8.5 15.5L6 22l6-3 6 3-2.5-6.5z", "", "sw"],
-    "Sprint de 15h": ["", "M12 2c4 2 6 6 5.5 11L15 16H9l-2.5-3C6 8 8 4 12 2zM9 17.5h6L14 22h-4z" + C(12, 9, 2), "", "fl"],
-    "Pioneiro do FDS": ["", "M12 3l10 17H2zM12 11l3.5 9h-7z", "", "fl"],
-    "Estreou o Período": ["", "M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z", "", "pu"],
-    "Primeiro 25h": [C(10, 14, 8.2), "M10 14V6a8 8 0 0 1 8 8z", STAR, "bl"],
-    "Primeiro 50h": [C(10, 14, 8.2), "M10 14V6a8 8 0 0 1 0 16z", STAR, "bl"],
-    "Primeiro 100h": [C(10, 14, 8.2), "M10 14V6a8 8 0 1 1-8 8z", STAR, "bl"],
-    "Primeiro 150h": [C(10, 14, 8.7), C(10, 14, 5), STAR, "bl"],
-    "Veterano do HOLOC": ["", "M12 2.5l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-6l8-3zm0 4.5l1.3 2.8 3 .4-2.2 2.1.5 3L12 13.8l-2.6 1.5.5-3-2.2-2.1 3-.4L12 7z", "", "pu"],
-    "Lenda do HOLOC": ["M5 19h14M6 16l-2-8 5 4 3-6 3 6 5-4-2 8z", "", "f:M12 2.2l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z", "bl"],
-    "Rato de Laboratório": ["M18.5 14c2 0 3 .8 3 2.2 0 1.4-1.2 2.3-2.8 2.3", "M7.5 8.5a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2zm7.2 0a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2zM5 13c0-3 3.2-5 7-5 3.6 0 6.8 2 6.8 5s-2.4 5-6.8 5C7.6 18 5 16 5 13zm3.6-1a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm-2.1 3.4l-2 .6m2-1.4l-2.2-.3", "", "sw"]
+const ICONES_POR_ID = {
+    "precursores": "<g class=\"rays\" stroke=\"var(--c1)\" stroke-width=\"1.1\" stroke-linecap=\"round\"><path d=\"M12 .8v2.6M12 20.6v2.6M.8 12h2.6M20.6 12h2.6M4 4l1.8 1.8M18.2 18.2 20 20M4 20l1.8-1.8M18.2 5.8 20 4\"/></g><circle cx=\"12\" cy=\"12\" r=\"8.6\" fill=\"#0b1220\" stroke=\"var(--c1)\" stroke-width=\"1.5\"/><path d=\"M12 4.2l1.7 6.1 6.1 1.7-6.1 1.7L12 19.8l-1.7-6.1L4.2 12l6.1-1.7z\" fill=\"var(--c2)\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\" fill=\"var(--c1)\"/><path class=\"spark\" d=\"M20 2l.9 2.1L23 5l-2.1.9L20 8l-.9-2.1L17 5l2.1-.9z\" fill=\"#fff\"/>",
+    "morador_holoc": "__HEX__<path class=\"q\" d=\"M12 5.800l6 5h-1.600V17H7.600v-6.200H6z\"/><rect class=\"k\" x=\"11\" y=\"13\" width=\"2\" height=\"4\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "corujao": "__HEX__<path class=\"q\" d=\"M7 8.500l2.5 1.200h5L17 8.500v6a5 5 0 0 1-10 0z\"/><circle class=\"k\" cx=\"9.8\" cy=\"12.3\" r=\"1.8\"/><circle class=\"k\" cx=\"14.2\" cy=\"12.3\" r=\"1.8\"/><circle class=\"p\" cx=\"9.8\" cy=\"12.3\" r=\".7\"/><circle class=\"p\" cx=\"14.2\" cy=\"12.3\" r=\".7\"/><path class=\"p\" d=\"M12 13.500l-.9 1.500h1.800z\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "madrugador": "__HEX__<path class=\"q\" d=\"M7.5 15.500a4.5 4.5 0 0 1 9 0z\"/><path class=\"s1\" d=\"M6 17.500h12M12 6.500v1.800M7.3 9.300l1.2 1.200M16.7 9.300l-1.2 1.2\"/>",
+    "relogio_suico": "__HEX__<circle class=\"s2\" cx=\"12\" cy=\"12\" r=\"5\"/><path class=\"s1\" d=\"M12 7.8v.9M12 15.3v.9M7.8 12h.9M15.3 12h.9M12 12V9.8M12 12l2 1.2\"/>",
+    "no_segundo": "__HEX__<circle class=\"s2\" cx=\"12\" cy=\"12\" r=\"3.6\"/><path class=\"s1\" d=\"M12 6v2.8M12 15.2V18M6 12h2.8M15.2 12H18\"/><circle class=\"q\" cx=\"12\" cy=\"12\" r=\"1\"/>",
+    "dobradinha": "__HEX__<path class=\"s2\" d=\"M7.5 8.500L11 12l-3.5 3.5\"/><path class=\"s1\" d=\"M12.5 8.500L16 12l-3.5 3.5\"/>",
+    "sextou": "__HEX__<path class=\"q\" d=\"M7.5 7h9L12 12.500z\"/><path class=\"s1\" d=\"M12 12.500v5M9.5 17.500h5\"/>",
+    "segunda_braba": "__HEX__<path class=\"s1\" d=\"M8.5 12h7\"/><rect class=\"q\" x=\"6.8\" y=\"9.5\" width=\"2.2\" height=\"5\" rx=\".6\"/><rect class=\"q\" x=\"15\" y=\"9.5\" width=\"2.2\" height=\"5\" rx=\".6\"/>",
+    "zero_esquecimento": "__HEX__<circle class=\"q\" cx=\"12\" cy=\"12\" r=\"4.8\"/><path d=\"M9.8 12.200l1.7 1.7 2.9-3.3\" fill=\"none\" stroke=\"#0b1220\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+    "embalado": "__HEX__<path class=\"s2\" d=\"M6.8 15.500a5.5 5.5 0 1 1 10.4 0\"/><path class=\"s1\" d=\"M12 15l2.6-3.8\"/><circle class=\"p\" cx=\"12\" cy=\"15\" r=\"1.2\"/>",
+    "presenca_firme": "__HEX__<path class=\"q\" d=\"M12 5.800a4.2 4.2 0 0 1 4.2 4.200c0 3-4.2 7.7-4.2 7.700S7.8 13 7.8 10A4.2 4.2 0 0 1 12 5.800z\"/><circle class=\"k\" cx=\"12\" cy=\"10\" r=\"1.6\"/>",
+    "meta_em_dia": "__HEX__<rect class=\"s2\" x=\"8\" y=\"7.5\" width=\"8\" height=\"10\" rx=\"1.2\"/><rect class=\"p\" x=\"10.2\" y=\"6\" width=\"3.6\" height=\"2.4\" rx=\".8\"/><path class=\"s1\" d=\"M10 12.800l1.5 1.5 2.5-3\"/>",
+    "semana_de_ouro": "__HEX__<path class=\"q\" d=\"M8.5 6.500h7V10a3.5 3.5 0 0 1-7 0z\"/><path class=\"s1\" d=\"M8.5 7.500H6.800c0 2 .8 3 2 3.200M15.5 7.500h1.700c0 2-.8 3-2 3.2\"/><rect class=\"q\" x=\"11.2\" y=\"13.5\" width=\"1.6\" height=\"2.3\"/><rect class=\"p\" x=\"9\" y=\"16\" width=\"6\" height=\"1.6\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "primeiro_passo": "__HEX__<ellipse class=\"q\" cx=\"12\" cy=\"14\" rx=\"2.6\" ry=\"3.4\"/><circle class=\"q\" cx=\"9.6\" cy=\"9.2\" r=\".9\"/><circle class=\"q\" cx=\"11.6\" cy=\"8.2\" r=\".9\"/><circle class=\"q\" cx=\"13.7\" cy=\"8.6\" r=\".9\"/>",
+    "manha_holoc": "__HEX__<circle class=\"q\" cx=\"12\" cy=\"12\" r=\"2.8\"/><path class=\"s1\" d=\"M12 6.300v1.500M12 16.200v1.500M6.3 12h1.500M16.2 12h1.500M8 8l1 1M15 15l1 1M8 16l1-1M15 9l1-1\"/>",
+    "tarde_holoc": "__HEX__<circle class=\"p\" cx=\"15\" cy=\"9\" r=\"2\"/><path class=\"q\" d=\"M8.5 16.500a2.8 2.8 0 0 1-.3-5.6 3.8 3.8 0 0 1 7.2 1 2.3 2.3 0 0 1 .1 4.600z\"/>",
+    "duas_na_semana": "__HEX__<rect class=\"q\" x=\"6.8\" y=\"8.5\" width=\"1.8\" height=\"7\" rx=\".7\"/><rect class=\"q\" x=\"9.2\" y=\"8.5\" width=\"1.8\" height=\"7\" rx=\".7\"/><g class=\"p\" opacity=\".35\"><rect x=\"11.6\" y=\"8.5\" width=\"1.8\" height=\"7\" rx=\".7\"/><rect x=\"14\" y=\"8.5\" width=\"1.8\" height=\"7\" rx=\".7\"/><rect x=\"16.4\" y=\"8.5\" width=\"1.2\" height=\"7\" rx=\".6\"/></g>",
+    "conta_fechada": "__HEX__<path class=\"s1\" d=\"M7.5 8.500h9M12 6.500v11M9.5 17.500h5\"/><path class=\"s2\" d=\"M8.5 8.500l-1.7 3.800h3.400zM15.5 8.500l-1.7 3.800h3.400z\"/>",
+    "hora_extra": "__HEX__<circle class=\"s2\" cx=\"11\" cy=\"13\" r=\"4\"/><path class=\"s1\" d=\"M11 11v2l1.3.9\"/><path class=\"q\" d=\"M16 5.800h1.200v1.700h1.700v1.200h-1.700v1.700H16V8.700h-1.700V7.500H16z\"/>",
+    "alem_do_expediente": "__HEX__<circle class=\"s2\" cx=\"10.2\" cy=\"12\" r=\"4\"/><path class=\"s1\" d=\"M10.2 9.800V12l1.5 1\"/><path class=\"s2\" d=\"M15 12h3.200M16.8 10.400l1.6 1.6-1.6 1.6\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "bateu_cartao": "__HEX__<rect class=\"s2\" x=\"7\" y=\"8\" width=\"10\" height=\"8\" rx=\"1.2\"/><rect class=\"q\" x=\"7\" y=\"10\" width=\"10\" height=\"1.8\"/><rect class=\"p\" x=\"8.6\" y=\"13.2\" width=\"2.2\" height=\"1.6\" rx=\".4\"/>",
+    "largada": "__HEX__<path class=\"q\" d=\"M12 6.500a4 4 0 0 1 4 4v3l1 1.500H7l1-1.500v-3a4 4 0 0 1 4-4z\"/><path class=\"p\" d=\"M10.5 16.500a1.5 1.5 0 0 0 3 0z\"/>",
+    "fechou_ciclo": "__HEX__<rect class=\"q\" x=\"8\" y=\"11\" width=\"8\" height=\"6\" rx=\"1.2\"/><path class=\"s1\" d=\"M9.8 11V9.500a2.2 2.2 0 0 1 4.4 0V11\"/><circle class=\"k\" cx=\"12\" cy=\"14\" r=\".9\"/>",
+    "primeiro_do_dia": "__HEX__<path class=\"q\" d=\"M7.5 10h7v4a3 3 0 0 1-3 3h-1a3 3 0 0 1-3-3z\"/><path class=\"s2\" d=\"M14.5 11h1a1.6 1.6 0 0 1 0 3.200h-1\"/><path class=\"s1\" d=\"M10 6.500c-.6.8.6 1.4 0 2.300M12.5 6.500c-.6.8.6 1.4 0 2.3\"/>",
+    "apaga_a_luz": "__HEX__<path class=\"s2\" d=\"M9 8.500a5 5 0 1 0 6 0\"/><path class=\"s1\" d=\"M12 6.500v5\"/>",
+    "semana_cheia": "__HEX__<circle class=\"q\" cx=\"12\" cy=\"7.8\" r=\"1.5\"/><circle class=\"q\" cx=\"16\" cy=\"10.7\" r=\"1.5\"/><circle class=\"q\" cx=\"14.5\" cy=\"15.4\" r=\"1.5\"/><circle class=\"q\" cx=\"9.5\" cy=\"15.4\" r=\"1.5\"/><circle class=\"q\" cx=\"8\" cy=\"10.7\" r=\"1.5\"/><circle class=\"s1\" cx=\"12\" cy=\"12.4\" r=\"1.2\"/>",
+    "os_3_turnos": "__HEX__<circle class=\"q\" cx=\"8.2\" cy=\"12\" r=\"2\"/><circle class=\"s2\" cx=\"12\" cy=\"12\" r=\"2\"/><path class=\"q\" d=\"M12 10a2 2 0 0 0 0 4z\"/><circle class=\"s1\" cx=\"15.8\" cy=\"12\" r=\"2\"/>",
+    "dupla_jornada": "__HEX__<path class=\"s2\" d=\"M7 12h3.5l3.5-3.500h2M10.5 12l3.5 3.500h2\"/><circle class=\"q\" cx=\"16.8\" cy=\"8.5\" r=\"1.4\"/><circle class=\"q\" cx=\"16.8\" cy=\"15.5\" r=\"1.4\"/>",
+    "tres_em_um": "__HEX__<g opacity=\".8\"><circle class=\"q\" cx=\"12\" cy=\"9.2\" r=\"2.8\"/><circle class=\"p\" cx=\"9.4\" cy=\"13.7\" r=\"2.8\"/><circle class=\"q\" cx=\"14.6\" cy=\"13.7\" r=\"2.8\"/></g><circle class=\"k\" cx=\"12\" cy=\"12.3\" r=\"1\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "plantao_fds": "__HEX__<path class=\"q\" d=\"M8.5 15v-3a3.5 3.5 0 0 1 7 0v3z\"/><rect class=\"p\" x=\"7.5\" y=\"15\" width=\"9\" height=\"2\" rx=\".8\"/><path class=\"s1\" d=\"M12 6.500v1.200M7.2 8.200l.9.9M16.8 8.200l-.9.9\"/>",
+    "maratonista": "__HEX__<path class=\"s1\" d=\"M8 18V6\"/><path class=\"q\" d=\"M9.5 6.500h2.500v2.500H9.500zM14.5 6.500H17v2.500h-2.500zM12 9h2.500v2.500H12zM9.5 11.500H12V14H9.500z\"/><path class=\"p\" d=\"M12 6.500h2.500V9H12zM9.5 9H12v2.500H9.500zM14.5 9H17v2.500h-2.500zM12 11.500h2.500V14H12z\" opacity=\".5\"/>",
+    "dias_10": "__HEX__<circle class=\"s2\" style=\"stroke-linecap:butt\" cx=\"12\" cy=\"12\" r=\"5\" pathLength=\"10\" stroke-dasharray=\".75 .25\"/><circle class=\"q\" cx=\"12\" cy=\"12\" r=\"1.7\"/>",
+    "dias_25": "__HEX__<circle class=\"q\" cx=\"12\" cy=\"10.5\" r=\"3.6\"/><rect class=\"p\" x=\"11.2\" y=\"13.5\" width=\"1.6\" height=\"3.8\"/><path class=\"s1\" d=\"M8.5 17.500h7\"/>",
+    "marco_25h": "__HEX__<path class=\"q\" d=\"M7.2 14.500h2v3h-2z\"/><path class=\"p\" opacity=\".35\" d=\"M10 12h2v5.500h-2zM12.8 9.500h2v8h-2zM15.6 7h2v10.500h-2z\"/>",
+    "marco_50h": "__HEX__<path class=\"q\" d=\"M7.2 14.500h2v3h-2zM10 12h2v5.500h-2z\"/><path class=\"p\" opacity=\".35\" d=\"M12.8 9.500h2v8h-2zM15.6 7h2v10.500h-2z\"/>",
+    "marco_100h": "__HEX__<path class=\"q\" d=\"M7.2 14.500h2v3h-2zM10 12h2v5.500h-2zM12.8 9.500h2v8h-2z\"/><path class=\"p\" opacity=\".35\" d=\"M15.6 7h2v10.500h-2z\"/>",
+    "marco_150h": "__HEX__<path class=\"q\" d=\"M7.2 14.500h2v3h-2zM10 12h2v5.500h-2zM12.8 9.500h2v8h-2zM15.6 7h2v10.500h-2z\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "dono_da_noite": "__HEX__<path class=\"q\" d=\"M15.5 14.800A5 5 0 1 1 10.3 7a4.1 4.1 0 0 0 5.2 7.800z\"/><circle class=\"p\" cx=\"15.5\" cy=\"9\" r=\"1.1\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "abertura_de_ouro": "__HEX__<path class=\"q\" d=\"M8 6.500l6-1.200v13.400l-6-1.200z\"/><path class=\"s1\" d=\"M14 7h2.500v10H14\"/><circle class=\"k\" cx=\"12.2\" cy=\"12\" r=\".8\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "guardiao_chave": "__HEX__<circle class=\"s2\" cx=\"9.5\" cy=\"10\" r=\"2.6\"/><path class=\"s2\" d=\"M11.4 12l5.1 5.100M14.4 15l1.6-1.600M16.1 16.700l1.2-1.2\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "mais_pontual": "__HEX__<circle class=\"s2\" cx=\"12\" cy=\"13\" r=\"4.6\"/><rect class=\"p\" x=\"11\" y=\"5.6\" width=\"2\" height=\"1.6\"/><path class=\"s1\" d=\"M12 13v-2.8\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "dono_dobradinha": "__HEX__<circle class=\"q\" cx=\"10\" cy=\"12\" r=\"3.6\" opacity=\".35\"/><circle class=\"s2\" cx=\"10\" cy=\"12\" r=\"3.6\"/><circle class=\"s1\" cx=\"14\" cy=\"12\" r=\"3.6\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "no_topo": "__HEX__<path class=\"q\" d=\"M5.8 17.500l5-8.5 2.5 4 1.5-2 3.9 6.500z\"/><path class=\"s1\" d=\"M10.8 9V5.8\"/><path class=\"p\" d=\"M10.8 5.800h3l-1 1 1 1h-3z\"/><path class=\"spark q\" d=\"M20 2l1 2.200L23 5l-2 .8L20 8l-1-2.200L17 5l2-.8z\"/>",
+    "recorde_dias": "__HEX__<rect class=\"s2\" x=\"7\" y=\"8\" width=\"10\" height=\"9\" rx=\"1.5\"/><path class=\"s1\" d=\"M9.5 6.500v2M14.5 6.500v2\"/><path class=\"q\" d=\"M12 10.200l.9 1.8 2 .3-1.45 1.4.35 2L12 14.700l-1.8.9.35-2L9.1 12.300l2-.3z\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "maior_sequencia": "__HEX__<path class=\"q\" d=\"M12 5.500c.5 2.5 3.5 3.8 3.5 7a3.5 3.5 0 0 1-7 0c0-1.2.6-2 1.2-2.7.2 1 .7 1.5 1.3 1.7-.2-2.3-.3-4 1-6z\"/><path class=\"p\" d=\"M12 16.500a1.5 1.5 0 0 1-1.5-1.500c0-.9.8-1.4 1.5-2.3.7.9 1.5 1.4 1.5 2.300a1.5 1.5 0 0 1-1.5 1.500z\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "maior_turno": "__HEX__<path class=\"s1\" d=\"M8.5 6.500h7M8.5 17.500h7\"/><path class=\"q\" d=\"M9 7c0 3 3 3.5 3 5s-3 2-3 5h6c0-3-3-3.5-3-5s3-2 3-5z\"/><path class=\"p\" d=\"M10.2 16.500h3.600L12 14.300z\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "colecionador": "__HEX__<rect class=\"q\" x=\"7\" y=\"7\" width=\"4.5\" height=\"4.5\" rx=\"1\"/><rect class=\"p\" x=\"12.5\" y=\"7\" width=\"4.5\" height=\"4.5\" rx=\"1\"/><rect class=\"p\" x=\"7\" y=\"12.5\" width=\"4.5\" height=\"4.5\" rx=\"1\"/><rect class=\"q\" x=\"12.5\" y=\"12.5\" width=\"4.5\" height=\"4.5\" rx=\"1\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "abriu_o_mes": "__HEX__<rect class=\"s2\" x=\"7\" y=\"8\" width=\"10\" height=\"8.5\" rx=\"1.5\"/><path class=\"s1\" d=\"M7 11h10M9.5 6.5v2M14.5 6.5v2\"/><rect class=\"p\" x=\"8.8\" y=\"12.6\" width=\"2.4\" height=\"2\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "primeira_meta": "__HEX__<circle class=\"s2\" cx=\"12\" cy=\"12\" r=\"4.8\"/><circle class=\"q\" cx=\"12\" cy=\"12\" r=\"1.9\"/><path class=\"s1\" d=\"M12 12l4.2-4.2\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "sprint_15h": "__HEX__<path class=\"q\" d=\"M13.2 5.8L8.5 12.5h3l-.9 5.7 4.9-7h-3.2z\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "pioneiro_fds": "__HEX__<rect class=\"q\" x=\"7\" y=\"9.5\" width=\"10\" height=\"7.5\" rx=\"1.2\"/><path class=\"s1\" d=\"M10 9.5V7.8h4v1.7\"/><rect class=\"k\" x=\"11\" y=\"12\" width=\"2\" height=\"1.8\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "estreou_periodo": "__HEX__<path class=\"s2\" d=\"M16.5 12a4.5 4.5 0 1 1-1.4-3.2\"/><path class=\"p\" d=\"M17 6.3v3.4h-3.400z\"/><circle class=\"q\" cx=\"12\" cy=\"12\" r=\"1.3\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "primeiro_25h": "__HEX__<circle class=\"s2\" cx=\"12\" cy=\"12\" r=\"4.8\"/><path class=\"q\" d=\"M12 12V7.2A4.8 4.8 0 0 1 16.8 12z\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "primeiro_50h": "__HEX__<circle class=\"s2\" cx=\"12\" cy=\"12\" r=\"4.8\"/><path class=\"q\" d=\"M12 7.2a4.8 4.8 0 0 1 0 9.6z\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "primeiro_100h": "__HEX__<circle class=\"q\" cx=\"12\" cy=\"12\" r=\"4.8\"/><path d=\"M12 9v3l2 1.2\" fill=\"none\" stroke=\"#0b1220\" stroke-width=\"1.5\" stroke-linecap=\"round\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "primeiro_150h": "__HEX__<circle class=\"s1\" cx=\"12\" cy=\"12\" r=\"5.5\"/><circle class=\"q\" cx=\"12\" cy=\"12\" r=\"3.2\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "veterano_holoc": "__HEX__<path class=\"q\" d=\"M12 5.7l5 1.8v4c0 3-2.1 4.9-5 6-2.9-1.1-5-3-5-6v-4z\"/><path d=\"M9.6 11.300l2.4 2.4 2.4-2.4\" fill=\"none\" stroke=\"#0b1220\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "lenda_holoc": "__HEX__<path class=\"s2\" style=\"stroke-width:1.9\" d=\"M12 12c-1-2-4.3-2.5-4.3 0s3.3 2 4.3 0 4.3-2.5 4.3 0-3.3 2-4.3 0z\"/><circle class=\"p\" cx=\"12\" cy=\"12\" r=\"1\"/><path class=\"spark q\" d=\"M20 2l1 2.2L23 5l-2 .8L20 8l-1-2.2L17 5l2-.8z\"/>",
+    "rato_laboratorio": "<g class=\"rays\" stroke=\"var(--c1)\" stroke-width=\"1.1\" stroke-linecap=\"round\"><path d=\"M12 .8v2.6M12 20.6v2.6M.8 12h2.6M20.6 12h2.6M4 4l1.8 1.8M18.2 18.2 20 20M4 20l1.8-1.8M18.2 5.8 20 4\"/></g><circle cx=\"12\" cy=\"12\" r=\"8.6\" fill=\"#0b1220\" stroke=\"var(--c1)\" stroke-width=\"1.5\"/><circle cx=\"8.6\" cy=\"6.4\" r=\"2\" fill=\"var(--c1)\"/><circle cx=\"15.4\" cy=\"6.4\" r=\"2\" fill=\"var(--c1)\"/><path d=\"M10.2 7.6h3.6v1.6l3 5.2a2.1 2.1 0 0 1-1.8 3.2H9a2.1 2.1 0 0 1-1.8-3.2l3-5.2z\" fill=\"var(--c2)\"/><path d=\"M8.3 13.8h7.4l1 1.8a1 1 0 0 1-.9 1.5H8.2a1 1 0 0 1-.9-1.5z\" fill=\"var(--c1)\" opacity=\".9\"/><circle cx=\"11\" cy=\"11.5\" r=\".7\" fill=\"#0b1220\"/><circle cx=\"13.2\" cy=\"10.6\" r=\".5\" fill=\"#0b1220\"/><path class=\"spark\" d=\"M20 2l.9 2.1L23 5l-2.1.9L20 8l-.9-2.1L17 5l2.1-.9z\" fill=\"#fff\"/>",
 };
 
-const st = (d) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
-const fl = (d) => `<path d="${d}"/>`;
+const ID_POR_NOME = {
+    "Precursores": "precursores",
+    "Morador do HOLOC": "morador_holoc",
+    "Corujão": "corujao",
+    "Madrugador": "madrugador",
+    "Relógio Suíço": "relogio_suico",
+    "No Segundo": "no_segundo",
+    "Dobradinha": "dobradinha",
+    "Sextou?": "sextou",
+    "Segunda Braba": "segunda_braba",
+    "Zero Esquecimento": "zero_esquecimento",
+    "Embalado": "embalado",
+    "Presença Firme": "presenca_firme",
+    "Meta em Dia": "meta_em_dia",
+    "Semana de Ouro": "semana_de_ouro",
+    "Primeiro Passo": "primeiro_passo",
+    "Manhã no HOLOC": "manha_holoc",
+    "Tarde no HOLOC": "tarde_holoc",
+    "Duas na Semana": "duas_na_semana",
+    "Conta Fechada": "conta_fechada",
+    "Hora Extra": "hora_extra",
+    "Além do Expediente": "alem_do_expediente",
+    "Bateu Cartão": "bateu_cartao",
+    "Largada": "largada",
+    "Fechou o Ciclo": "fechou_ciclo",
+    "Primeiro do Dia": "primeiro_do_dia",
+    "Apaga a Luz": "apaga_a_luz",
+    "Semana Cheia": "semana_cheia",
+    "Os 3 Turnos": "os_3_turnos",
+    "Dupla Jornada": "dupla_jornada",
+    "Três em Um": "tres_em_um",
+    "Plantão FDS": "plantao_fds",
+    "Maratonista": "maratonista",
+    "10 Dias Válidos": "dias_10",
+    "25 Dias Válidos": "dias_25",
+    "25 Horas": "marco_25h",
+    "50 Horas": "marco_50h",
+    "100 Horas": "marco_100h",
+    "150 Horas": "marco_150h",
+    "Dono da Noite": "dono_da_noite",
+    "Abertura de Ouro": "abertura_de_ouro",
+    "Guardião da Chave": "guardiao_chave",
+    "Mais Pontual": "mais_pontual",
+    "Dono da Dobradinha": "dono_dobradinha",
+    "No Topo": "no_topo",
+    "Recorde de Dias": "recorde_dias",
+    "Maior Sequência": "maior_sequencia",
+    "Maior Turno": "maior_turno",
+    "Colecionador": "colecionador",
+    "Abriu o Mês": "abriu_o_mes",
+    "Primeira Meta": "primeira_meta",
+    "Sprint de 15h": "sprint_15h",
+    "Pioneiro do FDS": "pioneiro_fds",
+    "Estreou o Período": "estreou_periodo",
+    "Primeiro 25h": "primeiro_25h",
+    "Primeiro 50h": "primeiro_50h",
+    "Primeiro 100h": "primeiro_100h",
+    "Primeiro 150h": "primeiro_150h",
+    "Veterano do HOLOC": "veterano_holoc",
+    "Lenda do HOLOC": "lenda_holoc",
+    "Rato de Laboratório": "rato_laboratorio",
+};
 
 /**
- * Retorna o SVG animado da conquista (usando currentColor para herdar a cor da raridade),
+ * Retorna o SVG animado da conquista usando os tokens CSS de raridade (--c1, --c2, --glow),
  * ou faz fallback seguro para o ícone de texto/emoji em conquistas manuais personalizadas.
  */
 export function obterIconeSvgConquista(conquista) {
+    const isObj = typeof conquista === "object" && conquista !== null;
+    const rawId = isObj ? (conquista.id || "") : "";
     const nome = typeof conquista === "string" ? conquista : (conquista?.nome || "");
-    const def = ICONES_MAP[nome];
-    if (!def) {
-        const iconeFallback = typeof conquista === "object" ? (conquista?.icone || "★") : "★";
+    const resolvedId = (rawId && ICONES_POR_ID[rawId])
+        ? rawId
+        : (ID_POR_NOME[nome] || (ICONES_POR_ID[nome] ? nome : ""));
+    const rawBody = resolvedId ? ICONES_POR_ID[resolvedId] : "";
+
+    if (!rawBody) {
+        const iconeFallback = isObj ? (conquista.icone || "★") : "★";
         return escaparHtml(iconeFallback);
     }
 
-    const [S, F, A, a, o] = def;
-    const envolver = (h) => a
-        ? `<g class="g a-${a}"${o ? ` style="transform-origin:${o}"` : ""}>${h}</g>`
-        : h;
+    const corpo = rawBody.includes("__HEX__") ? rawBody.replace("__HEX__", HEX_FRAME) : rawBody;
+    const isRato = resolvedId === "rato_laboratorio" || nome === "Rato de Laboratório";
+    const extraClass = isRato ? " ico-rato" : (resolvedId === "precursores" ? " ico-prec" : "");
+    const extraStyle = isRato ? ' style="--c2:#5eead4"' : "";
 
-    let corpo = (S ? st(S) : "") + (F ? fl(F) : "");
-    if (A) {
-        const parteAnim = A[0] === "s" ? st(A.slice(2)) : fl(A.slice(2));
-        corpo += envolver(parteAnim);
-    } else {
-        corpo = envolver(corpo);
-    }
-
-    return `<svg class="selo-svg" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true">${corpo}</svg>`;
+    return `<svg class="selo-svg${extraClass}"${extraStyle} viewBox="0 0 24 24" aria-hidden="true">${corpo}</svg>`;
 }

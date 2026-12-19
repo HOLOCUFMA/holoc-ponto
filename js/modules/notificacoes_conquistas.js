@@ -6,16 +6,16 @@ import { escaparHtml } from "../utils/helpers.js";
 import { obterIconeSvgConquista } from "./icones_conquistas.js";
 
 const CONFIG_RAR = {
-    comum:        { dur: 2800, cols: [],                                        n: 0,  sh: "c", v: 0,   g: 0,    s: 0 },
-    incomum:      { dur: 2900, cols: [],                                        n: 0,  sh: "c", v: 0,   g: 0,    s: 0 },
-    rara:         { dur: 3200, cols: ["#38bdf8", "#e0f2fe"],                    n: 10, sh: "c", v: 2.5, g: 0.05, s: 2.3 },
-    ultra_rara:   { dur: 3400, cols: ["#14b8a6", "#99f6e4"],                    n: 16, sh: "d", v: 3.0, g: 0.05, s: 2.8 },
-    epica:        { dur: 3800, cols: ["#a855f7", "#d8b4fe", "#f5d0fe"],         n: 26, sh: "d", v: 3.8, g: 0.04, s: 3.4 },
-    lendaria:     { dur: 4000, cols: ["#f59e0b", "#fbbf24", "#fef3c7"],         n: 36, sh: "s", v: 4.5, g: 0.09, s: 4.2, up: 1.8 },
-    mitica:       { dur: 4200, cols: ["#ec4899", "#f9a8d4", "#ffffff"],         n: 42, sh: "s", v: 5.0, g: 0.04, s: 4.5 },
-    eterna:       { dur: 4400, cols: ["#818cf8", "#c7d2fe", "#fde68a"],         n: 46, sh: "s", v: 5.0, g: 0.03, s: 4.5 },
-    unica:        { dur: 4400, cols: ["#f8fafc", "#22d3ee", "#06b6d4"],         n: 48, sh: "s", v: 5.2, g: 0.02, s: 4.6 },
-    inalcancavel: { dur: 4600, cols: ["#e11d48", "#fb7185", "#f1f5f9"],         n: 50, sh: "d", v: 5.5, g: 0.06, s: 4.4 }
+    comum:        { dur: 2800, cols: [],                                                              n: 0,  sh: "c", v: 0,   g: 0,    s: 0 },
+    incomum:      { dur: 2900, cols: [],                                                              n: 0,  sh: "c", v: 0,   g: 0,    s: 0 },
+    rara:         { dur: 3200, cols: ["#3b82f6", "#bfdbfe"],                                          n: 10, sh: "c", v: 2.5, g: 0.05, s: 2.3 },
+    ultra_rara:   { dur: 3400, cols: ["#22d3ee", "#cffafe"],                                          n: 16, sh: "d", v: 3.0, g: 0.05, s: 2.8 },
+    epica:        { dur: 3800, cols: ["#a855f7", "#f3e8ff"],                                          n: 26, sh: "d", v: 3.8, g: 0.04, s: 3.4 },
+    lendaria:     { dur: 4000, cols: ["#f59e0b", "#fef3c7"],                                          n: 36, sh: "s", v: 4.5, g: 0.09, s: 4.2, up: 1.8 },
+    mitica:       { dur: 4200, cols: ["#ec4899", "#fff1f7"],                                          n: 42, sh: "s", v: 5.0, g: 0.04, s: 4.5 },
+    eterna:       { dur: 4400, cols: ["#818cf8", "#67e8f9"],                                          n: 46, sh: "s", v: 5.0, g: 0.03, s: 4.5 },
+    unica:        { dur: 4400, cols: ["#a3e635", "#bef264", "#f7fee7"],                               n: 48, sh: "s", v: 5.2, g: 0.02, s: 4.6 },
+    inalcancavel: { dur: 4800, cols: ["#ff3d6e", "#ffd166", "#fff3c4", "#8b5cf6", "#22d3ee"],         n: 56, sh: "s", v: 5.6, g: 0.05, s: 4.8 }
 };
 
 const ORDEM_RAR = {

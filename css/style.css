@@ -2920,3 +2920,249 @@ body {
     align-items: center;
     gap: 5px;
 }
+
+/* ============================================================================
+   HOLOC PONTO v23 — SISTEMA UNIFICADO DE RARIDADES, TOKENS E ANIMAÇÕES SVG
+   Tokens únicos (--c1, --c2, --glow, --tip-cor, --tip-grad) aplicados a todas
+   as medalhas, pills, chips, tooltips, cards e toasts.
+   ============================================================================ */
+
+/* 1. Tokens por raridade */
+.selo-tier-comum, .tip-rar-comum, .raridade-comum, .hc-rar-comum {
+    --c1: #94a3b8; --c2: #e2e8f0; --glow: #94a3b8;
+    --g-o: 0; --blur: 0px; --pd: 6s; --spark-s: 0; --spark-d: 6s; --hue: none;
+    --tip-cor: #94a3b8; --tip-grad: linear-gradient(135deg, #94a3b8, #e2e8f0);
+}
+.selo-tier-incomum, .tip-rar-incomum, .raridade-incomum, .hc-rar-incomum {
+    --c1: #34d399; --c2: #a7f3d0; --glow: #34d399;
+    --g-o: 0; --blur: 2px; --pd: 6s; --spark-s: 0; --spark-d: 6s; --hue: none;
+    --tip-cor: #34d399; --tip-grad: linear-gradient(135deg, #34d399, #a7f3d0);
+}
+.selo-tier-rara, .tip-rar-rara, .raridade-rara, .hc-rar-rara {
+    --c1: #3b82f6; --c2: #bfdbfe; --glow: #3b82f6;
+    --g-o: .35; --blur: 3px; --pd: 5s; --spark-s: 0; --spark-d: 5s; --hue: none;
+    --tip-cor: #3b82f6; --tip-grad: linear-gradient(135deg, #3b82f6, #bfdbfe);
+}
+.selo-tier-ultra_rara, .tip-rar-ultra_rara, .raridade-ultra_rara, .hc-rar-ultra_rara {
+    --c1: #22d3ee; --c2: #cffafe; --glow: #22d3ee;
+    --g-o: .4; --blur: 3px; --pd: 4.5s; --spark-s: 0; --spark-d: 4.5s; --hue: none;
+    --tip-cor: #22d3ee; --tip-grad: linear-gradient(135deg, #22d3ee, #cffafe);
+}
+.selo-tier-epica, .tip-rar-epica, .raridade-epica, .hc-rar-epica {
+    --c1: #a855f7; --c2: #f3e8ff; --glow: #a855f7;
+    --g-o: .5; --blur: 4px; --pd: 4s; --spark-s: 0; --spark-d: 4s; --hue: none;
+    --tip-cor: #a855f7; --tip-grad: linear-gradient(135deg, #a855f7, #f3e8ff);
+}
+.selo-tier-lendaria, .tip-rar-lendaria, .raridade-lendaria, .hc-rar-lendaria {
+    --c1: #f59e0b; --c2: #fef3c7; --glow: #f59e0b;
+    --g-o: .55; --blur: 5px; --pd: 3.4s; --spark-s: .8; --spark-d: 5s; --hue: none;
+    --tip-cor: #f59e0b; --tip-grad: linear-gradient(135deg, #f59e0b, #fef3c7);
+}
+.selo-tier-mitica, .tip-rar-mitica, .raridade-mitica, .hc-rar-mitica {
+    --c1: #ec4899; --c2: #fff1f7; --glow: #ec4899;
+    --g-o: .65; --blur: 6px; --pd: 2.8s; --spark-s: 1; --spark-d: 3.2s; --hue: none;
+    --tip-cor: #ec4899; --tip-grad: linear-gradient(135deg, #ec4899, #fff1f7);
+}
+.selo-tier-eterna, .tip-rar-eterna, .raridade-eterna, .hc-rar-eterna {
+    --c1: #818cf8; --c2: #67e8f9; --glow: #818cf8;
+    --g-o: .7; --blur: 6px; --pd: 4s; --spark-s: 1; --spark-d: 4s; --hue: v23-aurora 7s ease-in-out infinite alternate;
+    --tip-cor: #818cf8; --tip-grad: linear-gradient(135deg, #818cf8, #67e8f9);
+}
+.selo-tier-unica, .tip-rar-unica, .raridade-unica, .hc-rar-unica,
+.cm-chip.tip-rar-unica, .holoc-tip-card.tip-rar-unica, .conq-modal-item.tip-rar-unica {
+    --c1: #a3e635; --c2: #f7fee7; --glow: #bef264;
+    --g-o: .8; --blur: 7px; --pd: 2.2s; --spark-s: 1.2; --spark-d: 2.2s; --hue: none;
+    --tip-cor: #a3e635; --tip-grad: linear-gradient(135deg, #a3e635, #f7fee7);
+}
+.selo-tier-inalcancavel, .tip-rar-inalcancavel, .raridade-inalcancavel, .hc-rar-inalcancavel,
+.cm-chip.tip-rar-inalcancavel, .holoc-tip-card.tip-rar-inalcancavel, .conq-modal-item.tip-rar-inalcancavel {
+    --c1: #fff3c4; --c2: #ff3d6e; --glow: #ff3d6e;
+    --g-o: 1; --blur: 9px; --pd: 2.4s; --spark-s: 1.4; --spark-d: 2.4s; --hue: none; --rt: 2px;
+    --conic: conic-gradient(from 0deg, #ff3d6e, #ffd166, #ffffff, #8b5cf6, #22d3ee, #ff3d6e);
+    --tip-cor: #ff3d6e; --tip-grad: var(--conic);
+}
+.selo-svg.ico-rato { --c2: #5eead4; }
+
+/* 2. Classes internas dos SVGs v23 */
+.selo-svg {
+    overflow: visible;
+    filter: drop-shadow(0 0 var(--blur, 0px) var(--glow, transparent));
+}
+.selo-svg .p { fill: var(--c1, currentColor); }
+.selo-svg .q { fill: var(--c2, #fff); }
+.selo-svg .k { fill: #0b1220; }
+.selo-svg .s1,
+.selo-svg .s2 {
+    fill: none;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.selo-svg .s1 { stroke: var(--c1, currentColor); }
+.selo-svg .s2 { stroke: var(--c2, #fff); }
+.selo-svg .spark {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(0);
+    animation: v23-spark var(--spark-d, 3s) ease-in-out infinite;
+}
+.selo-svg .rays {
+    transform-box: view-box;
+    transform-origin: 12px 12px;
+    animation: v23-spin 30s linear infinite;
+}
+
+/* 3. Medalhas puras (sem caixa quadrada) + halo radial + anel cônico exclusivo de Inalcançável */
+.selo-icone-only,
+.selo-icone-only i {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+.selo-icone-only i {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    overflow: visible !important;
+}
+.selo-icone-only i::before {
+    content: "";
+    position: absolute;
+    inset: -32%;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(closest-side, var(--glow, transparent), transparent 70%);
+    opacity: 0;
+    z-index: 0;
+    animation: v23-glow var(--pd, 3s) ease-in-out infinite, var(--hue, none);
+}
+.selo-icone-only i .selo-svg {
+    position: relative;
+    z-index: 1;
+}
+.selo-icone-only.selo-tier-inalcancavel i::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+    background: var(--conic);
+    animation: v23-spin 5s linear infinite;
+    -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - var(--rt, 2px)), #000 calc(100% - var(--rt, 2px) + .5px));
+    mask: radial-gradient(farthest-side, #0000 calc(100% - var(--rt, 2px)), #000 calc(100% - var(--rt, 2px) + .5px));
+}
+.selo-tier-inalcancavel .selo-svg {
+    animation: v23-beat 2.4s ease-in-out infinite;
+}
+/* Em 24px reduz um pouco o blur para não borrar a silhueta */
+.selo-icone-only:not(.selo-destaque):not(.cm-medalha-grande) .selo-svg {
+    filter: drop-shadow(0 0 min(var(--blur, 0px), 3px) var(--glow, transparent));
+}
+/* Remove o antigo shimmer diagonal ::after das medalhas puras de outras raridades */
+.selo-icone-only.selo-tier-lendaria::after,
+.selo-icone-only.selo-tier-mitica::after,
+.selo-icone-only.selo-tier-eterna::after,
+.selo-icone-only.selo-tier-unica::after,
+.selo-icone-only.selo-tier-inalcancavel::after {
+    display: none !important;
+    content: none !important;
+}
+
+/* 4. Pills, selos com texto, chips, cards e toasts unificados */
+.selo:not(.selo-icone-only) {
+    color: var(--c1) !important;
+    border-color: color-mix(in srgb, var(--tip-cor) 55%, transparent) !important;
+    background: color-mix(in srgb, var(--tip-cor) 12%, rgba(15, 23, 42, 0.72)) !important;
+}
+.selo:not(.selo-icone-only).selo-tier-inalcancavel {
+    color: #fff3c4 !important;
+    border: 1.5px solid transparent !important;
+    background: linear-gradient(#1a1020, #1a1020) padding-box, var(--conic) border-box !important;
+    box-shadow: 0 0 18px -4px rgba(255, 61, 110, 0.65), 0 0 32px -12px rgba(139, 92, 246, 0.7) !important;
+}
+.selo:not(.selo-icone-only).selo-tier-unica {
+    box-shadow: 0 0 14px -6px rgba(190, 242, 100, 0.55) !important;
+}
+.selo:not(.selo-icone-only).selo-tier-eterna {
+    box-shadow: 0 0 14px -6px rgba(129, 140, 248, 0.5) !important;
+}
+.selo:not(.selo-icone-only) .selo-svg {
+    filter: drop-shadow(0 0 min(var(--blur, 0px), 3px) var(--glow, transparent));
+}
+
+.conq-tier-pill,
+.conq-tier-pill.raridade-unica,
+.conq-tier-pill.raridade-eterna,
+.conq-tier-pill.raridade-inalcancavel {
+    color: var(--c1) !important;
+    border: 1px solid color-mix(in srgb, var(--tip-cor) 55%, transparent) !important;
+    background: color-mix(in srgb, var(--tip-cor) 14%, transparent) !important;
+}
+.conq-tier-pill.raridade-inalcancavel {
+    color: #fff3c4 !important;
+    border: 1.5px solid transparent !important;
+    background: linear-gradient(#1a1020, #1a1020) padding-box, var(--conic) border-box !important;
+}
+.conq-admin-card.raridade-inalcancavel {
+    border: 1.5px solid transparent !important;
+    background: linear-gradient(var(--surface, #111827), var(--surface, #111827)) padding-box, var(--conic) border-box !important;
+    box-shadow: 0 0 24px -8px rgba(255, 61, 110, 0.6), 0 0 42px -18px rgba(139, 92, 246, 0.65) !important;
+}
+.conq-admin-card.raridade-unica {
+    border-color: rgba(163, 230, 53, 0.5) !important;
+    box-shadow: 0 0 16px -8px rgba(190, 242, 100, 0.45) !important;
+}
+.conq-admin-card.raridade-eterna {
+    border-color: rgba(129, 140, 248, 0.5) !important;
+}
+.hc-toast.hc-rar-inalcancavel {
+    border: 1.5px solid transparent !important;
+    background: linear-gradient(#111827, #111827) padding-box, var(--conic) border-box !important;
+    box-shadow: 0 0 28px -6px rgba(255, 61, 110, 0.6), 0 0 56px -18px rgba(139, 92, 246, 0.65) !important;
+}
+.cm-chip.ativo.tip-rar-unica {
+    background: var(--tip-grad) !important;
+    color: #0b1220 !important;
+    border-color: transparent !important;
+}
+.cm-chip.ativo.tip-rar-inalcancavel {
+    background: var(--conic) !important;
+    color: #0b1220 !important;
+    border-color: transparent !important;
+}
+
+/* 5. Keyframes v23 */
+@keyframes v23-glow {
+    0%, 100% { opacity: calc(var(--g-o, 0) * .42); transform: scale(.9); }
+    50% { opacity: var(--g-o, 0); transform: scale(1.08); }
+}
+@keyframes v23-spin {
+    to { transform: rotate(360deg); }
+}
+@keyframes v23-spark {
+    0%, 60%, 100% { transform: scale(0) rotate(0deg); }
+    80% { transform: scale(var(--spark-s, 0)) rotate(45deg); }
+}
+@keyframes v23-aurora {
+    to { filter: hue-rotate(70deg); }
+}
+@keyframes v23-beat {
+    0%, 100% { transform: scale(1); }
+    12% { transform: scale(1.07); }
+    24% { transform: scale(1); }
+    36% { transform: scale(1.04); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .selo-svg .spark,
+    .selo-svg .rays,
+    .selo-icone-only i::before,
+    .selo-icone-only.selo-tier-inalcancavel i::after,
+    .selo-tier-inalcancavel .selo-svg {
+        animation: none !important;
+    }
+    .selo-icone-only i::before {
+        opacity: calc(var(--g-o, 0) * 0.55);
+    }
+}

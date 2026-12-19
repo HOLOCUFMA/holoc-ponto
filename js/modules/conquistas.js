@@ -764,7 +764,7 @@ export function calcularEstatisticasConquistas(estado, mesIsoRef = "", opcoes = 
         estado.configuracoes?.periodoAtivoId || ""
     );
     const dataRefMes = `${mesIso}-15`;
-    const periodoDoMesId = obterPeriodoPorData(estado.periodos, dataRefMes, periodoAtivoId);
+    const periodoDoMesId = obterPeriodoPorData(estado.periodos, dataRefMes, "");
     const periodoRefId = modoRendimento ? periodoDoMesId : periodoAtivoId;
     const periodoObj = periodoRefId ? estado.periodos?.[periodoRefId] : null;
 
