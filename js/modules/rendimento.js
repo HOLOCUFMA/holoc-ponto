@@ -199,7 +199,8 @@ export function calcularMetricasMensaisIntegrante(funcId, mesIso, estado) {
         diasCurtosTotal,
         semanas,
         metaMensalEstimada,
-        percentualMensal
+        percentualMensal,
+        diasSemFuncMap: estado?.configuracoes?.diasSemFuncionamento || {}
     };
 }
 // ==========================================
@@ -756,18 +757,26 @@ function construirHtmlCalendarioMes(metricas) {
         const diaStr = String(dia).padStart(2, "0");
         const chaveData = `${metricas.anoStr}-${metricas.mesStr}-${diaStr}`;
         const minsNoDia = metricas.minutosPorDia[chaveData] || 0;
+        const dsf = metricas.diasSemFuncMap?.[chaveData] || null;
 
         let classeStatus = "";
         if (minsNoDia >= MINUTOS_DIA_VALIDO) {
             classeStatus = "valido";
         } else if (minsNoDia > 0) {
             classeStatus = "curto";
+        } else if (dsf) {
+            classeStatus = "sem-func";
         }
 
         const classeHoje = chaveData === hojeIso ? "hoje" : "";
-        const dicaDia = minsNoDia > 0
-            ? `${formatarDataBr(chaveData)}: ${formatarMinutosEmHoras(minsNoDia)}`
-            : `${formatarDataBr(chaveData)}: Sem registro`;
+        let dicaDia = "";
+        if (minsNoDia > 0) {
+            dicaDia = `${formatarDataBr(chaveData)}: ${formatarMinutosEmHoras(minsNoDia)}${dsf ? ` (${dsf.tipo || "Sem funcionamento"}${dsf.motivo ? ` — ${dsf.motivo}` : ""})` : ""}`;
+        } else if (dsf) {
+            dicaDia = `${formatarDataBr(chaveData)}: ${dsf.tipo || "Sem funcionamento"}${dsf.motivo ? ` — ${dsf.motivo}` : ""}`;
+        } else {
+            dicaDia = `${formatarDataBr(chaveData)}: Sem registro`;
+        }
 
         celulasHtml += `
             <div class="celula-dia-cal ${classeStatus} ${classeHoje}" title="${escaparHtml(dicaDia)}">
@@ -799,6 +808,10 @@ function construirHtmlCalendarioMes(metricas) {
                 <span>
                     <i class="quadrado-legenda" style="background: rgba(245, 158, 11, 0.35); border: 1px solid var(--extensao-claro);"></i>
                     Turno parcial (&lt; 3h)
+                </span>
+                <span>
+                    <i class="quadrado-legenda" style="background: rgba(100, 116, 139, 0.25); border: 1px dashed rgba(148, 163, 184, 0.65);"></i>
+                    Sem funcionamento
                 </span>
             </div>
         </div>

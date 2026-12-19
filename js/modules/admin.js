@@ -338,16 +338,32 @@ export function inicializarEventosAdmin(getEstadoFn) {
     });
 
     document.getElementById("listaDiasSemFunc")?.addEventListener("click", async (e) => {
-        const btnRem = e.target.closest("button[data-dsf-rem]");
+        const btnRem = e.target.closest("button[data-dsf-rem-ini]");
         if (btnRem) {
-            await removerDataDsf(btnRem.getAttribute("data-dsf-rem"));
+            const ini = btnRem.getAttribute("data-dsf-rem-ini");
+            const fim = btnRem.getAttribute("data-dsf-rem-fim") || ini;
+            await removerDatasDsf(gerarIntervaloDsf(ini, fim));
             return;
         }
-        const btnEd = e.target.closest("button[data-dsf-edit]");
+        const btnEd = e.target.closest("button[data-dsf-edit-ini]");
         if (btnEd) {
-            const dIso = btnEd.getAttribute("data-dsf-edit");
-            mesDsfAtual = dIso.slice(0, 7);
-            selecionarDataDsf(dIso, obterEstadoAtual());
+            const ini = btnEd.getAttribute("data-dsf-edit-ini");
+            const fim = btnEd.getAttribute("data-dsf-edit-fim") || ini;
+            const estado = obterEstadoAtual();
+            const info = estado?.configuracoes?.diasSemFuncionamento?.[ini] || {};
+            mesDsfAtual = ini.slice(0, 7);
+            datasDsfSelecionadas.clear();
+            gerarIntervaloDsf(ini, fim).forEach((d) => datasDsfSelecionadas.add(d));
+            dataDsfSelecionada = ini;
+            const inpIni = document.getElementById("dsfDataInput");
+            const inpFim = document.getElementById("dsfDataFimInput");
+            const selTipo = document.getElementById("dsfTipoSelect");
+            const inpMot = document.getElementById("dsfMotivoInput");
+            if (inpIni) inpIni.value = ini;
+            if (inpFim) inpFim.value = fim !== ini ? fim : "";
+            if (selTipo && info.tipo) selTipo.value = info.tipo;
+            if (inpMot) inpMot.value = info.motivo || "";
+            renderizarDiasSemFuncAdmin(estado);
         }
     });
 
@@ -971,23 +987,48 @@ function renderizarDiasSemFuncAdmin(estado) {
 
     const marcados = Object.entries(mapa)
         .filter(([, v]) => v && (v.motivo || v.tipo))
-        .sort(([a], [b]) => b.localeCompare(a));
+        .sort(([a], [b]) => a.localeCompare(b));
 
-    if (marcados.length === 0) {
+    const ehDiaSeguinteIso = (aIso, bIso) => {
+        const [a, m, d] = aIso.split("-").map(Number);
+        const dt = new Date(a, m - 1, d + 1);
+        const prox = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+        return prox === bIso;
+    };
+
+    const grupos = [];
+    marcados.forEach(([dIso, info]) => {
+        const tipo = String(info.tipo || "Sem expediente").trim();
+        const motivo = String(info.motivo || "").trim();
+        const ult = grupos[grupos.length - 1];
+        if (ult && ult.tipo === tipo && ult.motivo === motivo && ehDiaSeguinteIso(ult.fim, dIso)) {
+            ult.fim = dIso;
+            ult.qtd += 1;
+        } else {
+            grupos.push({ inicio: dIso, fim: dIso, tipo, motivo, qtd: 1 });
+        }
+    });
+    grupos.reverse();
+
+    if (grupos.length === 0) {
         lista.innerHTML = `<div class="dsf-vazio">Nenhum dia sem funcionamento marcado ainda.</div>`;
     } else {
-        lista.innerHTML = marcados.map(([dIso, info]) => `
+        lista.innerHTML = grupos.map((g) => {
+            const tituloData = g.inicio === g.fim
+                ? formatarDataBr(g.inicio)
+                : `${formatarDataBr(g.inicio)} a ${formatarDataBr(g.fim)} (${g.qtd} dias)`;
+            return `
             <div class="dsf-item">
                 <div class="dsf-item-meta">
-                    <strong>${formatarDataBr(dIso)} · ${escaparHtml(info.tipo || "Sem expediente")}</strong>
-                    <span>${escaparHtml(info.motivo || "")}</span>
+                    <strong>${tituloData} · ${escaparHtml(g.tipo)}</strong>
+                    <span>${escaparHtml(g.motivo)}</span>
                 </div>
-                <div style="display:flex; gap:5px; flex-shrink:0;">
-                    <button type="button" class="btn-admin-sec" style="padding:3px 7px; font-size:0.7rem;" data-dsf-edit="${dIso}">Editar</button>
-                    <button type="button" class="btn-admin-sec" style="padding:3px 7px; font-size:0.7rem; color:#fca5a5;" data-dsf-rem="${dIso}">Remover</button>
+                <div class="dsf-item-acoes">
+                    <button type="button" class="dsf-acao-btn" data-dsf-edit-ini="${g.inicio}" data-dsf-edit-fim="${g.fim}">Editar</button>
+                    <button type="button" class="dsf-acao-btn dsf-acao-rem" data-dsf-rem-ini="${g.inicio}" data-dsf-rem-fim="${g.fim}">Remover</button>
                 </div>
-            </div>
-        `).join("");
+            </div>`;
+        }).join("");
     }
 }
 
