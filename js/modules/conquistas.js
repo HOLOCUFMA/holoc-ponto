@@ -407,7 +407,7 @@ export const CATALOGO_CONQUISTAS = [
     { id: "marco_100h", raridadeFixa: "epica", nome: "100 Horas", icone: "●", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "Patrimônio tombado do laboratório.",
       regraAdmin: "≥ 100h acumuladas no período (sem sobreposição)." },
-    { id: "marco_150h", raridadeFixa: "mitica", nome: "150 Horas", icone: "✦", tipo: "periodo", tipoRotulo: "Período",
+    { id: "marco_150h", raridadeFixa: "lendaria", nome: "150 Horas", icone: "✦", tipo: "periodo", tipoRotulo: "Período",
       tooltip: "Já virou mobília do departamento.",
       regraAdmin: "≥ 150h acumuladas no período (sem sobreposição)." },
 

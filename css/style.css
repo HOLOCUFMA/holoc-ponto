@@ -3437,3 +3437,104 @@ body {
         gap: 6px;
     }
 }
+
+/* ============================================================================
+   HOLOC PONTO v27 — TOOLTIP 2 LINHAS, CATÁLOGO POLIDO E BOTÃO LIMPAR (✕)
+   ============================================================================ */
+
+/* Tooltip: título + raridade na linha 1; badges secundários na linha 2 */
+.holoc-tip-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.holoc-tip-nome {
+    min-width: 0;
+    white-space: normal;
+}
+.holoc-tip-rar {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+.holoc-tip-subbadges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 4px 0 6px;
+}
+
+/* Catálogo: sem contorno branco feio no foco, pills coloridas alinhadas e descrição em itálico */
+.cat-grupo summary:focus {
+    outline: none;
+}
+.cat-grupo summary:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tip-cor, #94a3b8) 55%, transparent);
+    border-radius: 8px;
+}
+.cat-grupo.tip-rar-inalcancavel {
+    margin: 0;
+    border-radius: 12px 12px 0 0;
+}
+.cat-g-tag {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--c1, #cbd5e1);
+    background: color-mix(in srgb, var(--tip-cor, #94a3b8) 13%, transparent);
+    border: 1px solid color-mix(in srgb, var(--tip-cor, #94a3b8) 42%, transparent);
+    white-space: nowrap;
+}
+.cat-grupo.tip-rar-inalcancavel .cat-g-tag {
+    color: #fff3c4;
+    border-color: rgba(255, 61, 110, 0.55);
+    background: rgba(255, 61, 110, 0.16);
+}
+.cat-col-desc {
+    font-style: italic;
+    color: #cbd5e1;
+}
+
+/* Botão ✕ discreto no seletor de integrante */
+.seletor-customizado-wrapper {
+    position: relative;
+}
+.seletor-trigger.tem-selecao {
+    padding-right: 62px !important;
+}
+.btn-limpar-seletor {
+    position: absolute;
+    right: 34px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(30, 41, 59, 0.78);
+    color: #94a3b8;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 3;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.btn-limpar-seletor[hidden] {
+    display: none !important;
+}
+.btn-limpar-seletor:hover,
+.btn-limpar-seletor:focus-visible {
+    background: rgba(244, 63, 94, 0.18);
+    border-color: rgba(244, 63, 94, 0.55);
+    color: #fda4af;
+    outline: none;
+}

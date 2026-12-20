@@ -30,7 +30,8 @@ import {
     fecharDropdownNomes,
     registrarEntrada,
     registrarSaida,
-    obterFuncionarioSelecionadoId
+    obterFuncionarioSelecionadoId,
+    limparSelecaoFuncionario
 } from "./modules/ponto.js";
 
 import {
@@ -646,8 +647,9 @@ function verificarSaidasAutomaticas20h(registros) {
             <div class="holoc-tip-card tip-rar-${esc(item.rarId)}">
                 <div class="holoc-tip-topo">
                     <strong class="holoc-tip-nome">${esc(item.nome)}</strong>
-                    <div class="holoc-tip-badges">${dispBadge}${tipoBadge}<span class="holoc-tip-rar">${esc(item.rar)}</span></div>
+                    <span class="holoc-tip-rar">${esc(item.rar)}</span>
                 </div>
+                ${(dispBadge || tipoBadge) ? `<div class="holoc-tip-subbadges">${dispBadge}${tipoBadge}</div>` : ""}
                 <div class="holoc-tip-desc">${esc(item.desc)}</div>
                 ${(extraHtml || qtdHtml) ? `<div class="holoc-tip-rodape">${extraHtml}${qtdHtml}</div>` : ""}
             </div>
@@ -972,6 +974,10 @@ function verificarSaidasAutomaticas20h(registros) {
     const fecharHist = () => {
         if (modalHist) modalHist.classList.remove("aberto");
     };
+    document.getElementById("btnLimparNomeSelecionado")?.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        limparSelecaoFuncionario(estado);
+    });
     document.getElementById("btnAbrirModalHistorico")?.addEventListener("click", abrirHist);
     document.getElementById("btnFecharModalHistorico")?.addEventListener("click", fecharHist);
     modalHist?.addEventListener("click", (ev) => {
@@ -1095,7 +1101,7 @@ function verificarSaidasAutomaticas20h(registros) {
                     <div class="cat-col-escopo">
                         <span class="tip-tipo-pill cat-escopo-pill">${esc(item.escopoRotulo)}</span>
                     </div>
-                    <div class="cat-col-desc">${esc(item.desc)}</div>
+                    <div class="cat-col-desc">${item.desc ? `“${esc(item.desc)}”` : ""}</div>
                 </div>
             `).join("");
             return `

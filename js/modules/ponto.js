@@ -229,6 +229,23 @@ export function renderizarSeletorNomes(estado, onSelecaoMudou) {
     atualizarPainelIntegranteSelecionado(estado);
 }
 
+export function limparSelecaoFuncionario(estado) {
+    funcionarioSelecionadoId = "";
+    equipeBatidaAtual = "Extensão";
+    const senhaEl = document.getElementById("senhaPonto");
+    if (senhaEl) senhaEl.value = "";
+    const feedbackEl = document.getElementById("feedbackPonto");
+    if (feedbackEl) {
+        feedbackEl.textContent = "";
+        feedbackEl.className = "feedback-ponto";
+    }
+    atualizarPainelIntegranteSelecionado(estado);
+    fecharDropdownNomes();
+    if (typeof callbackSelecaoGlobal === "function") {
+        callbackSelecaoGlobal("");
+    }
+}
+
 export function selecionarFuncionario(funcId, estado) {
     funcionarioSelecionadoId = funcId;
     const func = estado?.funcionarios?.[funcId];
@@ -259,6 +276,11 @@ function atualizarPainelIntegranteSelecionado(estado) {
     const btnDeclaracao = document.getElementById("btnAbrirDeclaracaoPublica");
 
     const func = funcionarioSelecionadoId ? estado.funcionarios?.[funcionarioSelecionadoId] : null;
+
+    const btnLimpar = document.getElementById("btnLimparNomeSelecionado");
+    if (btnLimpar) btnLimpar.hidden = !func;
+    const triggerEl = document.getElementById("seletorNomeTrigger");
+    if (triggerEl) triggerEl.classList.toggle("tem-selecao", Boolean(func));
 
     if (!func) {
         if (textoTrigger) {
