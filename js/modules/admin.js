@@ -750,7 +750,7 @@ async function lancarRegistroManual(estado) {
         data,
         horaEntrada,
         horaSaida: horaSaida || "",
-        periodoId: estado.configuracoes?.periodoAtivoId || "",
+        periodoId: obterPeriodoPorData(estado.periodos, data, estado.configuracoes?.periodoAtivoId || ""),
         ajusteManual: true,
         ajustadoPor: obterEmailAdmin()
     });
@@ -814,7 +814,7 @@ function renderizarPeriodosECategoriasAdmin(estado) {
     const listaCat = document.getElementById("listaAdminCategorias");
 
     if (listaPer) {
-        const ativoId = estado.configuracoes?.periodoAtivoId || "";
+        const ativoId = obterPeriodoPorData(estado.periodos, obterDataLocalIso(), estado.configuracoes?.periodoAtivoId || "");
         const periodos = Object.entries(estado.periodos || {})
             .map(([id, p]) => ({ id, ...p }))
             .sort((a, b) => (b.dataInicio || "").localeCompare(a.dataInicio || ""));

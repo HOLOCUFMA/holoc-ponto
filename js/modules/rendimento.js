@@ -531,6 +531,39 @@ export function renderizarFocoIntegrante(funcId, mesIso, estado, containerId, is
     if (!container || !func) return;
 
     const metricas = calcularMetricasMensaisIntegrante(funcId, mesIso, estado);
+    // Total vitalício no HOLOC (todos os registros concluídos, sem sobreposição)
+    const paraMinVida = (hhmm) => {
+        const [h, m] = String(hhmm || "").split(":").map(Number);
+        if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+        return h * 60 + m;
+    };
+    const regsVidaPorDia = new Map();
+    Object.values(estado.registros || {}).forEach((r) => {
+        if (!r || r.funcionarioId !== funcId || !r.data || !r.horaEntrada || !r.horaSaida) return;
+        const ini = paraMinVida(r.horaEntrada);
+        let fim = paraMinVida(r.horaSaida);
+        if (ini === null || fim === null) return;
+        if (fim < ini) fim += 1440;
+        if (fim <= ini) return;
+        if (!regsVidaPorDia.has(r.data)) regsVidaPorDia.set(r.data, []);
+        regsVidaPorDia.get(r.data).push([ini, fim]);
+    });
+    let totalVidaMin = 0;
+    const datasVida = Array.from(regsVidaPorDia.keys()).sort();
+    datasVida.forEach((d) => {
+        const ivs = regsVidaPorDia.get(d).sort((a, b) => a[0] - b[0]);
+        let [ci, cf] = ivs[0];
+        for (let i = 1; i < ivs.length; i++) {
+            const [ni, nf] = ivs[i];
+            if (ni <= cf) cf = Math.max(cf, nf);
+            else { totalVidaMin += (cf - ci); ci = ni; cf = nf; }
+        }
+        totalVidaMin += (cf - ci);
+    });
+    const subTotalVida = datasVida.length > 0
+        ? `Desde ${formatarDataBr(datasVida[0])} · ${datasVida.length} dia(s)`
+        : "Nenhum registro concluído";
+
     const semanasOk = metricas.semanas.filter((s) => s.metaCumprida).length;
     const totalSemanas = metricas.semanas.length;
 
@@ -626,6 +659,12 @@ export function renderizarFocoIntegrante(funcId, mesIso, estado, containerId, is
                 <div class="foco-kpi-label">Semanas com Meta Cumprida</div>
                 <div class="foco-kpi-principal white">${semanasOk} de ${totalSemanas}</div>
                 <div class="foco-kpi-sub">Exigência: ${escaparHtml(metricas.metas.horasSemanaTexto)} e ${metricas.metas.diasSemanaMeta} dias válidos</div>
+            </div>
+
+            <div class="card-foco-kpi card-foco-kpi-vida">
+                <div class="foco-kpi-label">Total no HOLOC</div>
+                <div class="foco-kpi-principal eterna">${escaparHtml(formatarMinutosEmHoras(totalVidaMin))}</div>
+                <div class="foco-kpi-sub">${escaparHtml(subTotalVida)}</div>
             </div>
         </div>
 
