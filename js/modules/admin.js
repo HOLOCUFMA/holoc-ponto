@@ -1905,7 +1905,7 @@ function renderizarConquistasAdmin(estado) {
                         <div class="conq-admin-esq">
                             <div class="conq-admin-meta">
                                 <div class="conq-admin-titulo-linha">
-                                    <span class="selo selo-tier-${c.tier.id}" tabindex="0" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}" data-selo-qtd="${c.quantidade} ${c.quantidade === 1 ? "pessoa" : "pessoas"} (${String(c.percentual.toFixed(1)).replace(".0", "")}%)" data-selo-extra="${escaparHtml(c.detalheExtra || "")}"><i>${obterIconeSvgConquista(c)}</i><span>${escaparHtml(c.nome)}</span></span>
+                                    <span class="selo selo-tier-${c.tier.id}" tabindex="0" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}" data-selo-qtd="${c.quantidade} ${c.quantidade === 1 ? "pessoa" : "pessoas"} (${String(c.percentual.toFixed(1)).replace(".0", "")}%)" data-selo-extra="${escaparHtml(c.detalheExtra || "")}" data-selo-tipo="${escaparHtml(c.tipoRotulo || "")}"><i>${obterIconeSvgConquista(c)}</i><span>${escaparHtml(c.nome)}</span></span>
                                     <span class="conq-tier-pill raridade-${c.tier.id}">${escaparHtml(c.tier.nome)}</span>
                                     <span class="conq-tipo-pill">${escaparHtml(c.tipoRotulo)}</span>
                                 </div>

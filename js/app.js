@@ -14,6 +14,7 @@ import {
 } from "./config/firebase.js";
 
 import { obterIconeSvgConquista } from "./modules/icones_conquistas.js";
+import { CATALOGO_CONQUISTAS } from "./modules/conquistas.js";
 import {
     escaparHtml,
     formatarDataExtensoBr,
@@ -632,9 +633,11 @@ function verificarSaidasAutomaticas20h(registros) {
             qtd: alvo.getAttribute("data-selo-qtd") || "",
             extra: alvo.getAttribute("data-selo-extra") || "",
             disp: alvo.getAttribute("data-selo-disp") === "1",
-            tomada: alvo.getAttribute("data-selo-tomada") || ""
+            tomada: alvo.getAttribute("data-selo-tomada") || "",
+            tipo: alvo.getAttribute("data-selo-tipo") || ""
         };
         const dispBadge = item.disp ? `<span class="tip-disp-pill">♛ Em disputa</span>` : "";
+        const tipoBadge = item.tipo ? `<span class="tip-tipo-pill">${esc(item.tipo)}</span>` : "";
         const extraParts = [item.extra, item.tomada, item.disp ? "Pode mudar de dono" : ""].filter(Boolean);
         const extraHtml = extraParts.length ? `<div class="holoc-tip-extra">${esc(extraParts.join(" · "))}</div>` : "";
         const qtdHtml = item.qtd ? `<div class="holoc-tip-qtd">${esc(item.qtd)}</div>` : "";
@@ -643,7 +646,7 @@ function verificarSaidasAutomaticas20h(registros) {
             <div class="holoc-tip-card tip-rar-${esc(item.rarId)}">
                 <div class="holoc-tip-topo">
                     <strong class="holoc-tip-nome">${esc(item.nome)}</strong>
-                    <div class="holoc-tip-badges">${dispBadge}<span class="holoc-tip-rar">${esc(item.rar)}</span></div>
+                    <div class="holoc-tip-badges">${dispBadge}${tipoBadge}<span class="holoc-tip-rar">${esc(item.rar)}</span></div>
                 </div>
                 <div class="holoc-tip-desc">${esc(item.desc)}</div>
                 ${(extraHtml || qtdHtml) ? `<div class="holoc-tip-rodape">${extraHtml}${qtdHtml}</div>` : ""}
@@ -713,6 +716,7 @@ function verificarSaidasAutomaticas20h(registros) {
                 const fechado = gruposFechados.has(t.id);
                 const cardsHtml = arr.map((item) => {
                     const dispBadge = item.disp ? `<span class="cm-disp-pill">♛ Em disputa</span>` : "";
+                    const tipoBadgeCard = item.tipoRotulo ? `<span class="tip-tipo-pill">${esc(item.tipoRotulo)}</span>` : "";
                     const trocaTxt = item.disp
                         ? (item.tomadaDe
                             ? `Tomada de ${item.tomadaDe.split(" ")[0]}${item.dataTrocaBr ? ` em ${item.dataTrocaBr}` : ""}`
@@ -729,7 +733,7 @@ function verificarSaidasAutomaticas20h(registros) {
                             <div class="cm-card-corpo">
                                 <div class="conq-modal-topo">
                                     <strong class="cm-card-nome">${esc(item.nome)}</strong>
-                                    <div class="holoc-tip-badges">${dispBadge}<span class="holoc-tip-rar">${esc(item.rar)}</span></div>
+                                    <div class="holoc-tip-badges">${dispBadge}${tipoBadgeCard}<span class="holoc-tip-rar">${esc(item.rar)}</span></div>
                                 </div>
                                 <div class="holoc-tip-desc">${esc(item.desc)}</div>
                                 ${trocaHtml}
@@ -974,8 +978,157 @@ function verificarSaidasAutomaticas20h(registros) {
         if (ev.target === modalHist) fecharHist();
     });
 
+
+    // Modal Catálogo de Conquistas (recolhível por raridade)
+    const TIERS_CATALOGO = [
+        { id: "inalcancavel", nome: "Inalcançável", sub: "encerrada para sempre" },
+        { id: "unica", nome: "Única", sub: "só o primeiro leva" },
+        { id: "eterna", nome: "Eterna", sub: "metas de vida" },
+        { id: "mitica", nome: "Mítica", sub: "coroas disputáveis" },
+        { id: "lendaria", nome: "Lendária", sub: "" },
+        { id: "epica", nome: "Épica", sub: "" },
+        { id: "ultra_rara", nome: "Ultra-rara", sub: "" },
+        { id: "rara", nome: "Rara", sub: "" },
+        { id: "incomum", nome: "Incomum", sub: "" },
+        { id: "comum", nome: "Comum", sub: "" }
+    ];
+    const modalCat = document.getElementById("modalCatalogoConquistas");
+    const btnAbrirCat = document.getElementById("btnAbrirModalCatalogoConquistas");
+    const btnFecharCat = document.getElementById("btnFecharModalCatalogo");
+    const inputCatBusca = document.getElementById("filtroCatBusca");
+    const selCatEscopo = document.getElementById("filtroCatEscopo");
+    const chipsCatEl = document.getElementById("catChipsRaridade");
+    const listaCatEl = document.getElementById("listaCatalogoConquistas");
+    const subtituloCatEl = document.getElementById("subtituloModalCatalogo");
+    const resumoCatEl = document.getElementById("resumoCatalogoConquistas");
+    let catRarFiltro = "todas";
+
+    const obterItensCatalogo = () => {
+        const autoItens = CATALOGO_CONQUISTAS.map((c) => {
+            const rarId = c.raridadeFixa || "comum";
+            const isCoroa = Boolean(c.disputavel || (c.tipoRotulo || "").toLowerCase().includes("coroa"));
+            const tipoChave = isCoroa
+                ? "coroa"
+                : (rarId === "eterna" ? "eterna" : (c.tipo || "periodo"));
+            return {
+                id: c.id,
+                nome: c.nome,
+                icone: c.icone || "★",
+                rarId,
+                escopoRotulo: c.tipoRotulo || (c.tipo === "mensal" ? "Mensal" : "Período"),
+                tipoChave,
+                desc: c.tooltip || ""
+            };
+        });
+        const customItens = Object.entries(estado.conquistasPersonalizadas || {})
+            .filter(([, c]) => c && c.nome && c.ativa !== false)
+            .map(([id, c]) => {
+                const rarId = c.raridadeFixa || (c.fixaInalcancavel ? "inalcancavel" : "incomum");
+                return {
+                    id: `custom_${id}`,
+                    nome: c.nome,
+                    icone: c.icone || "★",
+                    rarId,
+                    escopoRotulo: c.fixaInalcancavel ? "Evento único" : "Manual",
+                    tipoChave: c.fixaInalcancavel ? "evento" : "manual",
+                    desc: c.tooltip || c.descricao || "Conquista especial do HOLOC."
+                };
+            });
+        return [...autoItens, ...customItens];
+    };
+
+    const renderCatalogo = () => {
+        if (!listaCatEl || !chipsCatEl) return;
+        const todos = obterItensCatalogo();
+        if (resumoCatEl) {
+            resumoCatEl.textContent = `${todos.length} medalhas · 10 raridades`;
+        }
+        if (subtituloCatEl) {
+            subtituloCatEl.textContent = `${todos.length} conquistas por raridade (clique no cabeçalho de um grupo para expandir ou recolher)`;
+        }
+        const busca = normalizarTexto(inputCatBusca?.value || "");
+        const escopo = selCatEscopo?.value || "todos";
+
+        chipsCatEl.innerHTML = [
+            `<button type="button" class="cm-chip${catRarFiltro === "todas" ? " ativo" : ""}" data-cat-rar="todas">Todas (${todos.length})</button>`,
+            ...TIERS_CATALOGO.map((t) => {
+                const qtd = todos.filter((i) => i.rarId === t.id).length;
+                if (!qtd) return "";
+                return `<button type="button" class="cm-chip tip-rar-${t.id}${catRarFiltro === t.id ? " ativo" : ""}" data-cat-rar="${t.id}">${esc(t.nome)} (${qtd})</button>`;
+            })
+        ].join("");
+
+        chipsCatEl.querySelectorAll("[data-cat-rar]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                catRarFiltro = btn.getAttribute("data-cat-rar") || "todas";
+                renderCatalogo();
+            });
+        });
+
+        const filtrados = todos.filter((i) => {
+            if (catRarFiltro !== "todas" && i.rarId !== catRarFiltro) return false;
+            if (escopo !== "todos") {
+                if (escopo === "mensal" && !i.escopoRotulo.toLowerCase().includes("mensal")) return false;
+                else if (escopo === "periodo" && !i.escopoRotulo.toLowerCase().includes("período") && i.tipoChave !== "periodo") return false;
+                else if (escopo !== "mensal" && escopo !== "periodo" && i.tipoChave !== escopo) return false;
+            }
+            if (busca && !normalizarTexto(`${i.nome} ${i.desc} ${i.escopoRotulo}`).includes(busca)) return false;
+            return true;
+        });
+
+        if (filtrados.length === 0) {
+            listaCatEl.innerHTML = `<div class="cat-vazio">Nenhuma conquista encontrada para esse filtro.</div>`;
+            return;
+        }
+
+        const autoExpandir = Boolean(busca || catRarFiltro !== "todas" || escopo !== "todos");
+        listaCatEl.innerHTML = TIERS_CATALOGO.map((t) => {
+            const grupo = filtrados.filter((i) => i.rarId === t.id);
+            if (!grupo.length) return "";
+            const aberto = autoExpandir || t.id === "inalcancavel";
+            const linhas = grupo.map((item) => `
+                <div class="cat-row tip-rar-${esc(item.rarId)}">
+                    <div class="cat-col-nome">
+                        <span class="selo selo-icone-only cat-med selo-tier-${esc(item.rarId)}"><i>${obterIconeSvgConquista(item)}</i></span>
+                        <strong>${esc(item.nome)}</strong>
+                    </div>
+                    <div class="cat-col-escopo">
+                        <span class="tip-tipo-pill cat-escopo-pill">${esc(item.escopoRotulo)}</span>
+                    </div>
+                    <div class="cat-col-desc">${esc(item.desc)}</div>
+                </div>
+            `).join("");
+            return `
+                <details class="cat-grupo tip-rar-${t.id}"${aberto ? " open" : ""}>
+                    <summary>
+                        <span class="cat-g-nome">${esc(t.nome)}</span>
+                        <small>(${grupo.length} ${grupo.length === 1 ? "conquista" : "conquistas"})</small>
+                        ${t.sub ? `<span class="cat-g-tag">${esc(t.sub)}</span>` : ""}
+                    </summary>
+                    ${linhas}
+                </details>
+            `;
+        }).join("");
+    };
+
+    const abrirCat = () => {
+        if (!modalCat) return;
+        renderCatalogo();
+        modalCat.classList.add("aberto");
+    };
+    const fecharCat = () => {
+        if (modalCat) modalCat.classList.remove("aberto");
+    };
+    btnAbrirCat?.addEventListener("click", abrirCat);
+    btnFecharCat?.addEventListener("click", fecharCat);
+    modalCat?.addEventListener("click", (ev) => {
+        if (ev.target === modalCat) fecharCat();
+    });
+    inputCatBusca?.addEventListener("input", renderCatalogo);
+    selCatEscopo?.addEventListener("change", renderCatalogo);
+
     document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") { fecharModal(); fecharHist(); }
+        if (e.key === "Escape") { fecharModal(); fecharHist(); fecharCat(); }
     });
     window.addEventListener("scroll", esconderTooltip, true);
 })();

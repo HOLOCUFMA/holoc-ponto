@@ -542,7 +542,7 @@ export function renderizarFocoIntegrante(funcId, mesIso, estado, containerId, is
     const barraSuperiorHtml = isModoAdmin
         ? `
             <div class="foco-voltar-row animar-entrada-foco">
-                <button type="button" class="btn-voltar-lista-rendimento" id="btnVoltarListaRendimentoAdmin">
+                <button type="button" class="btn-voltar-lista-rendimento" data-rend-nav="voltar">
                     <svg class="seta-voltar-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                         <path d="M15 18l-6-6 6-6"/>
                     </svg>
@@ -553,7 +553,7 @@ export function renderizarFocoIntegrante(funcId, mesIso, estado, containerId, is
         : `
             <div class="foco-voltar-row animar-entrada-foco">
                 <span class="foco-pill-meta">Regra oficial: ≥ 3h/dia · Meta ${escaparHtml(metricas.metas.horasSemanaTexto)}</span>
-                <button type="button" class="btn-admin-primary" id="btnAbrirDeclaracaoNoRendimento">
+                <button type="button" class="btn-admin-primary" data-rend-nav="declaracao">
                     Gerar Declaração Oficial (PDF)
                 </button>
             </div>
@@ -583,7 +583,7 @@ export function renderizarFocoIntegrante(funcId, mesIso, estado, containerId, is
             const conqsFunc = statsConq.conquistasDetalhadasPorFunc.get(funcId) || [];
             const conqsHtml = conqsFunc.length > 0
                 ? `<div class="foco-conquistas-row">${conqsFunc.map((c) => `
-                    <span class="selo selo-tier-${c.tier.id}" tabindex="0" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}" data-selo-qtd="${c.quantidade} ${c.quantidade === 1 ? "pessoa" : "pessoas"} (${String(c.percentual.toFixed(1)).replace(".0", "")}%)" data-selo-extra="${escaparHtml(c.detalheExtra || "")}"><i>${obterIconeSvgConquista(c)}</i><span>${escaparHtml(c.nome)}</span></span>
+                    <span class="selo selo-tier-${c.tier.id}" tabindex="0" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}" data-selo-qtd="${c.quantidade} ${c.quantidade === 1 ? "pessoa" : "pessoas"} (${String(c.percentual.toFixed(1)).replace(".0", "")}%)" data-selo-extra="${escaparHtml(c.detalheExtra || "")}" data-selo-tipo="${escaparHtml(c.tipoRotulo || "")}"><i>${obterIconeSvgConquista(c)}</i><span>${escaparHtml(c.nome)}</span></span>
                 `).join("")}</div>`
                 : "";
             return `
@@ -603,9 +603,9 @@ export function renderizarFocoIntegrante(funcId, mesIso, estado, containerId, is
         })()}
 
             <div class="foco-seletor-mes">
-                <button type="button" class="btn-nav-mes" id="btnMesAnteriorFoco" title="Mês anterior">‹</button>
+                <button type="button" class="btn-nav-mes" data-rend-nav="prev" title="Mês anterior">‹</button>
                 <span class="foco-mes-badge">${escaparHtml(formatarMesAnoTitulo(mesIso))}</span>
-                <button type="button" class="btn-nav-mes" id="btnMesProximoFoco" title="Próximo mês">›</button>
+                <button type="button" class="btn-nav-mes" data-rend-nav="next" title="Próximo mês">›</button>
             </div>
         </div>
 
@@ -668,12 +668,12 @@ export function renderizarFocoIntegrante(funcId, mesIso, estado, containerId, is
         </div>
     `;
     // Eventos de navegação e ações
-    document.getElementById("btnVoltarListaRendimentoAdmin")?.addEventListener("click", () => {
+    container.querySelector("[data-rend-nav=\"voltar\"]")?.addEventListener("click", () => {
         focoIntegranteAdminId = "";
         renderizarPainelRendimentoAdmin(estado, containerId);
     });
 
-    document.getElementById("btnMesAnteriorFoco")?.addEventListener("click", () => {
+    container.querySelector("[data-rend-nav=\"prev\"]")?.addEventListener("click", () => {
         const novoMes = deslocarMesIso(mesIso, -1);
         if (isModoAdmin) {
             mesRendimentoAdmin = novoMes;
@@ -684,7 +684,7 @@ export function renderizarFocoIntegrante(funcId, mesIso, estado, containerId, is
         }
     });
 
-    document.getElementById("btnMesProximoFoco")?.addEventListener("click", () => {
+    container.querySelector("[data-rend-nav=\"next\"]")?.addEventListener("click", () => {
         const novoMes = deslocarMesIso(mesIso, 1);
         if (isModoAdmin) {
             mesRendimentoAdmin = novoMes;
@@ -695,7 +695,7 @@ export function renderizarFocoIntegrante(funcId, mesIso, estado, containerId, is
         }
     });
 
-    document.getElementById("btnAbrirDeclaracaoNoRendimento")?.addEventListener("click", () => {
+    container.querySelector("[data-rend-nav=\"declaracao\"]")?.addEventListener("click", () => {
         window.dispatchEvent(new CustomEvent("holoc:abrir-declaracao", { detail: { funcId } }));
     });
 }

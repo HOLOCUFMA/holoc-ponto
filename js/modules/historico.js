@@ -170,7 +170,7 @@ function gerarHtmlListaQuadro(membros, classeCorNome, statsConq) {
                 ? `Tomada de ${c.coroaInfo.donoAnteriorNome.split(" ")[0]}${c.coroaInfo.dataTrocaBr ? ` em ${c.coroaInfo.dataTrocaBr}` : ""}`
                 : "";
             const tomadaAttr = tomadaTxt ? ` data-selo-tomada="${escaparHtml(tomadaTxt)}"` : "";
-            return `<span class="selo selo-icone-only${classeDestaque} selo-tier-${c.tier.id}" tabindex="0" aria-label="${escaparHtml(c.nome)}" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}" data-selo-qtd="${escaparHtml(qtdTxt)}" data-selo-extra="${escaparHtml(c.detalheExtra || "")}"${dispAttr}${tomadaAttr}><i>${obterIconeSvgConquista(c)}</i></span>`;
+            return `<span class="selo selo-icone-only${classeDestaque} selo-tier-${c.tier.id}" tabindex="0" aria-label="${escaparHtml(c.nome)}" data-selo-nome="${escaparHtml(c.nome)}" data-selo-rar="${escaparHtml(c.tier.nome)}" data-selo-rar-id="${c.tier.id}" data-selo-desc="${escaparHtml(c.tooltip)}" data-selo-qtd="${escaparHtml(qtdTxt)}" data-selo-extra="${escaparHtml(c.detalheExtra || "")}" data-selo-tipo="${escaparHtml(c.tipoRotulo || "")}"${dispAttr}${tomadaAttr}><i>${obterIconeSvgConquista(c)}</i></span>`;
         }).join("");
 
         const payload = JSON.stringify({

@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Glauberson Portugal">
     <title>HOLOC Ponto · Laboratório de Hospitalidade e Lazer (UFMA)</title>
     <link rel="icon" type="image/svg+xml" href="./imagens/logo.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -150,6 +151,15 @@
                 </div>
                 <strong class="hist-resumo-titulo">Histórico de Frequência</strong>
                 <span class="hist-resumo-sub" id="resumoHistHoje">Hoje · carregando registros...</span>
+            </button>
+
+            <button type="button" class="card-painel card-historico-resumo card-catalogo-resumo" id="btnAbrirModalCatalogoConquistas">
+                <div class="hist-resumo-topo">
+                    <span class="hist-resumo-badge cat-badge">Conquistas</span>
+                    <span class="hist-resumo-cta">Ver catálogo →</span>
+                </div>
+                <strong class="hist-resumo-titulo">Catálogo de Conquistas</strong>
+                <span class="hist-resumo-sub" id="resumoCatalogoConquistas">60 medalhas · 10 raridades</span>
             </button>
             </div>
 
@@ -699,6 +709,49 @@
             </div>
         </div>
     </div>
+
+
+    <!-- ========================================== -->
+    <!-- MODAL: CATÁLOGO DE CONQUISTAS              -->
+    <!-- ========================================== -->
+    <div class="modal-overlay" id="modalCatalogoConquistas" role="dialog" aria-modal="true" aria-labelledby="tituloModalCatalogo">
+        <div class="modal-caixa modal-grande cat-modal-caixa">
+            <div class="modal-cabecalho">
+                <div>
+                    <h2 id="tituloModalCatalogo">Catálogo de Conquistas</h2>
+                    <p id="subtituloModalCatalogo">60 conquistas por raridade (clique no cabeçalho de um grupo para expandir ou recolher)</p>
+                </div>
+                <button type="button" class="btn-fechar-modal" id="btnFecharModalCatalogo" aria-label="Fechar">✕</button>
+            </div>
+            <div class="modal-corpo cat-modal-corpo">
+                <div class="cat-filtros-linha">
+                    <input type="text" id="filtroCatBusca" placeholder="Buscar conquista..." aria-label="Buscar conquista">
+                    <select id="filtroCatEscopo" aria-label="Filtrar por escopo">
+                        <option value="todos">Todos os escopos</option>
+                        <option value="mensal">Mensal</option>
+                        <option value="periodo">Período</option>
+                        <option value="coroa">Coroa disputável</option>
+                        <option value="eterna">Meta de vida</option>
+                        <option value="evento">Evento único</option>
+                        <option value="manual">Manual</option>
+                    </select>
+                </div>
+                <div class="cat-chips" id="catChipsRaridade"></div>
+                <div class="cat-tabela">
+                    <div class="cat-th">
+                        <span>Conquista</span>
+                        <span>Escopo</span>
+                        <span>Descrição</span>
+                    </div>
+                    <div id="listaCatalogoConquistas"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="rodape-autoria">
+        HOLOC Ponto · Desenvolvido por <strong>Glauberson Portugal</strong>
+    </footer>
 
     <script type="module" src="./js/app.js"></script>
 </body>
