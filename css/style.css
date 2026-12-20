@@ -3565,3 +3565,188 @@ body {
         grid-template-columns: 1fr !important;
     }
 }
+
+/* ============================================================================
+   HOLOC PONTO v30 — 10 TOOLTIPS ANIMADOS POR RARIDADE (CSS PURO)
+   ============================================================================ */
+@property --a {
+    syntax: "<angle>";
+    initial-value: 0deg;
+    inherits: false;
+}
+
+.holoc-tip-card {
+    position: relative;
+    border: none !important;
+    border-radius: 14px !important;
+    background: #0f1626 !important;
+    --bw: 1px;
+    --dim: color-mix(in srgb, var(--c1, #94a3b8) 40%, transparent);
+    --bd: linear-gradient(var(--dim), var(--dim));
+    --an: none;
+    --an2: none;
+    --sh: none;
+    box-shadow: var(--sh) !important;
+}
+.holoc-tip-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: var(--bw);
+    background: var(--bd);
+    background-size: var(--bs, auto);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    animation: var(--an);
+    z-index: 2;
+}
+.holoc-tip-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    animation: var(--an2);
+    z-index: 1;
+}
+.holoc-tip-card > * {
+    position: relative;
+    z-index: 3;
+}
+.holoc-tip-card .holoc-tip-rar {
+    color: var(--c1, #94a3b8) !important;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+}
+.holoc-selo-tooltip.visivel .holoc-tip-card {
+    animation: v30-tt-in 0.28s ease-out;
+}
+
+/* Comum: borda sólida, sem efeito */
+.holoc-tip-card.tip-rar-comum {
+    --c1: #94a3b8; --c2: #e2e8f0;
+}
+/* Incomum: borda sólida + halo estático */
+.holoc-tip-card.tip-rar-incomum {
+    --c1: #34d399; --c2: #a7f3d0;
+    --bd: linear-gradient(var(--c1), var(--c1));
+    --sh: 0 0 12px -4px var(--c1);
+}
+/* Rara: glow respirando */
+.holoc-tip-card.tip-rar-rara {
+    --c1: #3b82f6; --c2: #bfdbfe;
+    --bd: linear-gradient(var(--c1), var(--c1));
+    --an2: v30-breathe 4.5s ease-in-out infinite;
+    --sh: 0 0 10px -4px var(--c1);
+}
+.holoc-tip-card.tip-rar-rara::after { box-shadow: 0 0 18px -2px var(--c1); }
+/* Ultra-rara: faixa de luz percorrendo a borda */
+.holoc-tip-card.tip-rar-ultra_rara {
+    --c1: #22d3ee; --c2: #cffafe;
+    --an: v30-rot 5s linear infinite;
+    --bd: conic-gradient(from var(--a), var(--dim) 0 62%, var(--c1) 86%, var(--c2) 94%, var(--dim) 100%);
+    --sh: 0 0 14px -6px var(--c1);
+}
+/* Épica: gradiente deslizante + respiração */
+.holoc-tip-card.tip-rar-epica {
+    --c1: #a855f7; --c2: #f3e8ff;
+    --bw: 1.5px;
+    --bs: 250% 250%;
+    --bd: linear-gradient(135deg, var(--c1), #e879f9, #6366f1, var(--c1));
+    --an: v30-slide 4s ease-in-out infinite alternate;
+    --an2: v30-breathe 4s ease-in-out infinite;
+    --sh: 0 0 16px -6px var(--c1);
+}
+.holoc-tip-card.tip-rar-epica::after { box-shadow: 0 0 22px -2px var(--c1); }
+/* Lendária: brilho dourado varrendo a borda */
+.holoc-tip-card.tip-rar-lendaria {
+    --c1: #f59e0b; --c2: #fef3c7;
+    --bw: 1.5px;
+    --bs: 260% 100%;
+    --bd: linear-gradient(105deg, var(--dim) 0 38%, var(--c2) 50%, var(--dim) 62% 100%);
+    --an: v30-sweep 3s linear infinite;
+    --sh: 0 0 18px -6px var(--c1);
+}
+/* Mítica: dois arcos girando + glow pulsante */
+.holoc-tip-card.tip-rar-mitica {
+    --c1: #ec4899; --c2: #fff1f7;
+    --bw: 1.5px;
+    --an: v30-rot 3.5s linear infinite;
+    --an2: v30-breathe 2.8s ease-in-out infinite;
+    --bd: conic-gradient(from var(--a), var(--dim), var(--c1) 12%, var(--c2) 18%, var(--dim) 30% 50%, #fb923c 62%, var(--c1) 68%, var(--dim) 80%);
+    --sh: 0 0 22px -6px var(--c1);
+}
+.holoc-tip-card.tip-rar-mitica::after { box-shadow: 0 0 26px -2px var(--c1); }
+/* Eterna: aurora lenta com dois glows */
+.holoc-tip-card.tip-rar-eterna {
+    --c1: #818cf8; --c2: #67e8f9;
+    --bw: 2px;
+    --an: v30-rot 9s linear infinite;
+    --an2: v30-breathe 4s ease-in-out infinite;
+    --bd: conic-gradient(from var(--a), var(--c1), var(--c2), #ffffff, var(--c2), var(--c1), #a78bfa, var(--c1));
+    --sh: 0 0 22px -6px var(--c1), 0 0 40px -14px var(--c2);
+}
+.holoc-tip-card.tip-rar-eterna::after { box-shadow: 0 0 30px -2px var(--c2); }
+/* Única: arco giratório + anel de carimbo (ping) */
+.holoc-tip-card.tip-rar-unica {
+    --c1: #a3e635; --c2: #f7fee7;
+    --bw: 2px;
+    --an: v30-rot 2.6s linear infinite;
+    --an2: v30-ping 2.6s ease-out infinite;
+    --bd: conic-gradient(from var(--a), var(--dim) 0 55%, var(--c1) 80%, var(--c2) 92%, var(--dim) 100%);
+    --sh: 0 0 24px -6px var(--c1);
+}
+/* Inalcançável: espectro girando, ondas, halo duplo, flash e título cintilante */
+.holoc-tip-card.tip-rar-inalcancavel {
+    --c1: #fff3c4; --c2: #ff3d6e;
+    --bw: 2px;
+    --an: v30-rot 4s linear infinite;
+    --an2: v30-ping 2.4s ease-out infinite;
+    --bd: conic-gradient(from var(--a), #ff3d6e, #ffd166, #ffffff, #8b5cf6, #22d3ee, #ff3d6e);
+    --sh: 0 0 36px -6px rgba(255, 61, 110, 0.65), 0 0 80px -20px rgba(139, 92, 246, 0.72);
+    background: linear-gradient(#170f21, #0f1626) !important;
+}
+.holoc-tip-card.tip-rar-inalcancavel .holoc-tip-rar {
+    background: linear-gradient(100deg, #ff3d6e, #ffd166, #ffffff, #8b5cf6, #22d3ee, #ff3d6e) !important;
+    background-size: 250% 100% !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    color: transparent !important;
+    animation: v30-sweep 3s linear infinite;
+}
+.holoc-tip-card.tip-rar-inalcancavel .holoc-tip-nome {
+    text-shadow: 0 0 14px rgba(255, 209, 102, 0.55);
+}
+.holoc-selo-tooltip.visivel .holoc-tip-card.tip-rar-inalcancavel {
+    animation: v30-tt-in 0.28s ease-out, v30-flash 0.8s ease-out;
+}
+
+/* Borda cônica igual à do Catálogo nos cards Inalcançável do modal de conquistas */
+.conq-modal-item.tip-rar-inalcancavel {
+    border: 1.5px solid transparent !important;
+    background: linear-gradient(#150f1f, #150f1f) padding-box, var(--conic) border-box !important;
+    box-shadow: 0 0 26px -8px rgba(255, 61, 110, 0.58), 0 0 42px -18px rgba(139, 92, 246, 0.65) !important;
+}
+
+@keyframes v30-rot { to { --a: 360deg; } }
+@keyframes v30-slide { to { background-position: 100% 100%; } }
+@keyframes v30-sweep { from { background-position: 260% 0; } to { background-position: -260% 0; } }
+@keyframes v30-breathe { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@keyframes v30-ping {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c2, #fff) 70%, transparent); }
+    100% { box-shadow: 0 0 0 16px transparent; }
+}
+@keyframes v30-tt-in { from { opacity: 0; transform: translateY(5px) scale(0.97); } }
+@keyframes v30-flash { 0% { filter: brightness(1.75); } 100% { filter: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .holoc-tip-card,
+    .holoc-tip-card::before,
+    .holoc-tip-card::after,
+    .holoc-tip-card .holoc-tip-rar {
+        animation: none !important;
+    }
+}

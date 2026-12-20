@@ -1962,7 +1962,7 @@ function renderizarConquistasAdmin(estado) {
             </div>
         </div>
 
-        <details class="conq-criar-box">
+        <details class="conq-criar-box" hidden style="display:none;">
             <summary class="conq-criar-summary">+ Criar Conquista Manual (ex.: Baú do Tesouro, Evento Especial)</summary>
             <form id="formNovaConquistaManual" class="conq-criar-form">
                 <div class="conq-criar-campos">
